@@ -225,17 +225,35 @@ jobs:
     runs-on: vantible-shared
     env:
       CI_RUNNER_ENVIRONMENT: sdk
+      CI_RUNNER_CPUS: '1'
+      CI_RUNNER_MAX_CPUS: auto
+      CI_RUNNER_MEMORY_MIB: '2304'
+      CI_RUNNER_DISK_GIB: '6'
     defaults:
       run:
         working-directory: packages/dotnet
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-      - uses: actions/setup-dotnet@v6
+      - name: Restore the pinned .NET SDK
         env:
-          DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
-        with:
-          dotnet-version: "9.0.x"
+          DOTNET_VERSION: '9.0.321'
+          # Microsoft's .NET 9 release metadata, linux-x64 SDK archive.
+          DOTNET_SHA512: 612bae8e90be6e69b65b904647b88a28d0d8c4d79ed4b208d9fdfa61ab34be57e6fd018ab46c3897dc08aad203380130e6af3e748f742a09aa11f8f189cab7e8
+        run: |
+          set -eu
+          cache="$HOME/.cache/act/tool_cache"
+          archive="$cache/dotnet-sdk-$DOTNET_VERSION-linux-x64.tar.gz"
+          mkdir -p "$cache" "$RUNNER_TEMP/dotnet"
+          checksum() { printf '%s  %s\n' "$DOTNET_SHA512" "$archive" | sha512sum --check --status; }
+          if [ ! -f "$archive" ] || ! checksum; then
+            curl --fail --location --retry 3 --max-time 300 \
+              "https://builds.dotnet.microsoft.com/dotnet/Sdk/$DOTNET_VERSION/dotnet-sdk-$DOTNET_VERSION-linux-x64.tar.gz" -o "$archive"
+            checksum
+          fi
+          tar --no-same-owner -xzf "$archive" -C "$RUNNER_TEMP/dotnet"
+          echo "$RUNNER_TEMP/dotnet" >> "$GITHUB_PATH"
+          echo "DOTNET_ROOT=$RUNNER_TEMP/dotnet" >> "$GITHUB_ENV"
       - run: dotnet restore
-      - run: dotnet format --verify-no-changes
+      - run: dotnet format --no-restore --verify-no-changes
       - run: dotnet build --no-restore -warnaserror
       - run: dotnet test --no-build
