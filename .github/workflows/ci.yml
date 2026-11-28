@@ -17,38 +17,72 @@ permissions:
 
 jobs:
   changes:
+    permissions:
+      contents: read
+      pull-requests: read
+      actions: read
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: vantible-shared
     env:
       CI_RUNNER_ENVIRONMENT: sdk
     outputs:
+      covered: ${{ steps.coverage.outputs.result }}
       ts: ${{ steps.filter.outputs.ts }}
       py: ${{ steps.filter.outputs.py }}
       dotnet: ${{ steps.filter.outputs.dotnet }}
     steps:
+      - name: Check for an existing PR run for this push
+        id: coverage
+        if: github.event_name == 'push' && github.ref_name != github.event.repository.default_branch
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd
+        with:
+          script: |
+            try {
+              const repo = context.repo;
+              const branch = context.ref.slice('refs/heads/'.length);
+              const {data: prs} = await github.rest.pulls.list({...repo, state: 'open', head: repo.owner + ':' + branch});
+              const open = new Set(prs.filter(pr => pr.head.sha === context.sha).map(pr => pr.number));
+              if (!open.size) return false;
+              const {data} = await github.rest.actions.listWorkflowRuns({...repo, workflow_id: 'ci.yml', event: 'pull_request', head_sha: context.sha});
+              const covering = data.workflow_runs.find(run => run.head_repository?.id === context.payload.repository.id &&
+                (['queued', 'in_progress', 'waiting', 'requested', 'pending'].includes(run.status) || run.conclusion === 'success') &&
+                run.pull_requests.some(pr => open.has(pr.number)));
+              if (covering) core.notice('PR validation for this revision: ' + covering.html_url);
+              return Boolean(covering);
+            } catch {
+              core.warning('Could not confirm PR coverage. Running the full checks.');
+              return false;
+            }
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        if: steps.coverage.outputs.result != 'true'
       - uses: dorny/paths-filter@v4
+        if: steps.coverage.outputs.result != 'true'
         id: filter
         with:
           filters: |
             ts:
               - '.github/workflows/ci.yml'
               - 'packages/typescript/**'
+              - 'tools/**'
+              - 'bun.lock'
               - 'contract/**'
               - 'biome.json'
               - 'package.json'
             py:
               - '.github/workflows/ci.yml'
               - 'packages/python/**'
+              - 'tools/**'
               - 'contract/**'
             dotnet:
               - '.github/workflows/ci.yml'
               - 'packages/dotnet/**'
+              - 'tools/**'
               - 'contract/**'
 
   versions:
     name: Package versions and SDK surfaces
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    needs: changes
+    if: needs.changes.outputs.covered != 'true'
     runs-on: vantible-shared
     env:
       CI_RUNNER_ENVIRONMENT: sdk
@@ -62,7 +96,7 @@ jobs:
 
   typescript:
     needs: changes
-    if: (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && (needs.changes.outputs.ts == 'true')
+    if: needs.changes.outputs.covered != 'true' && (needs.changes.outputs.ts == 'true')
     runs-on: vantible-shared
     env:
       CI_RUNNER_ENVIRONMENT: sdk
@@ -76,8 +110,6 @@ jobs:
       - run: bun install --frozen-lockfile
       - name: Lint
         run: bunx biome check .
-      - name: Resource aliases match operation contracts
-        run: bun run packages/typescript/tools/check-resource-contract.ts
       - name: Typecheck
         working-directory: packages/typescript
         run: bunx tsc --noEmit
@@ -102,13 +134,15 @@ jobs:
   codegen-clean:
     name: Generated clients match the contract
     needs: changes
-    if: (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && (needs.changes.outputs.ts == 'true' || needs.changes.outputs.py == 'true')
+    if: needs.changes.outputs.covered != 'true' && (needs.changes.outputs.ts == 'true' || needs.changes.outputs.py == 'true')
     runs-on: vantible-shared
     env:
       CI_RUNNER_ENVIRONMENT: sdk
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - run: bun install --frozen-lockfile
+      - name: Resource aliases match operation contracts
+        run: bun run packages/typescript/tools/check-resource-contract.ts
       - name: Regenerate TypeScript client
         working-directory: packages/typescript
         run: bun run codegen
@@ -135,7 +169,7 @@ jobs:
 
   python:
     needs: changes
-    if: (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && (needs.changes.outputs.py == 'true')
+    if: needs.changes.outputs.covered != 'true' && (needs.changes.outputs.py == 'true')
     runs-on: vantible-shared
     strategy:
       fail-fast: false
@@ -154,15 +188,10 @@ jobs:
       - run: uv python install ${{ matrix.python }}
       - run: uv sync --extra dev --extra all
       - name: Lint
+        if: matrix.python == '3.12'
         run: |
           uv run ruff check .
           uv run ruff format --check .
-      - name: Install TypeScript tooling
-        working-directory: .
-        run: bun install --frozen-lockfile
-      - name: Resource aliases match operation contracts
-        working-directory: .
-        run: bun run packages/typescript/tools/check-resource-contract.ts
       - name: Typecheck
         run: uv run mypy src/axonpush examples
       - name: Test
@@ -171,7 +200,7 @@ jobs:
   python-minimal-install:
     name: Wheel imports in a clean venv
     needs: changes
-    if: (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && (needs.changes.outputs.py == 'true')
+    if: needs.changes.outputs.covered != 'true' && (needs.changes.outputs.py == 'true')
     runs-on: vantible-shared
     env:
       CI_RUNNER_ENVIRONMENT: sdk
@@ -192,7 +221,7 @@ jobs:
 
   dotnet:
     needs: changes
-    if: (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && (needs.changes.outputs.dotnet == 'true')
+    if: needs.changes.outputs.covered != 'true' && (needs.changes.outputs.dotnet == 'true')
     runs-on: vantible-shared
     env:
       CI_RUNNER_ENVIRONMENT: sdk
