@@ -66,7 +66,10 @@ jobs:
     runs-on: vantible-shared
     env:
       CI_RUNNER_ENVIRONMENT: sdk
+      CI_RUNNER_CPUS: '1'
+      CI_RUNNER_MAX_CPUS: auto
       CI_RUNNER_MEMORY_MIB: '2816'
+      CI_RUNNER_DISK_GIB: '4'
       NODE_OPTIONS: --max-old-space-size=2112
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
