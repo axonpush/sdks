@@ -1,0 +1,263 @@
+name: CI
+
+# Every branch, not just master: the old per-repo CI only ran on master and PRs,
+# so months of work on a long-lived feature branch went unchecked.
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  changes:
+    permissions:
+      contents: read
+      pull-requests: read
+      actions: read
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: vantible-shared
+    env:
+      CI_RUNNER_ENVIRONMENT: sdk
+    outputs:
+      covered: ${{ steps.coverage.outputs.result }}
+      ts: ${{ steps.filter.outputs.ts }}
+      py: ${{ steps.filter.outputs.py }}
+      dotnet: ${{ steps.filter.outputs.dotnet }}
+    steps:
+      - name: Check for an existing PR run for this push
+        id: coverage
+        if: github.event_name == 'push' && github.ref_name != github.event.repository.default_branch
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd
+        with:
+          script: |
+            try {
+              const repo = context.repo;
+              const branch = context.ref.slice('refs/heads/'.length);
+              const {data: prs} = await github.rest.pulls.list({...repo, state: 'open', head: repo.owner + ':' + branch});
+              const open = new Set(prs.filter(pr => pr.head.sha === context.sha).map(pr => pr.number));
+              if (!open.size) return false;
+              const {data} = await github.rest.actions.listWorkflowRuns({...repo, workflow_id: 'ci.yml', event: 'pull_request', head_sha: context.sha});
+              const covering = data.workflow_runs.find(run => run.head_repository?.id === context.payload.repository.id &&
+                (['queued', 'in_progress', 'waiting', 'requested', 'pending'].includes(run.status) || run.conclusion === 'success') &&
+                run.pull_requests.some(pr => open.has(pr.number)));
+              if (covering) core.notice('PR validation for this revision: ' + covering.html_url);
+              return Boolean(covering);
+            } catch {
+              core.warning('Could not confirm PR coverage. Running the full checks.');
+              return false;
+            }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        if: steps.coverage.outputs.result != 'true'
+      - uses: dorny/paths-filter@v4
+        if: steps.coverage.outputs.result != 'true'
+        id: filter
+        with:
+          filters: |
+            ts:
+              - '.github/workflows/ci.yml'
+              - 'packages/typescript/**'
+              - 'tools/**'
+              - 'bun.lock'
+              - 'contract/**'
+              - 'biome.json'
+              - 'package.json'
+            py:
+              - '.github/workflows/ci.yml'
+              - 'packages/python/**'
+              - 'tools/**'
+              - 'contract/**'
+            dotnet:
+              - '.github/workflows/ci.yml'
+              - 'packages/dotnet/**'
+              - 'tools/**'
+              - 'contract/**'
+
+  versions:
+    name: Package versions and SDK surfaces
+    needs: changes
+    if: needs.changes.outputs.covered != 'true'
+    runs-on: vantible-shared
+    env:
+      CI_RUNNER_ENVIRONMENT: sdk
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Check package versions
+        run: bun run tools/check-versions.ts
+      - name: Check SDK surfaces
+        if: success() || failure()
+        run: bun run tools/surface-diff.ts
+
+  typescript:
+    needs: changes
+    if: needs.changes.outputs.covered != 'true' && (needs.changes.outputs.ts == 'true')
+    runs-on: vantible-shared
+    env:
+      CI_RUNNER_ENVIRONMENT: sdk
+      CI_RUNNER_CPUS: '1'
+      CI_RUNNER_MAX_CPUS: auto
+      CI_RUNNER_MEMORY_MIB: '2816'
+      CI_RUNNER_DISK_GIB: '4'
+      NODE_OPTIONS: --max-old-space-size=2112
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - run: bun install --frozen-lockfile
+      - name: Lint
+        run: bunx biome check .
+      - name: Typecheck
+        working-directory: packages/typescript
+        run: bunx tsc --noEmit
+      - name: Test
+        working-directory: packages/typescript
+        run: |
+          python3 ../../tools/workflow-compiler/bundle.py --host-only typescript
+          AXONPUSH_WORKFLOW_BINARY="$PWD/bin/linux-amd64/axonpush" bunx vitest run
+      - name: Build
+        working-directory: packages/typescript
+        run: bun run build
+      # package.json advertises ./integrations/* and ./telemetry subpaths;
+      # these fail if the build stops emitting the JS behind them
+      - name: Validate the published package
+        working-directory: packages/typescript
+        run: |
+          bunx publint
+          bunx @arethetypeswrong/cli --pack --profile esm-only
+          artifact=$(npm pack --silent --pack-destination "$RUNNER_TEMP")
+          python3 ../../tools/workflow-compiler/test-package.py "$RUNNER_TEMP/$artifact"
+
+  codegen-clean:
+    name: Generated clients match the contract
+    needs: changes
+    if: needs.changes.outputs.covered != 'true' && (needs.changes.outputs.ts == 'true' || needs.changes.outputs.py == 'true')
+    runs-on: vantible-shared
+    env:
+      CI_RUNNER_ENVIRONMENT: sdk
+      CI_RUNNER_CPUS: '1'
+      CI_RUNNER_MAX_CPUS: auto
+      CI_RUNNER_MEMORY_MIB: '2304'
+      CI_RUNNER_DISK_GIB: '4'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - run: bun install --frozen-lockfile
+      - name: Resource aliases match operation contracts
+        run: bun run packages/typescript/tools/check-resource-contract.ts
+      - name: Regenerate TypeScript client
+        working-directory: packages/typescript
+        run: bun run codegen
+      - name: Regenerate Python client
+        working-directory: packages/python
+        run: |
+          uv sync --extra dev
+          rm -rf _internal_api src/axonpush/_internal/api
+          uv run openapi-python-client generate --path ../../contract/openapi.sdk.json --config tools/openapi-config.yaml --overwrite --meta none
+          mkdir -p src/axonpush/_internal
+          mv _internal_api src/axonpush/_internal/api
+      - name: Regenerate shared business resources and .NET DTOs
+        run: python3 tools/generate-operations.py
+      - name: Verify contract and resource parity
+        run: |
+          bun run tools/check-contract.ts
+          bun run tools/surface-diff.ts
+      - name: Fail if a checked-in client is stale
+        run: |
+          if ! git diff --exit-code -- packages/typescript/src/_internal/api packages/python/src/axonpush/_internal/api packages/dotnet/src/AxonPush/Operations packages/typescript/src/resources packages/python/src/axonpush/resources; then
+            echo "::error::Generated SDKs are out of date. Run mise run codegen."
+            exit 1
+          fi
+
+  python:
+    needs: changes
+    if: needs.changes.outputs.covered != 'true' && (needs.changes.outputs.py == 'true')
+    runs-on: vantible-shared
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.10", "3.11", "3.12", "3.13"]
+    # UV_PYTHON rather than `uv sync --python`: the flag resolves an interpreter
+    # without provisioning the venv the later `uv run` steps expect.
+    env:
+      CI_RUNNER_ENVIRONMENT: sdk
+      UV_PYTHON: ${{ matrix.python }}
+    defaults:
+      run:
+        working-directory: packages/python
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - run: uv python install ${{ matrix.python }}
+      - run: uv sync --extra dev --extra all
+      - name: Lint
+        if: matrix.python == '3.12'
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+      - name: Typecheck
+        run: uv run mypy src/axonpush examples
+      - name: Test
+        run: uv run pytest
+
+  python-minimal-install:
+    name: Wheel imports in a clean venv
+    needs: changes
+    if: needs.changes.outputs.covered != 'true' && (needs.changes.outputs.py == 'true')
+    runs-on: vantible-shared
+    env:
+      CI_RUNNER_ENVIRONMENT: sdk
+    defaults:
+      run:
+        working-directory: packages/python
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      # the generated attrs models pull in dateutil; this catches an
+      # undeclared transitive dep before it reaches PyPI
+      - run: uv run --python 3.12 --no-project ../../tools/workflow-compiler/bundle.py --host-only python
+      - run: uv build
+      - run: python3 ../../tools/workflow-compiler/test-package.py dist/*.whl
+      - run: |
+          uv venv /tmp/clean
+          VIRTUAL_ENV=/tmp/clean uv pip install dist/*.whl
+          VIRTUAL_ENV=/tmp/clean uv run python -c "from axonpush import AxonPush; print('import ok')"
+
+  dotnet:
+    needs: changes
+    if: needs.changes.outputs.covered != 'true' && (needs.changes.outputs.dotnet == 'true')
+    runs-on: vantible-shared
+    env:
+      CI_RUNNER_ENVIRONMENT: sdk
+      CI_RUNNER_CPUS: '1'
+      CI_RUNNER_MAX_CPUS: auto
+      CI_RUNNER_MEMORY_MIB: '2304'
+      CI_RUNNER_DISK_GIB: '6'
+    defaults:
+      run:
+        working-directory: packages/dotnet
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Restore the pinned .NET SDK
+        env:
+          DOTNET_VERSION: '9.0.321'
+          # Microsoft's .NET 9 release metadata, linux-x64 SDK archive.
+          DOTNET_SHA512: 612bae8e90be6e69b65b904647b88a28d0d8c4d79ed4b208d9fdfa61ab34be57e6fd018ab46c3897dc08aad203380130e6af3e748f742a09aa11f8f189cab7e8
+        run: |
+          set -eu
+          cache="$HOME/.cache/act/tool_cache"
+          archive="$cache/dotnet-sdk-$DOTNET_VERSION-linux-x64.tar.gz"
+          mkdir -p "$cache" "$RUNNER_TEMP/dotnet"
+          checksum() { printf '%s  %s\n' "$DOTNET_SHA512" "$archive" | sha512sum --check --status; }
+          if [ ! -f "$archive" ] || ! checksum; then
+            curl --fail --location --retry 3 --max-time 300 \
+              "https://builds.dotnet.microsoft.com/dotnet/Sdk/$DOTNET_VERSION/dotnet-sdk-$DOTNET_VERSION-linux-x64.tar.gz" -o "$archive"
+            checksum
+          fi
+          tar --no-same-owner -xzf "$archive" -C "$RUNNER_TEMP/dotnet"
+          echo "$RUNNER_TEMP/dotnet" >> "$GITHUB_PATH"
+          echo "DOTNET_ROOT=$RUNNER_TEMP/dotnet" >> "$GITHUB_ENV"
+      - run: dotnet restore
+      - run: dotnet format --no-restore --verify-no-changes
+      - run: dotnet build --no-restore -warnaserror
+      - run: dotnet test --no-build
