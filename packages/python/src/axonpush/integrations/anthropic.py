@@ -28,6 +28,7 @@ except ImportError:
     ) from None
 
 from axonpush._tracing import get_or_create_trace
+from axonpush.integrations import _genai
 from axonpush.integrations._publisher import (
     AsyncBackgroundPublisher,
     BackgroundPublisher,
@@ -95,11 +96,7 @@ class AxonPushAnthropicTracer:
         self._emit_sync(
             "conversation.turn",
             EventType.AGENT_START,
-            {
-                "model": kwargs.get("model"),
-                "message_count": len(kwargs.get("messages", [])),
-                "max_tokens": kwargs.get("max_tokens"),
-            },
+            _request_payload(kwargs),
         )
         response = anthropic_client.messages.create(**kwargs)
         self._process_response(response, emit=self._emit_sync)
@@ -110,11 +107,7 @@ class AxonPushAnthropicTracer:
         self._emit_async(
             "conversation.turn",
             EventType.AGENT_START,
-            {
-                "model": kwargs.get("model"),
-                "message_count": len(kwargs.get("messages", [])),
-                "max_tokens": kwargs.get("max_tokens"),
-            },
+            _request_payload(kwargs),
         )
         response = await anthropic_client.messages.create(**kwargs)
         self._process_response(response, emit=self._emit_async)
@@ -124,46 +117,42 @@ class AxonPushAnthropicTracer:
         self._emit_sync(
             "tool.result",
             EventType.AGENT_TOOL_CALL_END,
-            {"tool_use_id": tool_use_id, "result_preview": str(result)[:500]},
+            _tool_result_payload(tool_use_id, result),
         )
 
     async def asend_tool_result(self, tool_use_id: str, result: Any) -> None:
         self._emit_async(
             "tool.result",
             EventType.AGENT_TOOL_CALL_END,
-            {"tool_use_id": tool_use_id, "result_preview": str(result)[:500]},
+            _tool_result_payload(tool_use_id, result),
         )
 
     def _process_response(self, response: Any, *, emit: Any) -> None:
-        usage = getattr(response, "usage", None)
-        if usage is not None:
-            emit(
-                "agent.usage",
-                EventType.AGENT_MESSAGE,
-                {
-                    "input_tokens": getattr(usage, "input_tokens", None),
-                    "output_tokens": getattr(usage, "output_tokens", None),
-                    "model": getattr(response, "model", None),
-                    "stop_reason": getattr(response, "stop_reason", None),
-                },
-            )
-        for block in getattr(response, "content", []) or []:
-            block_type = getattr(block, "type", None)
-            if block_type == "tool_use":
+        blocks = getattr(response, "content", None) or []
+        stop_reason = getattr(response, "stop_reason", None)
+        payload: Dict[str, Any] = {
+            "model": getattr(response, "model", None),
+            "stop_reason": stop_reason,
+            "gen_ai.response.model": getattr(response, "model", None),
+            _genai.OUTPUT_MESSAGES: [
+                _genai.message("assistant", list(blocks), finish_reason=stop_reason)
+            ],
+            **_genai.usage_payload(getattr(response, "usage", None)),
+        }
+        if stop_reason:
+            payload["gen_ai.response.finish_reasons"] = [stop_reason]
+        emit("agent.response", EventType.AGENT_MESSAGE, payload)
+        for block in blocks:
+            if getattr(block, "type", None) == "tool_use":
                 emit(
                     f"tool.{block.name}.start",
                     EventType.AGENT_TOOL_CALL_START,
                     {
                         "tool_name": block.name,
-                        "tool_use_id": block.id,
-                        "input": _truncate(block.input),
+                        _genai.TOOL_NAME: block.name,
+                        _genai.TOOL_CALL_ID: block.id,
+                        _genai.TOOL_CALL_ARGUMENTS: _genai.plain(block.input),
                     },
-                )
-            elif block_type == "text":
-                emit(
-                    "agent.response",
-                    EventType.AGENT_MESSAGE,
-                    {"text_length": len(block.text)},
                 )
 
     def _publish_kwargs(
@@ -249,6 +238,27 @@ class AxonPushAnthropicTracer:
             self._sync_publisher = None
 
 
-def _truncate(obj: Any, max_len: int = 500) -> Any:
-    s = str(obj)
-    return s[:max_len] if len(s) > max_len else s
+def _request_payload(kwargs: Dict[str, Any]) -> Dict[str, Any]:
+    payload: Dict[str, Any] = {
+        "model": kwargs.get("model"),
+        "max_tokens": kwargs.get("max_tokens"),
+        "gen_ai.operation.name": "chat",
+        "gen_ai.provider.name": "anthropic",
+        "gen_ai.request.model": kwargs.get("model"),
+        _genai.INPUT_MESSAGES: _genai.chat_messages(kwargs.get("messages")),
+    }
+    system = _genai.system_instructions(kwargs.get("system"))
+    if system:
+        payload[_genai.SYSTEM_INSTRUCTIONS] = system
+    tools = _genai.tool_definitions(kwargs.get("tools"))
+    if tools:
+        payload[_genai.TOOL_DEFINITIONS] = tools
+    return payload
+
+
+def _tool_result_payload(tool_use_id: str, result: Any) -> Dict[str, Any]:
+    return {
+        "tool_use_id": tool_use_id,
+        _genai.TOOL_CALL_ID: tool_use_id,
+        _genai.TOOL_CALL_RESULT: _genai.plain(result),
+    }

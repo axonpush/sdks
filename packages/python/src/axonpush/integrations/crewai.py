@@ -24,6 +24,7 @@ from typing import TYPE_CHECKING, Any, Dict, Literal, Optional
 
 from axonpush._evidence_context import task_metadata
 from axonpush._tracing import get_or_create_trace
+from axonpush.integrations import _genai
 from axonpush.integrations._publisher import (
     BackgroundPublisher,
     DEFAULT_QUEUE_SIZE,
@@ -198,7 +199,10 @@ class AxonPushCrewCallbacks:
                 EventType.AGENT_TOOL_CALL_START,
                 {
                     "tool_name": tool_name,
-                    "tool_input": str(getattr(step_output, "tool_input", ""))[:500],
+                    _genai.TOOL_NAME: tool_name,
+                    _genai.TOOL_CALL_ARGUMENTS: _genai.parse_json(
+                        _genai.plain(getattr(step_output, "tool_input", None))
+                    ),
                 },
                 agent_id=agent_name,
             )
@@ -207,14 +211,18 @@ class AxonPushCrewCallbacks:
                 self._publish(
                     f"tool.{tool_name}.end",
                     EventType.AGENT_TOOL_CALL_END,
-                    {"tool_name": tool_name, "result_preview": str(result)[:500]},
+                    {
+                        "tool_name": tool_name,
+                        _genai.TOOL_NAME: tool_name,
+                        _genai.TOOL_CALL_RESULT: _genai.plain(result),
+                    },
                     agent_id=agent_name,
                 )
         else:
             self._publish(
                 "agent.step",
                 EventType.AGENT_MESSAGE,
-                {"thought": str(getattr(step_output, "thought", ""))[:500]},
+                {"thought": _genai.plain(getattr(step_output, "thought", None))},
                 agent_id=agent_name,
             )
 
@@ -223,8 +231,8 @@ class AxonPushCrewCallbacks:
             "task.complete",
             EventType.AGENT_END,
             {
-                "task_description": str(getattr(task_output, "description", ""))[:200],
-                "output_preview": str(task_output)[:500],
+                "task_description": _genai.plain(getattr(task_output, "description", None)),
+                _genai.OUTPUT_MESSAGES: [_genai.message("assistant", str(task_output))],
             },
         )
 
@@ -232,7 +240,7 @@ class AxonPushCrewCallbacks:
         self._publish(
             "crew.end",
             EventType.AGENT_END,
-            {"result_preview": str(result)[:500] if result else None},
+            {_genai.OUTPUT_MESSAGES: [_genai.message("assistant", str(result))]} if result else {},
         )
 
     def _publish(

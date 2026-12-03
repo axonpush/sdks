@@ -54,10 +54,9 @@ class TestSafeSerialize:
     def test_passes_through_simple(self) -> None:
         assert safe_serialize({"a": 1}) == {"a": 1}
 
-    def test_truncates_oversized_strings(self) -> None:
-        result = safe_serialize("x" * 5000, max_len=100)
-        assert isinstance(result, str)
-        assert len(result) == 100
+    def test_keeps_long_values_in_full(self) -> None:
+        assert safe_serialize("x" * 5000) == "x" * 5000
+        assert safe_serialize({"text": "y" * 5000}) == {"text": "y" * 5000}
 
     def test_falls_back_to_str_on_unjsonable(self) -> None:
         class NonJSON:

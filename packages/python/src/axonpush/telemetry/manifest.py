@@ -2,18 +2,15 @@
 
 Each :class:`IntegrationManifest` entry describes a framework AxonPush can
 observe through ``axonpush.telemetry``: the supported version range, the GenAI
-capabilities it surfaces, the default content-capture policy, and a
-copy-paste setup snippet. The structure is intentionally plain (dataclasses +
-``Literal`` fields) so both the SDK and the docs site can read it without
-importing any heavy dependencies.
+capabilities it surfaces and a copy-paste setup snippet. The structure is
+intentionally plain (dataclasses + ``Literal`` fields) so both the SDK and the
+docs site can read it without importing any heavy dependencies.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
 from typing import Dict, List, Literal, Tuple
-
-ContentCaptureMode = Literal["metadata_only", "redacted", "full"]
 
 Capability = Literal[
     "chat",
@@ -34,7 +31,6 @@ class IntegrationManifest:
     package: str
     version_spec: str
     capabilities: Tuple[Capability, ...]
-    content_capture_default: ContentCaptureMode
     setup_snippet: str
     notes: str = ""
 
@@ -50,7 +46,6 @@ handle = configure_telemetry(
     api_key="ak_...",
     channel_id="ch_...",
     service_name="my-agent",
-    content_capture="metadata_only",
 )
 
 tracer = handle.tracer("vercel-ai")
@@ -79,7 +74,6 @@ MANIFESTS: Dict[str, IntegrationManifest] = {
         package="ai",
         version_spec="ai>=0.5,<0.6",
         capabilities=("chat", "tools", "streaming", "usage"),
-        content_capture_default="metadata_only",
         setup_snippet=_VERCEL_AI_SNIPPET,
         notes=(
             "Wraps generate_text / stream_text calls. Emits OTel GenAI "
@@ -105,7 +99,6 @@ def list_manifests() -> List[IntegrationManifest]:
 
 __all__ = [
     "Capability",
-    "ContentCaptureMode",
     "IntegrationManifest",
     "MANIFESTS",
     "get_manifest",

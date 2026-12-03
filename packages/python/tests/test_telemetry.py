@@ -237,7 +237,6 @@ def _all_spans(capture: _Capture) -> List[Dict[str, Any]]:
 def _emit_one_span(
     base_url: str,
     *,
-    content_capture: str = "metadata_only",
     prompt: Optional[str] = "secret-ish prompt text",
     completion: Optional[str] = "hi",
     redact_keys: Optional[List[str]] = None,
@@ -247,7 +246,6 @@ def _emit_one_span(
         api_key="ak_test",
         channel_id="ch_test",
         service_name="test-svc",
-        content_capture=content_capture,
         redact_keys=redact_keys,
         tracer_provider=_new_provider(),
     )
@@ -269,8 +267,13 @@ def _emit_one_span(
                 cache_read_tokens=5,
             )
             if prompt is not None or completion is not None:
-                # policy comes from the handle (content_capture + redact_keys)
-                record_genai_content(span, prompt=prompt, completion=completion, handle=handle)
+                record_genai_content(
+                    span,
+                    input_messages=prompt
+                    and [{"role": "user", "parts": [{"type": "text", "content": prompt}]}],
+                    output_messages=completion,
+                    handle=handle,
+                )
         assert handle.flush(timeout_ms=5000) is True
     finally:
         handle.shutdown()
@@ -301,45 +304,29 @@ def test_exports_genai_span_with_semconv_and_auth_headers(otlp_server):
     assert int(attrs.get("gen_ai.usage.output_tokens")) == 3
 
 
-def test_metadata_only_does_not_leak_prompt_text(otlp_server):
+def test_content_is_exported_in_full_under_semconv_names(otlp_server):
     base_url, capture = otlp_server
-    _emit_one_span(base_url, content_capture="metadata_only")
-
-    # raw bytes must not carry the sensitive prompt content
-    for _headers, body in capture.snapshot():
-        assert b"secret-ish prompt text" not in body
+    tail = "FULL_TAIL_SENTINEL"
+    long_prompt = ("head " * 2000) + tail
+    _emit_one_span(base_url, prompt=long_prompt, completion="hi")
 
     spans = _all_spans(capture)
-    for sp in spans:
-        for ev in sp["events"]:
-            for v in ev["attributes"].values():
-                assert "secret-ish prompt text" not in str(v)
+    attrs = spans[0]["attributes"]
+    messages = json.loads(attrs["gen_ai.input.messages"])
+    assert messages[0]["parts"][0]["content"] == long_prompt
+    assert attrs["gen_ai.output.messages"] == "hi"
+    assert int(attrs["gen_ai.usage.reasoning.output_tokens"]) == 2
+    assert int(attrs["gen_ai.usage.cache_read.input_tokens"]) == 5
+    assert not [ev for sp in spans for ev in sp["events"]]
 
 
-def test_full_capture_includes_prompt_text(otlp_server):
+def test_credentials_in_content_are_masked(otlp_server):
     base_url, capture = otlp_server
-    _emit_one_span(base_url, content_capture="full")
+    _emit_one_span(base_url, prompt="use Bearer sk-live-123 please")
 
     joined = b"".join(body for _h, body in capture.snapshot())
-    assert b"secret-ish prompt text" in joined, (
-        "content_capture='full' should include the raw prompt text"
-    )
-
-
-def test_redacted_capture_previews_and_truncates_long_content(otlp_server):
-    """``redacted`` keeps a recognisable preview but drops the long tail."""
-    base_url, capture = otlp_server
-    tail = "LEAK_TAIL_SENTINEL"
-    long_prompt = ("head " * 100) + tail  # well over the 256-char preview bound
-    _emit_one_span(base_url, content_capture="redacted", prompt=long_prompt)
-
-    spans = _all_spans(capture)
-    content_events = [ev for sp in spans for ev in sp["events"]]
-    assert content_events, "redacted mode should still emit content span events"
-
-    # the tail past the preview cutoff must not leak
-    for _headers, body in capture.snapshot():
-        assert tail.encode() not in body
+    assert b"sk-live-123" not in joined
+    assert b"use [REDACTED] please" in joined
 
 
 def test_configure_telemetry_is_idempotent(otlp_server):
@@ -352,7 +339,6 @@ def test_configure_telemetry_is_idempotent(otlp_server):
         api_key="ak_test",
         channel_id="ch_test",
         service_name="test-svc",
-        content_capture="metadata_only",
         tracer_provider=provider,
     )
     h2 = configure_telemetry(
@@ -360,7 +346,6 @@ def test_configure_telemetry_is_idempotent(otlp_server):
         api_key="ak_test",
         channel_id="ch_test",
         service_name="test-svc",
-        content_capture="metadata_only",
         tracer_provider=provider,
     )
     try:

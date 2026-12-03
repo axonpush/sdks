@@ -107,6 +107,71 @@ class TestSyncHandler:
         )
         call = fake_sync_client.events.calls[0]
         assert call["payload"]["model"] == "gpt-4o-mini-2024-07-18"
+        assert call["payload"]["gen_ai.input.messages"] == [
+            {"role": "user", "parts": [{"type": "text", "content": "hi"}]}
+        ]
+
+    def test_chat_model_round_trip_sends_full_semconv_content(
+        self, fake_sync_client: FakeSyncClient
+    ) -> None:
+        from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
+        from langchain_core.outputs import ChatGeneration, LLMResult
+
+        h = AxonPushCallbackHandler(fake_sync_client, "ch_x", mode="sync")
+        question = "q" * 3000
+        tool = {"type": "function", "function": {"name": "search", "parameters": {}}}
+        h.on_chat_model_start(
+            {"name": "ChatOpenAI"},
+            [[SystemMessage(content="be brief"), HumanMessage(content=question)]],
+            run_id=uuid.uuid4(),
+            invocation_params={"model": "gpt-4o", "tools": [tool]},
+        )
+        answer = AIMessage(
+            content="a" * 3000,
+            tool_calls=[{"name": "search", "args": {"q": "x"}, "id": "call_1"}],
+            usage_metadata={"input_tokens": 7, "output_tokens": 9, "total_tokens": 16},
+            response_metadata={"finish_reason": "tool_calls"},
+        )
+        h.on_llm_end(LLMResult(generations=[[ChatGeneration(message=answer)]]), run_id=uuid.uuid4())
+        start, end = (c["payload"] for c in fake_sync_client.events.calls)
+        assert start["gen_ai.operation.name"] == "chat"
+        assert start["gen_ai.request.model"] == "gpt-4o"
+        assert start["gen_ai.system_instructions"] == [{"type": "text", "content": "be brief"}]
+        assert start["gen_ai.input.messages"] == [
+            {"role": "user", "parts": [{"type": "text", "content": question}]}
+        ]
+        assert start["gen_ai.tool.definitions"] == [
+            {"type": "function", "name": "search", "description": None, "parameters": {}}
+        ]
+        assert end["gen_ai.output.messages"] == [
+            {
+                "role": "assistant",
+                "parts": [
+                    {"type": "text", "content": "a" * 3000},
+                    {
+                        "type": "tool_call",
+                        "id": "call_1",
+                        "name": "search",
+                        "arguments": {"q": "x"},
+                    },
+                ],
+                "finish_reason": "tool_calls",
+            }
+        ]
+        assert end["gen_ai.usage.input_tokens"] == 7
+        assert end["gen_ai.usage.output_tokens"] == 9
+
+    def test_tool_arguments_and_result_are_sent_in_full(
+        self, fake_sync_client: FakeSyncClient
+    ) -> None:
+        h = AxonPushCallbackHandler(fake_sync_client, "ch_x", mode="sync")
+        arguments = '{"q": "' + "x" * 3000 + '"}'
+        h.on_tool_start({"name": "search"}, arguments, run_id=uuid.uuid4())
+        h.on_tool_end("r" * 3000, run_id=uuid.uuid4())
+        start, end = (c["payload"] for c in fake_sync_client.events.calls)
+        assert start["gen_ai.tool.name"] == "search"
+        assert start["gen_ai.tool.call.arguments"] == {"q": "x" * 3000}
+        assert end["gen_ai.tool.call.result"] == "r" * 3000
 
 
 class TestAsyncHandler:

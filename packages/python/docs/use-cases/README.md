@@ -15,7 +15,7 @@ You need an axonpush API key and tenant ID. Get them from the [axonpush dashboar
 | # | Guide | Difficulty | What you'll learn |
 |---|-------|------------|-------------------|
 | 1 | [See what your agent is doing](01-realtime-agent-events.md) | Beginner | Store observations, verify projection and query scoped activity |
-| 2 | [Add observability in 3 lines](02-framework-integrations.md) | Beginner | Observe existing framework calls with metadata-only capture |
+| 2 | [Add observability in 3 lines](02-framework-integrations.md) | Beginner | Observe existing framework calls with full GenAI content |
 | 4 | [Trace a multi-step agent run](04-distributed-tracing.md) | Intermediate | Distributed tracing with auto-generated trace/span IDs |
 | 5 | [Get notified when your agent fails](05-error-webhooks.md) | Intermediate | Lifecycle incidents and operator notifications |
 | 7 | [Production error handling](07-production-error-handling.md) | Advanced | Graceful failures, retries, and rate limits |

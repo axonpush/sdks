@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+
 import pytest
 
 pytest.importorskip("opentelemetry.sdk.trace")
@@ -161,8 +163,8 @@ def test_genai_span_attributes(recording_provider):
     assert attrs["gen_ai.response.finish_reasons"] == ("stop",)
     assert attrs["gen_ai.usage.input_tokens"] == 10
     assert attrs["gen_ai.usage.output_tokens"] == 20
-    assert attrs["gen_ai.usage.reasoning_tokens"] == 5
-    assert attrs["gen_ai.usage.cache_read_input_tokens"] == 3
+    assert attrs["gen_ai.usage.reasoning.output_tokens"] == 5
+    assert attrs["gen_ai.usage.cache_read.input_tokens"] == 3
 
 
 def test_custom_span_name(recording_provider):
@@ -173,58 +175,58 @@ def test_custom_span_name(recording_provider):
     assert exporter.get_finished_spans()[0].name == "custom"
 
 
-def test_content_metadata_only_drops_content(recording_provider):
+def test_content_is_recorded_in_full_as_semconv_attributes(recording_provider):
     provider, exporter = recording_provider
     tracer = provider.get_tracer("t")
-    with genai_span(tracer, operation="chat", request_model="m") as span:
-        record_genai_content(
-            span, prompt="hello", completion="world", content_capture="metadata_only"
-        )
-    events = exporter.get_finished_spans()[0].events
-    assert len(events) == 0
-
-
-def test_content_full_keeps_content(recording_provider):
-    provider, exporter = recording_provider
-    tracer = provider.get_tracer("t")
-    with genai_span(tracer, operation="chat", request_model="m") as span:
-        record_genai_content(span, prompt="hello", completion="world", content_capture="full")
-    events = exporter.get_finished_spans()[0].events
-    names = {e.name for e in events}
-    assert names == {"gen_ai.content.prompt", "gen_ai.content.completion"}
-    prompt_ev = next(e for e in events if e.name == "gen_ai.content.prompt")
-    assert prompt_ev.attributes["prompt"] == "hello"
-
-
-def test_content_strips_secret_keys(recording_provider):
-    provider, exporter = recording_provider
-    tracer = provider.get_tracer("t")
+    long_text = "x" * 10_000
     with genai_span(tracer, operation="chat", request_model="m") as span:
         record_genai_content(
             span,
-            prompt={"text": "hi", "api_key": "leak"},
-            content_capture="full",
+            input_messages=[{"role": "user", "parts": [{"type": "text", "content": long_text}]}],
+            output_messages="world",
+            system_instructions=[{"type": "text", "content": "be brief"}],
+            tool_definitions=[{"type": "function", "name": "lookup"}],
+            tool_call_arguments={"city": "Leeds"},
+            tool_call_result="sunny",
         )
-    ev = exporter.get_finished_spans()[0].events[0]
-    # nested dict is JSON-serialised into the "prompt" attribute
-    assert "leak" not in ev.attributes["prompt"]
-    assert "[REDACTED]" in ev.attributes["prompt"]
+    finished = exporter.get_finished_spans()[0]
+    attrs = finished.attributes
+    assert json.loads(attrs["gen_ai.input.messages"])[0]["parts"][0]["content"] == long_text
+    assert attrs["gen_ai.output.messages"] == "world"
+    assert json.loads(attrs["gen_ai.system_instructions"]) == [
+        {"type": "text", "content": "be brief"}
+    ]
+    assert json.loads(attrs["gen_ai.tool.definitions"])[0]["name"] == "lookup"
+    assert json.loads(attrs["gen_ai.tool.call.arguments"]) == {"city": "Leeds"}
+    assert attrs["gen_ai.tool.call.result"] == "sunny"
+    assert len(finished.events) == 0
 
 
-def test_content_policy_from_handle(recording_provider):
+def test_content_masks_credentials_only(recording_provider):
+    provider, exporter = recording_provider
+    tracer = provider.get_tracer("t")
+    with genai_span(tracer, operation="chat", request_model="m") as span:
+        record_genai_content(span, tool_call_arguments={"text": "hi", "api_key": "leak"})
+    value = json.loads(exporter.get_finished_spans()[0].attributes["gen_ai.tool.call.arguments"])
+    assert value == {"text": "hi", "api_key": "[REDACTED]"}
+
+
+def test_content_redact_keys_from_handle(recording_provider):
     provider, exporter = recording_provider
     handle = configure_telemetry(
         base_url="https://a.co",
         api_key="ak",
         channel_id="ch",
         tracer_provider=provider,
-        content_capture="full",
+        redact_keys=["customer_ref"],
     )
     tracer = provider.get_tracer("t")
     with genai_span(tracer, operation="chat", request_model="m") as span:
-        record_genai_content(span, prompt="kept", handle=handle)
-    events = exporter.get_finished_spans()[0].events
-    assert events[0].attributes["prompt"] == "kept"
+        record_genai_content(
+            span, tool_call_arguments={"customer_ref": "c1", "q": "kept"}, handle=handle
+        )
+    value = json.loads(exporter.get_finished_spans()[0].attributes["gen_ai.tool.call.arguments"])
+    assert value == {"customer_ref": "[REDACTED]", "q": "kept"}
 
 
 def test_flush_and_shutdown():

@@ -22,8 +22,7 @@ def test_vercel_ai_manifest_shape():
     assert m.package == "ai"
     assert m.version_spec == "ai>=0.5,<0.6"
     assert set(m.capabilities) >= {"chat", "tools", "streaming", "usage"}
-    assert m.content_capture_default in ("metadata_only", "redacted", "full")
-    assert m.content_capture_default == "metadata_only"
+    assert not hasattr(m, "content_capture_default")
 
 
 def test_setup_snippet_is_copy_paste_ready():

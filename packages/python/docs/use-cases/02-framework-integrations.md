@@ -10,7 +10,7 @@ pip install 'axonpush[langchain]'
 from axonpush import AxonPush
 from axonpush.integrations.langchain import AxonPushCallbackHandler
 
-client = AxonPush(content_capture_mode="metadata_only")
+client = AxonPush()
 handler = AxonPushCallbackHandler(client, channel_id="channel-id", mode="background")
 # Attach handler to the callback configuration of your existing chain.
 # Preserve the chain's provider, authentication, inputs and return values.
@@ -18,7 +18,7 @@ handler = AxonPushCallbackHandler(client, channel_id="channel-id", mode="backgro
 
 The [SDK README](../../README.md#integrations) lists supported frameworks and publishing modes. Install only the integration used by the application. Use one tracing plane per existing call to avoid duplicate operations. Close the handler and client during application shutdown according to their existing lifecycle.
 
-Capture is metadata-only by default. A source-specific allowlist must still remove documents, messages, arguments/results, contacts, compensation terms, secrets and raw exception text before buffering or logging. Prefer isolated nonblocking export; a queue overflow or exporter failure needs a visible health signal.
+Integrations send model input and output messages, system instructions, tool definitions, tool call arguments and results, and token usage in full, under the OpenTelemetry GenAI names (`gen_ai.input.messages`, `gen_ai.output.messages`, `gen_ai.system_instructions`, `gen_ai.tool.definitions`, `gen_ai.tool.call.arguments`, `gen_ai.tool.call.result`, `gen_ai.usage.*`). Nothing is dropped or truncated. Only credentials are masked before sending: secret-named keys such as `authorization` or `api_key`, Bearer tokens, JWTs, `ak_` keys, private keys and the values of secret query parameters in URLs. Name further keys to mask with `redact_keys` (or `AXONPUSH_REDACT_KEYS`). Prefer isolated nonblocking export; a queue overflow or exporter failure needs a visible health signal.
 
 For cross-service evidence, preserve trusted trace/span identifiers from the application's existing tracing context and include those same identifiers in business observations. A span never proves registration, client vendor identity or a hiring decision by itself.
 

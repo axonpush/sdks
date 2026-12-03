@@ -61,15 +61,14 @@ def is_async_client(client: Any) -> bool:
     return inspect.iscoroutinefunction(publish)
 
 
-def safe_serialize(obj: Any, max_len: int = 2000) -> Any:
-    """JSON-roundtrip an object, falling back to a truncated repr."""
+def safe_serialize(obj: Any) -> Any:
+    """JSON-roundtrip an object in full, falling back to its ``str``."""
+    from axonpush.integrations._genai import plain
+
     try:
-        s = json.dumps(obj, default=str)
-    except (TypeError, ValueError):
-        return str(obj)[:max_len]
-    if len(s) <= max_len:
-        return json.loads(s)
-    return s[:max_len]
+        return json.loads(json.dumps(obj, default=plain))
+    except (TypeError, ValueError, RecursionError):
+        return str(obj)
 
 
 def derive_runnable_name(

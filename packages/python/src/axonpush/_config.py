@@ -6,12 +6,10 @@ environment variables (``AXONPUSH_*``). Constructor kwargs override env vars.
 
 from __future__ import annotations
 
-from typing import Annotated, Literal
+from typing import Annotated
 
 from pydantic import Field, HttpUrl, SecretStr, field_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
-
-ContentCaptureMode = Literal["metadata_only", "redacted", "full"]
 
 
 class Settings(BaseSettings):
@@ -38,6 +36,10 @@ class Settings(BaseSettings):
             ``None`` from invocations, so observability never crashes the
             host application. Set ``False`` (``AXONPUSH_FAIL_OPEN=false``)
             to surface connection errors instead.
+        redact_keys: Extra key names whose values are masked before
+            telemetry leaves the process (``AXONPUSH_REDACT_KEYS``,
+            comma-separated). Credentials are always masked; nothing else
+            is dropped or truncated.
     """
 
     api_key: SecretStr | None = None
@@ -47,9 +49,7 @@ class Settings(BaseSettings):
     timeout: float = Field(default=30.0, gt=0, allow_inf_nan=False)
     max_retries: int = Field(default=3, ge=0)
     fail_open: bool = True
-    content_capture_mode: ContentCaptureMode = "metadata_only"
     redact_keys: Annotated[list[str], NoDecode] = Field(default_factory=list)
-    max_content_length: int = Field(default=4096, ge=1)
 
     @field_validator("redact_keys", mode="before")
     @classmethod
@@ -66,4 +66,4 @@ class Settings(BaseSettings):
     )
 
 
-__all__ = ["ContentCaptureMode", "Settings"]
+__all__ = ["Settings"]

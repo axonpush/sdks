@@ -184,6 +184,7 @@ AxonPush(
     timeout=30.0,          # AXONPUSH_TIMEOUT
     max_retries=3,         # AXONPUSH_MAX_RETRIES
     fail_open=False,       # AXONPUSH_FAIL_OPEN
+    redact_keys=["customer_ref"],  # AXONPUSH_REDACT_KEYS (credentials are always masked)
 )
 ```
 
@@ -340,7 +341,6 @@ handle = configure_telemetry(
     service_name="my-agent",
     environment="prod",
     service_version="1.4.0",
-    content_capture="metadata_only",  # or "redacted" / "full"
 )
 tracer = handle.tracer()
 
@@ -355,12 +355,20 @@ with genai_span(tracer, operation="chat", request_model="gpt-4o", system="openai
         cache_read_tokens=0,
         cache_write_tokens=0,
     )
-    record_genai_content(span, prompt="…", completion="…", handle=handle)
+    record_genai_content(
+        span,
+        input_messages=[{"role": "user", "parts": [{"type": "text", "content": "…"}]}],
+        output_messages=[{"role": "assistant", "parts": [{"type": "text", "content": "…"}]}],
+        system_instructions=[{"type": "text", "content": "…"}],
+        handle=handle,
+    )
 
 handle.flush()  # or handle.shutdown() on clean exit
 ```
 
-Prompt and completion land as span events (`gen_ai.content.prompt` / `gen_ai.content.completion`), gated by `content_capture`: `metadata_only` drops content, `redacted` keeps short previews, `full` keeps it. Credential-shaped keys are always stripped regardless of mode.
+`record_genai_content` sets the semconv attributes `gen_ai.input.messages`, `gen_ai.output.messages`, `gen_ai.system_instructions`, `gen_ai.tool.definitions`, `gen_ai.tool.call.arguments` and `gen_ai.tool.call.result` in full. Strings are kept as given and structured values are JSON-encoded.
+
+Telemetry is always sent in full: there is no capture mode and no length limit. Only credentials are masked, with the same rules as the server: secret-named keys (`authorization`, `cookie`, `password`, `api_key`, `access_token`, `private_key` and similar), Bearer tokens, JWTs, `ak_` keys, PEM private keys and the values of secret query parameters such as `token` or `signature` (other parameters stay visible). Pass `redact_keys=[...]` (or set `AXONPUSH_REDACT_KEYS`) to mask further keys.
 
 On serverless hosts (AWS Lambda and friends) the batch processor's `atexit` flush is unreliable because the container is frozen between invocations. `configure_telemetry()` logs a note when it detects one; call `handle.flush()` at the end of each invocation.
 

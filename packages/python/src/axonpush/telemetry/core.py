@@ -55,8 +55,8 @@ except ImportError:
         "axonpush.telemetry requires the 'otel' extra. Install it with: pip install axonpush[otel]"
     ) from None
 
-from axonpush._config import ContentCaptureMode, Settings
-from axonpush._redaction import redact_telemetry
+from axonpush._config import Settings
+from axonpush._redaction import mask_credentials
 from axonpush.integrations._publisher import detect_serverless
 
 if TYPE_CHECKING:
@@ -124,7 +124,6 @@ def configure_telemetry(
     service_version: Optional[str] = None,
     tracer_provider: Optional[TracerProvider] = None,
     client: Any = None,
-    content_capture: ContentCaptureMode = "metadata_only",
     redact_keys: Optional[Sequence[str]] = None,
 ) -> TelemetryHandle:
     """Install an OTLP span processor that ships GenAI spans to AxonPush.
@@ -139,13 +138,12 @@ def configure_telemetry(
         * otherwise — create a new provider with a resource describing the
           service and set it as the global provider.
 
-    The returned :class:`TelemetryHandle` carries the ``content_capture`` and
-    ``redact_keys`` policy for use by :func:`record_genai_content`.
+    The returned :class:`TelemetryHandle` carries ``redact_keys`` for use by
+    :func:`record_genai_content`.
     """
-    settings_kwargs: dict[str, Any] = {
-        "content_capture_mode": content_capture,
-        "redact_keys": list(redact_keys) if redact_keys is not None else [],
-    }
+    settings_kwargs: dict[str, Any] = {}
+    if redact_keys is not None:
+        settings_kwargs["redact_keys"] = list(redact_keys)
     if base_url is not None:
         settings_kwargs["base_url"] = base_url
     if api_key is not None:
@@ -320,87 +318,52 @@ def record_genai_response(
     cache_write_tokens: Optional[int] = None,
 ) -> None:
     """Record GenAI response and usage attributes on ``span``."""
-    if response_model is not None:
-        span.set_attribute("gen_ai.response.model", response_model)
-    if finish_reasons is not None:
-        span.set_attribute("gen_ai.response.finish_reasons", list(finish_reasons))
-    if input_tokens is not None:
-        span.set_attribute("gen_ai.usage.input_tokens", input_tokens)
-    if output_tokens is not None:
-        span.set_attribute("gen_ai.usage.output_tokens", output_tokens)
-    if reasoning_tokens is not None:
-        span.set_attribute("gen_ai.usage.reasoning_tokens", reasoning_tokens)
-    if cache_read_tokens is not None:
-        span.set_attribute("gen_ai.usage.cache_read_input_tokens", cache_read_tokens)
-    if cache_write_tokens is not None:
-        span.set_attribute("gen_ai.usage.cache_write_input_tokens", cache_write_tokens)
+    attributes = {
+        "gen_ai.response.model": response_model,
+        "gen_ai.response.finish_reasons": list(finish_reasons) if finish_reasons else None,
+        "gen_ai.usage.input_tokens": input_tokens,
+        "gen_ai.usage.output_tokens": output_tokens,
+        "gen_ai.usage.reasoning.output_tokens": reasoning_tokens,
+        "gen_ai.usage.cache_read.input_tokens": cache_read_tokens,
+        "gen_ai.usage.cache_creation.input_tokens": cache_write_tokens,
+    }
+    for key, value in attributes.items():
+        if value is not None:
+            span.set_attribute(key, value)
 
 
 def record_genai_content(
     span: "Span",
     *,
-    prompt: Optional[Any] = None,
-    completion: Optional[Any] = None,
+    input_messages: Optional[Any] = None,
+    output_messages: Optional[Any] = None,
+    system_instructions: Optional[Any] = None,
+    tool_definitions: Optional[Any] = None,
+    tool_call_arguments: Optional[Any] = None,
+    tool_call_result: Optional[Any] = None,
     handle: Optional[TelemetryHandle] = None,
-    content_capture: ContentCaptureMode = "metadata_only",
     redact_keys: Optional[Sequence[str]] = None,
 ) -> None:
-    """Emit prompt / completion as span events, gated by the capture policy.
+    """Record GenAI content on ``span`` in full, under the semconv attribute names.
 
-    Content is emitted as span *events* (``gen_ai.content.prompt`` /
-    ``gen_ai.content.completion``) rather than attributes so large payloads
-    don't inflate the span's attribute set. Redaction follows
-    :func:`axonpush._redaction.redact_telemetry`: ``metadata_only`` drops
-    content outright, ``redacted`` keeps short previews, ``full`` keeps it —
-    and credential-shaped keys are always stripped regardless of mode.
-
-    The policy is taken from ``handle`` when given, else from the
-    ``content_capture`` / ``redact_keys`` arguments.
+    Sets ``gen_ai.input.messages``, ``gen_ai.output.messages``,
+    ``gen_ai.system_instructions``, ``gen_ai.tool.definitions``,
+    ``gen_ai.tool.call.arguments`` and ``gen_ai.tool.call.result``. Strings
+    are kept as given; structured values are JSON-encoded. Only credentials
+    are masked, with ``redact_keys`` taken from ``handle`` when given.
     """
-    settings = _policy_settings(handle, content_capture, redact_keys)
-    if settings.content_capture_mode == "metadata_only":
-        return
-
-    if prompt is not None:
-        redacted = redact_telemetry({"prompt": prompt}, settings)
-        span.add_event("gen_ai.content.prompt", attributes=_flatten(redacted))
-    if completion is not None:
-        redacted = redact_telemetry({"completion": completion}, settings)
-        span.add_event("gen_ai.content.completion", attributes=_flatten(redacted))
-
-
-def _policy_settings(
-    handle: Optional[TelemetryHandle],
-    content_capture: ContentCaptureMode,
-    redact_keys: Optional[Sequence[str]],
-) -> Settings:
-    if handle is not None:
-        return handle._settings
-    return Settings(
-        content_capture_mode=content_capture,
-        redact_keys=list(redact_keys) if redact_keys is not None else [],
-    )
-
-
-def _flatten(value: Any) -> dict[str, Any]:
-    """Coerce a redacted value into span-event attributes.
-
-    OTel span-event attributes must be flat primitives (or homogeneous
-    sequences). Nested structures are serialised to a string so they survive
-    the OTLP boundary without being dropped by the SDK.
-    """
-    out: dict[str, Any] = {}
-    if isinstance(value, dict):
-        for key, item in value.items():
-            k = str(key)
-            if isinstance(item, (str, bool, int, float)):
-                out[k] = item
-            elif isinstance(item, (list, tuple)) and all(
-                isinstance(x, (str, bool, int, float)) for x in item
-            ):
-                out[k] = list(item)
-            else:
-                out[k] = json.dumps(item, default=str)
-    else:
-        out["value"] = value if isinstance(value, (str, bool, int, float)) else str(value)
-    return out
+    extra = handle._settings.redact_keys if handle is not None else (redact_keys or ())
+    for key, value in (
+        ("gen_ai.input.messages", input_messages),
+        ("gen_ai.output.messages", output_messages),
+        ("gen_ai.system_instructions", system_instructions),
+        ("gen_ai.tool.definitions", tool_definitions),
+        ("gen_ai.tool.call.arguments", tool_call_arguments),
+        ("gen_ai.tool.call.result", tool_call_result),
+    ):
+        if value is None:
+            continue
+        masked = mask_credentials(value, extra)
+        span.set_attribute(
+            key, masked if isinstance(masked, str) else json.dumps(masked, default=str)
+        )

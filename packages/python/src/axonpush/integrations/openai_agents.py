@@ -39,6 +39,7 @@ except ImportError:
 
 from axonpush._evidence_context import task_metadata
 from axonpush._tracing import get_or_create_trace
+from axonpush.integrations import _genai
 from axonpush.integrations._publisher import (
     AsyncBackgroundPublisher,
     DEFAULT_QUEUE_SIZE,
@@ -112,10 +113,49 @@ class AxonPushRunHooks(RunHooks[Any]):
             EventType.AGENT_END,
             {
                 "agent_name": agent_name,
-                "output_length": len(output) if isinstance(output, str) else None,
+                _genai.OUTPUT_MESSAGES: [_genai.message("assistant", _genai.plain(output))],
             },
             agent_id=agent_name,
         )
+
+    async def on_llm_start(
+        self,
+        context: RunContextWrapper[Any],
+        agent: Agent[Any],
+        system_prompt: Optional[str],
+        input_items: list[Any],
+    ) -> None:
+        agent_name = getattr(agent, "name", None) or self._default_agent_id or "openai-agent"
+        model = getattr(agent, "model", None)
+        payload: Dict[str, Any] = {
+            "agent_name": agent_name,
+            "gen_ai.operation.name": "chat",
+            "gen_ai.provider.name": "openai",
+            _genai.INPUT_MESSAGES: _genai.responses_items(input_items),
+        }
+        if isinstance(model, str):
+            payload["gen_ai.request.model"] = model
+        system = _genai.system_instructions(system_prompt)
+        if system:
+            payload[_genai.SYSTEM_INSTRUCTIONS] = system
+        tools = _agent_tools(agent)
+        if tools:
+            payload[_genai.TOOL_DEFINITIONS] = tools
+        self._publish("llm.start", EventType.AGENT_START, payload, agent_id=agent_name)
+
+    async def on_llm_end(
+        self, context: RunContextWrapper[Any], agent: Agent[Any], response: Any
+    ) -> None:
+        agent_name = getattr(agent, "name", None) or self._default_agent_id or "openai-agent"
+        payload: Dict[str, Any] = {
+            "agent_name": agent_name,
+            _genai.OUTPUT_MESSAGES: _genai.responses_items(getattr(response, "output", None)),
+            **_genai.usage_payload(getattr(response, "usage", None)),
+        }
+        response_id = getattr(response, "response_id", None)
+        if response_id:
+            payload["gen_ai.response.id"] = response_id
+        self._publish("llm.end", EventType.AGENT_END, payload, agent_id=agent_name)
 
     async def on_tool_start(
         self, context: RunContextWrapper[Any], agent: Agent[Any], tool: Tool
@@ -125,7 +165,12 @@ class AxonPushRunHooks(RunHooks[Any]):
         self._publish(
             f"tool.{tool_name}.start",
             EventType.AGENT_TOOL_CALL_START,
-            {"tool_name": tool_name, "agent_name": agent_name},
+            {
+                "tool_name": tool_name,
+                "agent_name": agent_name,
+                _genai.TOOL_NAME: tool_name,
+                **_tool_call(context),
+            },
             agent_id=agent_name,
         )
 
@@ -143,7 +188,9 @@ class AxonPushRunHooks(RunHooks[Any]):
             EventType.AGENT_TOOL_CALL_END,
             {
                 "tool_name": tool_name,
-                "result_length": len(result) if isinstance(result, str) else None,
+                _genai.TOOL_NAME: tool_name,
+                **{k: v for k, v in _tool_call(context).items() if k == _genai.TOOL_CALL_ID},
+                _genai.TOOL_CALL_RESULT: _genai.parse_json(_genai.plain(result)),
             },
             agent_id=agent_name,
         )
@@ -215,3 +262,28 @@ class AxonPushRunHooks(RunHooks[Any]):
         elif self._publisher is not None:
             self._publisher.close()
         self._publisher = None
+
+
+def _tool_call(context: Any) -> Dict[str, Any]:
+    payload: Dict[str, Any] = {}
+    call_id = getattr(context, "tool_call_id", None)
+    if call_id:
+        payload[_genai.TOOL_CALL_ID] = call_id
+    arguments = getattr(context, "tool_arguments", None)
+    if arguments is not None:
+        payload[_genai.TOOL_CALL_ARGUMENTS] = _genai.parse_json(arguments)
+    return payload
+
+
+def _agent_tools(agent: Any) -> Any:
+    tools = []
+    for tool in getattr(agent, "tools", None) or []:
+        schema = getattr(tool, "params_json_schema", None)
+        entry: Dict[str, Any] = {"type": "function", "name": getattr(tool, "name", None)}
+        description = getattr(tool, "description", None)
+        if description:
+            entry["description"] = description
+        if schema is not None:
+            entry["parameters"] = schema
+        tools.append(entry)
+    return tools or None

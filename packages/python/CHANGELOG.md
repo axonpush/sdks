@@ -1,5 +1,13 @@
 # Changelog
 
+## [Unreleased]
+
+- **Breaking:** telemetry is always sent in full. Removed `content_capture_mode`, `max_content_length`, the `redacted` preview mode and the `AXONPUSH_CONTENT_CAPTURE` / `AXONPUSH_MAX_CONTENT_LENGTH` environment variables, along with `content_capture` on `configure_telemetry` and `content_capture_default` on integration manifests. Nothing is dropped, previewed or truncated on the client.
+- Credential masking now matches the server: secret-named keys (including dotted forms such as `http.request.header.authorization`), Bearer tokens, JWTs, `ak_` keys, PEM private keys and the values of secret query parameters (other parameters stay visible) become `[REDACTED]`. `redact_keys` / `AXONPUSH_REDACT_KEYS` still masks further keys.
+- **Breaking:** `record_genai_content` takes `input_messages`, `output_messages`, `system_instructions`, `tool_definitions`, `tool_call_arguments` and `tool_call_result` and sets the matching `gen_ai.*` span attributes instead of emitting `gen_ai.content.prompt` / `gen_ai.content.completion` events.
+- `record_genai_response` uses the server's usage names: `gen_ai.usage.reasoning.output_tokens`, `gen_ai.usage.cache_read.input_tokens` and `gen_ai.usage.cache_creation.input_tokens`.
+- The Anthropic, LangChain, Deep Agents, CrewAI and OpenAI Agents integrations send full input and output messages, system instructions, tool definitions, tool call arguments and results under the OpenTelemetry GenAI names, plus `gen_ai.usage.*` token counts. LangChain and Deep Agents handle `on_chat_model_start`. The Anthropic tracer reports the response and its usage in one `agent.response` event, replacing `agent.usage`. Removed `result_preview`, `output_preview`, `text_length`, `output_length` and `result_length`.
+
 ## [0.0.21] - 2026-11-26
 
 - Add sync/async request-scoped customer attribution with `with_context`, explicit observation bindings, captured background-job context and OpenTelemetry attributes.

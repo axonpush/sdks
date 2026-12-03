@@ -34,6 +34,7 @@ except ImportError:
     ) from None
 
 from axonpush._tracing import get_or_create_trace
+from axonpush.integrations import _genai
 from axonpush.integrations._exceptions import exception_payload
 from axonpush.integrations._publisher import (
     AsyncBackgroundPublisher,
@@ -295,7 +296,33 @@ class AxonPushCallbackHandler(_DeclaredTaskCallbacks, BaseCallbackHandler):
             EventType.AGENT_START,
             {
                 "model": derive_model_name(serialized, kwargs),
-                "prompt_count": len(prompts),
+                **_genai.langchain_request(
+                    derive_model_name(serialized, kwargs), kwargs, "text_completion"
+                ),
+                _genai.INPUT_MESSAGES: [_genai.message("user", prompt) for prompt in prompts],
+            },
+            run_id=run_id,
+            parent_run_id=parent_run_id,
+            extra_metadata=extract_run_metadata(kwargs),
+        )
+
+    def on_chat_model_start(
+        self,
+        serialized: Dict[str, Any],
+        messages: List[List[Any]],
+        *,
+        run_id: UUID,
+        parent_run_id: Optional[UUID] = None,
+        **kwargs: Any,
+    ) -> None:
+        model = derive_model_name(serialized, kwargs)
+        self._publish(
+            "llm.start",
+            EventType.AGENT_START,
+            {
+                "model": model,
+                **_genai.langchain_request(model, kwargs, "chat"),
+                **_genai.langchain_input(messages),
             },
             run_id=run_id,
             parent_run_id=parent_run_id,
@@ -310,11 +337,10 @@ class AxonPushCallbackHandler(_DeclaredTaskCallbacks, BaseCallbackHandler):
         parent_run_id: Optional[UUID] = None,
         **kwargs: Any,
     ) -> None:
-        gen_count = len(response.generations) if response.generations else 0
         self._publish(
             "llm.end",
             EventType.AGENT_END,
-            {"generations": gen_count},
+            _genai.langchain_output(response),
             run_id=run_id,
             parent_run_id=parent_run_id,
         )
@@ -348,7 +374,7 @@ class AxonPushCallbackHandler(_DeclaredTaskCallbacks, BaseCallbackHandler):
         self._publish(
             f"tool.{tool_name}.start",
             EventType.AGENT_TOOL_CALL_START,
-            {"tool_name": tool_name, "input": input_str[:2000]},
+            _genai.langchain_tool_start(tool_name, input_str, kwargs),
             run_id=run_id,
             parent_run_id=parent_run_id,
         )
@@ -364,7 +390,7 @@ class AxonPushCallbackHandler(_DeclaredTaskCallbacks, BaseCallbackHandler):
         self._publish(
             "tool.end",
             EventType.AGENT_TOOL_CALL_END,
-            {"output": safe_serialize(output)},
+            _genai.langchain_tool_end(output),
             run_id=run_id,
             parent_run_id=parent_run_id,
         )
@@ -544,7 +570,33 @@ class AsyncAxonPushCallbackHandler(_DeclaredTaskCallbacks, AsyncCallbackHandler)
             EventType.AGENT_START,
             {
                 "model": derive_model_name(serialized, kwargs),
-                "prompt_count": len(prompts),
+                **_genai.langchain_request(
+                    derive_model_name(serialized, kwargs), kwargs, "text_completion"
+                ),
+                _genai.INPUT_MESSAGES: [_genai.message("user", prompt) for prompt in prompts],
+            },
+            run_id=run_id,
+            parent_run_id=parent_run_id,
+            extra_metadata=extract_run_metadata(kwargs),
+        )
+
+    async def on_chat_model_start(
+        self,
+        serialized: Dict[str, Any],
+        messages: List[List[Any]],
+        *,
+        run_id: UUID,
+        parent_run_id: Optional[UUID] = None,
+        **kwargs: Any,
+    ) -> None:
+        model = derive_model_name(serialized, kwargs)
+        self._publish(
+            "llm.start",
+            EventType.AGENT_START,
+            {
+                "model": model,
+                **_genai.langchain_request(model, kwargs, "chat"),
+                **_genai.langchain_input(messages),
             },
             run_id=run_id,
             parent_run_id=parent_run_id,
@@ -559,11 +611,10 @@ class AsyncAxonPushCallbackHandler(_DeclaredTaskCallbacks, AsyncCallbackHandler)
         parent_run_id: Optional[UUID] = None,
         **kwargs: Any,
     ) -> None:
-        gen_count = len(response.generations) if response.generations else 0
         self._publish(
             "llm.end",
             EventType.AGENT_END,
-            {"generations": gen_count},
+            _genai.langchain_output(response),
             run_id=run_id,
             parent_run_id=parent_run_id,
         )
@@ -597,7 +648,7 @@ class AsyncAxonPushCallbackHandler(_DeclaredTaskCallbacks, AsyncCallbackHandler)
         self._publish(
             f"tool.{tool_name}.start",
             EventType.AGENT_TOOL_CALL_START,
-            {"tool_name": tool_name, "input": input_str[:2000]},
+            _genai.langchain_tool_start(tool_name, input_str, kwargs),
             run_id=run_id,
             parent_run_id=parent_run_id,
         )
@@ -613,7 +664,7 @@ class AsyncAxonPushCallbackHandler(_DeclaredTaskCallbacks, AsyncCallbackHandler)
         self._publish(
             "tool.end",
             EventType.AGENT_TOOL_CALL_END,
-            {"output": safe_serialize(output)},
+            _genai.langchain_tool_end(output),
             run_id=run_id,
             parent_run_id=parent_run_id,
         )

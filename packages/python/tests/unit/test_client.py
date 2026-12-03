@@ -44,9 +44,7 @@ class TestSyncFacadeConstruction:
             "AXONPUSH_TIMEOUT",
             "AXONPUSH_MAX_RETRIES",
             "AXONPUSH_FAIL_OPEN",
-            "AXONPUSH_CONTENT_CAPTURE_MODE",
             "AXONPUSH_REDACT_KEYS",
-            "AXONPUSH_MAX_CONTENT_LENGTH",
         ):
             monkeypatch.delenv(k, raising=False)
         monkeypatch.setenv("AXONPUSH_API_KEY", "env_key")
@@ -197,71 +195,32 @@ class TestSettingsModel:
         assert s.timeout == 30.0
         assert s.max_retries == 3
         assert s.fail_open is True
-        assert s.content_capture_mode == "metadata_only"
         assert s.redact_keys == []
-        assert s.max_content_length == 4096
+        assert not hasattr(s, "content_capture_mode")
+        assert not hasattr(s, "max_content_length")
         assert str(s.base_url).rstrip("/") == "https://api.axonpush.xyz"
 
-    def test_capture_policy_environment_and_redaction(
+    def test_telemetry_is_sent_in_full_with_credentials_masked(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        monkeypatch.setenv("AXONPUSH_CONTENT_CAPTURE_MODE", "redacted")
         monkeypatch.setenv("AXONPUSH_REDACT_KEYS", "customerEmail, account_id")
-        monkeypatch.setenv("AXONPUSH_MAX_CONTENT_LENGTH", "5")
         client = AxonPush()
         try:
             assert client.settings.redact_keys == ["customerEmail", "account_id"]
+            long = "p" * 10_000
             assert client._redact_telemetry(
                 {
-                    "input": "abcdef",
+                    "input": long,
+                    "messages": [{"role": "user", "content": long}],
                     "customerEmail": "person@example.com",
                     "password": "secret",
                 }
             ) == {
-                "input": "abcde…[TRUNCATED]",
+                "input": long,
+                "messages": [{"role": "user", "content": long}],
                 "customerEmail": "[REDACTED]",
                 "password": "[REDACTED]",
             }
-        finally:
-            client.close()
-
-    def test_redacted_mode_previews_content_rather_than_dropping_it(
-        self, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        monkeypatch.setenv("AXONPUSH_CONTENT_CAPTURE_MODE", "redacted")
-        monkeypatch.delenv("AXONPUSH_MAX_CONTENT_LENGTH", raising=False)
-        monkeypatch.delenv("AXONPUSH_REDACT_KEYS", raising=False)
-        client = AxonPush()
-        try:
-            result = client._redact_telemetry(
-                {"messages": [{"role": "user", "content": "p" * 400}], "model": "gpt-4o"}
-            )
-            # The role and the surrounding metadata stay readable.
-            assert result["messages"][0]["role"] == "user"
-            assert result["messages"][0]["content"] == "p" * 256 + "…[REDACTED_PREVIEW]"
-            assert result["model"] == "gpt-4o"
-        finally:
-            client.close()
-
-    @pytest.mark.parametrize(
-        ("mode", "expected"),
-        [
-            ("metadata_only", "[REDACTED]"),
-            ("redacted", "q" * 256 + "…[REDACTED_PREVIEW]"),
-            ("full", "q" * 400),
-        ],
-    )
-    def test_capture_modes_are_all_distinguishable(
-        self, monkeypatch: pytest.MonkeyPatch, mode: str, expected: str
-    ) -> None:
-        """The bug this covers: "redacted" behaved identically to "full", so a
-        customer selecting it got no redaction at all and no sign of that."""
-        monkeypatch.setenv("AXONPUSH_CONTENT_CAPTURE_MODE", mode)
-        monkeypatch.delenv("AXONPUSH_MAX_CONTENT_LENGTH", raising=False)
-        monkeypatch.delenv("AXONPUSH_REDACT_KEYS", raising=False)
-        client = AxonPush()
-        try:
-            assert client._redact_telemetry({"prompt": "q" * 400})["prompt"] == expected
         finally:
             client.close()
 
@@ -375,24 +334,16 @@ def respx_mock() -> Any:
     return respx.mock(base_url="http://x.test", assert_all_called=False)
 
 
-def test_metadata_only_scrubs_namespaced_span_content_preserving_model_usage() -> None:
-    from axonpush._redaction import redact_telemetry
+def test_namespaced_span_content_is_kept_in_full() -> None:
+    from axonpush._redaction import mask_credentials
 
     content = {
-        "gen_ai.input.messages": "synthetic sensitive input",
-        "gen_ai.output.messages": "synthetic sensitive output",
-        "gen_ai.content.prompt": "synthetic prompt",
-        "llm.prompts": "synthetic prompt",
-        "ai.tool.call.arguments": "synthetic arguments",
-        "gen_ai.tool.result": "synthetic result",
-    }
-    metadata = {
+        "gen_ai.input.messages": "synthetic input",
+        "gen_ai.output.messages": "synthetic output",
+        "gen_ai.tool.call.arguments": "synthetic arguments",
+        "gen_ai.tool.call.result": "synthetic result",
         "gen_ai.request.model": "synthetic-model",
         "gen_ai.usage.input_tokens": 12,
-        "gen_ai.tool.name": "synthetic-tool",
     }
-    settings = Settings(api_key="ak_synthetic", tenant_id="synthetic")
-    original = {"attributes": {**content, **metadata}}
-    result = redact_telemetry(original, settings)
-    assert result["attributes"] == {**dict.fromkeys(content, "[REDACTED]"), **metadata}
-    assert original["attributes"]["gen_ai.input.messages"] == content["gen_ai.input.messages"]
+    original = {"attributes": dict(content)}
+    assert mask_credentials(original) == {"attributes": content}

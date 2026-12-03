@@ -39,9 +39,20 @@ class TestCrewCallbacks:
                 result="found",
             )
         )
-        ids = [c["identifier"] for c in fake_sync_client.events.calls]
-        assert "tool.search.start" in ids
-        assert "tool.search.end" in ids
+        calls = {c["identifier"]: c["payload"] for c in fake_sync_client.events.calls}
+        assert calls["tool.search.start"]["gen_ai.tool.call.arguments"] == "ai agents"
+        assert calls["tool.search.end"]["gen_ai.tool.call.result"] == "found"
+
+    def test_long_content_is_not_truncated(self, fake_sync_client: FakeSyncClient) -> None:
+        cb = AxonPushCrewCallbacks(fake_sync_client, "ch_x", mode="sync")
+        cb.on_step(_StepOutput(agent="r", tool="search", tool_input="i" * 2000, result="o" * 2000))
+        cb.on_crew_end("done " * 500)
+        calls = {c["identifier"]: c["payload"] for c in fake_sync_client.events.calls}
+        assert calls["tool.search.start"]["gen_ai.tool.call.arguments"] == "i" * 2000
+        assert calls["tool.search.end"]["gen_ai.tool.call.result"] == "o" * 2000
+        assert (
+            calls["crew.end"]["gen_ai.output.messages"][0]["parts"][0]["content"] == "done " * 500
+        )
 
     def test_on_step_thought(self, fake_sync_client: FakeSyncClient) -> None:
         cb = AxonPushCrewCallbacks(fake_sync_client, "ch_x", mode="sync")

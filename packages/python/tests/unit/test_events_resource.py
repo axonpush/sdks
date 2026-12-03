@@ -189,7 +189,7 @@ class TestPublishBody:
                 )
             assert isinstance(body, EventBody)
             assert body.payload.additional_properties == {
-                "input": "[REDACTED]",
+                "input": "private prompt",
                 "authorization": "[REDACTED]",
                 "customerEmail": "[REDACTED]",
                 "label": "safe",
