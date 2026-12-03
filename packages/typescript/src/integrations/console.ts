@@ -56,7 +56,6 @@ const SEVERITY_MAP: Record<ConsoleLevel, { number: number; text: string }> = {
 export interface ConsoleCaptureConfig extends IntegrationConfig {
   source?: "agent" | "app";
   serviceName?: string;
-  maxBodyLength?: number;
 }
 
 export interface ConsoleCaptureHandle {
@@ -71,7 +70,6 @@ export function setupConsoleCapture(config: ConsoleCaptureConfig): ConsoleCaptur
   const trace = initTrace(config.traceId);
   const source = config.source ?? "agent";
   const eventType: EventType = source === "app" ? "app.log" : "agent.log";
-  const maxBodyLength = config.maxBodyLength ?? 4000;
   const serviceName = config.serviceName;
   const holder = makePublisher(client, config, "consoleCapture");
 
@@ -98,7 +96,6 @@ export function setupConsoleCapture(config: ConsoleCaptureConfig): ConsoleCaptur
           trace,
           agentId: config.agentId,
           serviceName,
-          maxBodyLength,
         });
       } catch (err) {
         sdkLogger.warn(`console capture failed: ${(err as Error).message}`);
@@ -177,11 +174,10 @@ function emitCaptured(
     trace: ReturnType<typeof initTrace>;
     agentId?: string;
     serviceName?: string;
-    maxBodyLength: number;
   },
 ): void {
   const severity = SEVERITY_MAP[level];
-  const body = formatBody(args, opts.maxBodyLength);
+  const body = formatBody(args);
   let exception: Record<string, string> = {};
   for (const value of args) {
     exception = exceptionAttributes(value);
@@ -217,30 +213,20 @@ function emitCaptured(
   dispatchPublish(client, holder, params);
 }
 
-function formatBody(args: unknown[], maxLength: number): unknown {
+function formatBody(args: unknown[]): unknown {
   if (args.length === 1) {
     const v = args[0];
-    if (typeof v === "string") return truncateString(v, maxLength);
-    return safeStringify(v, maxLength);
+    return typeof v === "string" ? v : safeStringify(v);
   }
-
-  const parts = args.map((a) => (typeof a === "string" ? a : safeStringify(a, maxLength)));
-  return truncateString(parts.join(" "), maxLength);
+  return args.map((a) => (typeof a === "string" ? a : safeStringify(a))).join(" ");
 }
 
-function safeStringify(v: unknown, maxLength: number): string {
-  if (isNativeError(v)) {
-    return truncateString(exceptionSummary(v), maxLength);
-  }
+function safeStringify(v: unknown): string {
+  if (isNativeError(v)) return exceptionSummary(v);
   try {
     const s = JSON.stringify(v, (_k, val) => (typeof val === "bigint" ? val.toString() : val), 2);
-    return truncateString(typeof s === "string" ? s : String(v), maxLength);
+    return typeof s === "string" ? s : String(v);
   } catch {
-    return truncateString(String(v), maxLength);
+    return String(v);
   }
-}
-
-function truncateString(s: string, maxLength: number): string {
-  if (s.length <= maxLength) return s;
-  return `${s.slice(0, maxLength)}…[truncated]`;
 }

@@ -4,7 +4,6 @@ import { AxonPush } from "../client.js";
 import { resolveSettings } from "../config.js";
 import { APIConnectionError, ServerError } from "../errors.js";
 import { BackgroundPublisher } from "../integrations/_publisher.js";
-import { redactTelemetry } from "../redaction.js";
 import { configureTelemetry } from "../telemetry/index.js";
 
 const settings = () =>
@@ -89,14 +88,6 @@ describe("infrastructure regression guards", () => {
       { body: { dedupKey: "same" } },
     );
     expect(bodies[0]).toEqual(bodies[1]);
-  });
-  it("previews256 Unicode codepoints and independently removes secrets", () => {
-    const result = redactTelemetry(
-      { prompt: "😀".repeat(300), apiKey: "synthetic" },
-      resolveSettings({ contentCaptureMode: "redacted" }),
-    );
-    expect(result.prompt).toBe(`${"😀".repeat(256)}…[REDACTED_PREVIEW]`);
-    expect(result.apiKey).toBe("[REDACTED]");
   });
   it("bounds admission waiters and resolves them on close", async () => {
     const pub = new BackgroundPublisher(

@@ -1,5 +1,12 @@
 import type { EventType } from "../index.js";
 import { coerceChannelId, type IntegrationConfig, initTrace, safePublish } from "./_base.js";
+import {
+  compact,
+  outputMessages,
+  splitMessages,
+  toolDefinitions,
+  usageAttributes,
+} from "./_genai.js";
 
 /**
  * Vercel AI SDK middleware factory.
@@ -36,43 +43,89 @@ export function axonPushMiddleware(config: IntegrationConfig): LanguageModelMidd
     });
   }
 
+  function request(opts: any, streaming: boolean): Record<string, unknown> {
+    const params = opts.params ?? {};
+    const { input, system } = splitMessages(params.prompt);
+    return compact({
+      model: opts.model?.modelId,
+      streaming: streaming || undefined,
+      "gen_ai.operation.name": "chat",
+      "gen_ai.provider.name": opts.model?.provider,
+      "gen_ai.request.model": opts.model?.modelId,
+      "gen_ai.input.messages": input,
+      "gen_ai.system_instructions": system,
+      "gen_ai.tool.definitions": toolDefinitions(params.tools ?? params.mode?.tools),
+    });
+  }
+
+  function finish(
+    opts: any,
+    content: unknown[],
+    finishReason: unknown,
+    usage: unknown,
+    response?: any,
+  ) {
+    emit(
+      "llm.end",
+      "agent.end",
+      compact({
+        model: opts.model?.modelId,
+        usage,
+        finish_reason: finishReason,
+        "gen_ai.response.model": response?.modelId ?? opts.model?.modelId,
+        "gen_ai.response.id": response?.id,
+        "gen_ai.response.finish_reasons":
+          finishReason === undefined ? undefined : [String(finishReason)],
+        "gen_ai.output.messages": outputMessages(content, finishReason),
+        ...usageAttributes(usage),
+      }),
+    );
+  }
+
   return {
     async wrapGenerate(opts) {
-      emit("llm.start", "agent.start", {
-        model: opts.model?.modelId,
-        prompt_tokens: opts.params?.prompt?.length ?? 0,
-      });
-
+      emit("llm.start", "agent.start", request(opts, false));
       const result = await opts.doGenerate();
-
-      emit("llm.end", "agent.end", {
-        model: opts.model?.modelId,
-        usage: result.usage,
-        finish_reason: result.finishReason,
-      });
-
+      const content = Array.isArray(result.content)
+        ? result.content
+        : [
+            ...(result.reasoning ? [{ type: "reasoning", text: result.reasoning }] : []),
+            ...(result.text ? [result.text] : []),
+            ...(result.toolCalls ?? []).map((call: any) => ({ type: "tool-call", ...call })),
+          ];
+      finish(opts, content, result.finishReason, result.usage, result.response);
       return result;
     },
 
     async wrapStream(opts) {
-      emit("llm.start", "agent.start", {
-        model: opts.model?.modelId,
-        streaming: true,
-      });
+      emit("llm.start", "agent.start", request(opts, true));
 
       const result = await opts.doStream();
       const originalStream = result.stream;
+      let text = "";
+      let reasoning = "";
+      const calls: unknown[] = [];
+      let response: any;
 
       const transform = new TransformStream({
         transform(chunk, controller) {
           if (chunk.type === "text-delta") {
-            emit("llm.token", "agent.llm.token", { token: chunk.textDelta });
+            const delta = chunk.textDelta ?? chunk.delta ?? "";
+            text += delta;
+            emit("llm.token", "agent.llm.token", { token: delta });
+          } else if (chunk.type === "reasoning" || chunk.type === "reasoning-delta") {
+            reasoning += chunk.textDelta ?? chunk.delta ?? "";
+          } else if (chunk.type === "tool-call") {
+            calls.push(chunk);
+          } else if (chunk.type === "response-metadata") {
+            response = chunk;
           } else if (chunk.type === "finish") {
-            emit("llm.end", "agent.end", {
-              model: opts.model?.modelId,
-              usage: chunk.usage,
-              finish_reason: chunk.finishReason,
-            });
+            const content = [
+              ...(reasoning ? [{ type: "reasoning", text: reasoning }] : []),
+              ...(text ? [text] : []),
+              ...calls,
+            ];
+            finish(opts, content, chunk.finishReason, chunk.usage, response);
           }
           controller.enqueue(chunk);
         },

@@ -13,9 +13,7 @@ const ENV_KEYS = [
   "AXONPUSH_TIMEOUT",
   "AXONPUSH_MAX_RETRIES",
   "AXONPUSH_FAIL_OPEN",
-  "AXONPUSH_CONTENT_CAPTURE",
   "AXONPUSH_REDACT_KEYS",
-  "AXONPUSH_MAX_CONTENT_LENGTH",
 ];
 
 type Saved = Record<string, string | undefined>;
@@ -61,8 +59,7 @@ describe("AxonPush facade", () => {
     expect(c.settings.failOpen).toBe(true);
     expect(c.settings.maxRetries).toBe(3);
     expect(c.settings.timeout).toBe(30_000);
-    expect(c.settings.contentCaptureMode).toBe("metadata_only");
-    expect(c.settings.maxContentLength).toBe(4_096);
+    expect(c.settings.redactKeys).toEqual([]);
     expect(c.environment).toBeUndefined();
   });
 
@@ -100,32 +97,28 @@ describe("AxonPush facade", () => {
     expect(c.settings.failOpen).toBe(true);
   });
 
-  it("validates content-capture environment values and redacts telemetry safely", () => {
-    process.env.AXONPUSH_CONTENT_CAPTURE = "unsafe-value";
-    const safe = new AxonPush();
-    expect(safe.settings.contentCaptureMode).toBe("metadata_only");
+  it("sends content in full and masks only credentials", () => {
+    const long = "x".repeat(10_000);
+    const c = new AxonPush();
     expect(
-      safe.redactTelemetry({
+      c.redactTelemetry({
         input: "private prompt",
+        note: long,
         authorization: "Bearer secret",
         nested: { password: "secret", label: "safe" },
       }),
     ).toEqual({
-      input: "[REDACTED]",
+      input: "private prompt",
+      note: long,
       authorization: "[REDACTED]",
       nested: { password: "[REDACTED]", label: "safe" },
     });
 
-    process.env.AXONPUSH_CONTENT_CAPTURE = "redacted";
     process.env.AXONPUSH_REDACT_KEYS = "customerEmail";
-    process.env.AXONPUSH_MAX_CONTENT_LENGTH = "5";
     const configured = new AxonPush();
     expect(
       configured.redactTelemetry({ input: "abcdef", customerEmail: "person@example.com" }),
-    ).toEqual({
-      input: "abcde…[TRUNCATED]",
-      customerEmail: "[REDACTED]",
-    });
+    ).toEqual({ input: "abcdef", customerEmail: "[REDACTED]" });
   });
 
   it("invoke returns the unwrapped data field on success", async () => {
@@ -207,29 +200,16 @@ describe("AxonPush facade", () => {
   });
 });
 
-it("scrubs namespaced span content while preserving model, usage and tool metadata", () => {
-  const client = new AxonPush({
-    apiKey: "ak_synthetic",
-    tenantId: "synthetic",
-    contentCaptureMode: "metadata_only",
-  });
-  const content = {
-    "gen_ai.input.messages": "synthetic sensitive input",
-    "gen_ai.output.messages": "synthetic sensitive output",
-    "gen_ai.content.prompt": "synthetic prompt",
-    "llm.prompts": "synthetic prompt",
-    "ai.tool.call.arguments": "synthetic arguments",
-    "gen_ai.tool.result": "synthetic result",
-  };
-  const metadata = {
+it("keeps namespaced span content and metadata in full", () => {
+  const client = new AxonPush({ apiKey: "ak_synthetic", tenantId: "synthetic" });
+  const attributes = {
+    "gen_ai.input.messages": "synthetic input",
+    "gen_ai.output.messages": "synthetic output",
+    "gen_ai.tool.call.arguments": "synthetic arguments",
+    "gen_ai.tool.call.result": "synthetic result",
     "gen_ai.request.model": "synthetic-model",
     "gen_ai.usage.input_tokens": 12,
     "gen_ai.tool.name": "synthetic-tool",
   };
-  const original = { attributes: { ...content, ...metadata } };
-  expect(client.redactTelemetry(original).attributes).toEqual({
-    ...Object.fromEntries(Object.keys(content).map((key) => [key, "[REDACTED]"])),
-    ...metadata,
-  });
-  expect(original.attributes["gen_ai.input.messages"]).toBe(content["gen_ai.input.messages"]);
+  expect(client.redactTelemetry({ attributes }).attributes).toEqual(attributes);
 });

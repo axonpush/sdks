@@ -51,10 +51,10 @@ import { contextAttributes, currentRequestContext } from "../request-context.js"
  */
 
 import { createRequire } from "node:module";
-import { type ResolvedSettings, resolveSettings } from "../config.js";
+import { resolveSettings } from "../config.js";
 import { detectServerless, flushAfterInvocation } from "../integrations/_publisher.js";
 import { logger as sdkLogger } from "../logger.js";
-import { redactTelemetry } from "../redaction.js";
+import { maskCredentials } from "../redaction.js";
 
 export { flushAfterInvocation };
 
@@ -85,8 +85,6 @@ export interface TracerProvider {
   getTracer(name: string, version?: string): Tracer;
 }
 
-type ContentCaptureMode = ResolvedSettings["contentCaptureMode"];
-
 export interface ConfigureTelemetryOptions {
   /** Capture this client's request identity when spans start. */
   client?: AxonPush;
@@ -97,7 +95,6 @@ export interface ConfigureTelemetryOptions {
   environment?: string;
   serviceVersion?: string;
   tracerProvider?: TracerProvider;
-  contentCapture?: ContentCaptureMode;
   redactKeys?: string[];
 }
 
@@ -113,6 +110,8 @@ export interface TelemetryHandle {
   shutdown(): Promise<void>;
   /** Return a tracer from the underlying provider. */
   tracer(name?: string): Tracer;
+  /** Extra key names masked by {@link recordGenaiContent} when given this handle. */
+  readonly redactKeys: readonly string[];
 }
 
 //: Guards against attaching our processor to the same (endpoint, channel)
@@ -143,8 +142,8 @@ interface ProviderLike extends TracerProvider {
  *   - otherwise — create a `NodeTracerProvider` with a resource describing the
  *     service and register it as the global provider.
  *
- * The returned {@link TelemetryHandle} carries the `contentCapture` /
- * `redactKeys` policy consumed by {@link recordGenaiContent}.
+ * The returned {@link TelemetryHandle} carries `redactKeys` for use by
+ * {@link recordGenaiContent}.
  */
 export async function configureTelemetry(
   options: ConfigureTelemetryOptions = {},
@@ -154,7 +153,6 @@ export async function configureTelemetry(
   const settings = resolveSettings({
     baseUrl: options.baseUrl ?? options.client?.settings.baseUrl,
     apiKey: options.apiKey ?? options.client?.settings.apiKey,
-    contentCaptureMode: options.contentCapture,
     redactKeys: options.redactKeys,
   });
   const root = settings.baseUrl.replace(/\/+$/, "");
@@ -182,6 +180,7 @@ export async function configureTelemetry(
     flush: (timeoutMs = 2000): Promise<boolean> => forceFlush(processor, timeoutMs),
     shutdown: (): Promise<void> => processor.shutdown(),
     tracer: (name = "axonpush"): Tracer => provider.getTracer(name),
+    redactKeys: settings.redactKeys,
   };
 }
 
@@ -422,70 +421,47 @@ export function recordGenaiResponse(span: TelemetrySpan, options: GenaiResponseO
   if (options.outputTokens !== undefined)
     span.setAttribute("gen_ai.usage.output_tokens", options.outputTokens);
   if (options.reasoningTokens !== undefined)
-    span.setAttribute("gen_ai.usage.reasoning_tokens", options.reasoningTokens);
+    span.setAttribute("gen_ai.usage.reasoning.output_tokens", options.reasoningTokens);
   if (options.cacheReadTokens !== undefined)
-    span.setAttribute("gen_ai.usage.cache_read_input_tokens", options.cacheReadTokens);
+    span.setAttribute("gen_ai.usage.cache_read.input_tokens", options.cacheReadTokens);
   if (options.cacheWriteTokens !== undefined)
-    span.setAttribute("gen_ai.usage.cache_write_input_tokens", options.cacheWriteTokens);
+    span.setAttribute("gen_ai.usage.cache_creation.input_tokens", options.cacheWriteTokens);
 }
 
 export interface GenaiContentOptions {
-  prompt?: unknown;
-  completion?: unknown;
-  contentCapture?: ContentCaptureMode;
+  inputMessages?: unknown;
+  outputMessages?: unknown;
+  systemInstructions?: unknown;
+  toolDefinitions?: unknown;
+  toolCallArguments?: unknown;
+  toolCallResult?: unknown;
+  /** Take `redactKeys` from this handle. */
+  handle?: TelemetryHandle;
   redactKeys?: string[];
 }
 
+const CONTENT_ATTRIBUTES = [
+  ["inputMessages", "gen_ai.input.messages"],
+  ["outputMessages", "gen_ai.output.messages"],
+  ["systemInstructions", "gen_ai.system_instructions"],
+  ["toolDefinitions", "gen_ai.tool.definitions"],
+  ["toolCallArguments", "gen_ai.tool.call.arguments"],
+  ["toolCallResult", "gen_ai.tool.call.result"],
+] as const;
+
 /**
- * Emit prompt / completion as span events, gated by the capture policy.
- *
- * Content is emitted as span *events* (`gen_ai.content.prompt` /
- * `gen_ai.content.completion`) rather than attributes so large payloads don't
- * inflate the span's attribute set. Redaction follows
- * {@link redactTelemetry}: `metadata_only` drops content outright, `redacted`
- * truncates long strings, `full` keeps it — and credential-shaped keys are
- * always stripped regardless of mode.
+ * Record GenAI content on `span` in full, under the semconv attribute names
+ * (`gen_ai.input.messages`, `gen_ai.output.messages`,
+ * `gen_ai.system_instructions`, `gen_ai.tool.definitions`,
+ * `gen_ai.tool.call.arguments`, `gen_ai.tool.call.result`). Strings are kept
+ * as given; structured values are JSON-encoded. Only credentials are masked.
  */
 export function recordGenaiContent(span: TelemetrySpan, options: GenaiContentOptions): void {
-  const settings = resolveSettings({
-    contentCaptureMode: options.contentCapture,
-    redactKeys: options.redactKeys,
-  });
-  if (settings.contentCaptureMode === "metadata_only") return;
-
-  if (options.prompt !== undefined) {
-    const redacted = redactTelemetry({ prompt: options.prompt }, settings);
-    span.addEvent("gen_ai.content.prompt", flatten(redacted));
+  const extra = options.handle?.redactKeys ?? options.redactKeys ?? [];
+  for (const [option, attribute] of CONTENT_ATTRIBUTES) {
+    const value = options[option];
+    if (value === undefined || value === null) continue;
+    const masked = maskCredentials(value, extra);
+    span.setAttribute(attribute, typeof masked === "string" ? masked : JSON.stringify(masked));
   }
-  if (options.completion !== undefined) {
-    const redacted = redactTelemetry({ completion: options.completion }, settings);
-    span.addEvent("gen_ai.content.completion", flatten(redacted));
-  }
-}
-
-/**
- * Coerce a redacted value into span-event attributes. OTel span-event
- * attributes must be flat primitives (or homogeneous arrays); nested
- * structures are serialised to a string so they survive the OTLP boundary.
- */
-function flatten(value: unknown): Record<string, unknown> {
-  const out: Record<string, unknown> = {};
-  if (value && typeof value === "object" && !Array.isArray(value)) {
-    for (const [key, item] of Object.entries(value as Record<string, unknown>)) {
-      if (isPrimitive(item)) {
-        out[key] = item;
-      } else if (Array.isArray(item) && item.every(isPrimitive)) {
-        out[key] = item;
-      } else {
-        out[key] = JSON.stringify(item);
-      }
-    }
-  } else {
-    out.value = isPrimitive(value) ? value : JSON.stringify(value);
-  }
-  return out;
-}
-
-function isPrimitive(v: unknown): v is string | number | boolean {
-  return typeof v === "string" || typeof v === "number" || typeof v === "boolean";
 }

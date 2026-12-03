@@ -23,7 +23,7 @@ describe("console capture", () => {
     console.error = vi.fn();
     const error = new Error("fixture");
     error.stack = `Error: fixture\n    at run (/app/worker.ts:42:9)\n${"x".repeat(2 * 1024 * 1024)}`;
-    const handle = setupConsoleCapture({ client, channelId: "ch-1", maxBodyLength: 16 });
+    const handle = setupConsoleCapture({ client, channelId: "ch-1" });
     try {
       console.error(error);
       await handle.flush(2000);
@@ -37,6 +37,22 @@ describe("console capture", () => {
     );
     expect(attributes["exception.stacktrace"]).toContain("diagnostic truncated");
     expect(payload.body).toBe("Error: fixture");
+  });
+
+  it("sends long log bodies in full", async () => {
+    const { client, published } = makeFakeClient();
+    console.log = vi.fn();
+    const long = "l".repeat(10_000);
+    const handle = setupConsoleCapture({ client, channelId: "ch-1" });
+    try {
+      console.log(long, { detail: long });
+      await handle.flush(2000);
+    } finally {
+      await handle.close();
+    }
+    const body = (published[0]!.payload as Record<string, unknown>).body as string;
+    expect(body.startsWith(`${long} {`)).toBe(true);
+    expect(body).toContain(`"detail": "${long}"`);
   });
 
   it("preserves ordinary JSON bodies even when they have stack or error-like fields", async () => {

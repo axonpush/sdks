@@ -1,13 +1,15 @@
 import type { AxonPush } from "../client.js";
 import type { EventType } from "../index.js";
 import type { TraceContext } from "../tracing.js";
+import { coerceChannelId, type IntegrationConfig, initTrace, safePublish } from "./_base.js";
 import {
-  coerceChannelId,
-  type IntegrationConfig,
-  initTrace,
-  safePublish,
-  truncate,
-} from "./_base.js";
+  compact,
+  jsonSafe,
+  outputMessages,
+  splitMessages,
+  toMessage,
+  usageAttributes,
+} from "./_genai.js";
 
 /**
  * LlamaIndex.TS instrumentation hooks.
@@ -40,15 +42,35 @@ export class AxonPushLlamaIndexHandler {
     });
   }
 
-  onLLMStart(model?: string, promptCount?: number): void {
-    this.emit("llm.start", "agent.start", {
-      model: model ?? "unknown",
-      prompt_count: promptCount ?? 0,
-    });
+  onLLMStart(model?: string, promptCount?: number, messages?: unknown[]): void {
+    const { input, system } = splitMessages(messages);
+    this.emit(
+      "llm.start",
+      "agent.start",
+      compact({
+        model: model ?? "unknown",
+        prompt_count: promptCount ?? messages?.length ?? 0,
+        "gen_ai.request.model": model,
+        "gen_ai.input.messages": input,
+        "gen_ai.system_instructions": system,
+      }),
+    );
   }
 
   onLLMEnd(output?: unknown): void {
-    this.emit("llm.end", "agent.end", { output: truncate(output, 500) });
+    const response = (output ?? {}) as Record<string, any>;
+    const message =
+      response && typeof response === "object" && response.message
+        ? [{ ...toMessage(response.message), role: "assistant" }]
+        : outputMessages(typeof output === "string" ? output : jsonSafe(output));
+    this.emit(
+      "llm.end",
+      "agent.end",
+      compact({
+        "gen_ai.output.messages": message,
+        ...usageAttributes(response.raw?.usage ?? response.usage),
+      }),
+    );
   }
 
   onLLMStream(token: string): void {
@@ -70,7 +92,7 @@ export class AxonPushLlamaIndexHandler {
 
   onRetrieverStart(query: string): void {
     this.emit("retriever.query", "agent.tool_call.start", {
-      query: query.slice(0, 500),
+      query,
     });
   }
 
@@ -82,13 +104,13 @@ export class AxonPushLlamaIndexHandler {
 
   onQueryStart(query: string): void {
     this.emit("query.start", "agent.start", {
-      query: query.slice(0, 500),
+      query,
     });
   }
 
   onQueryEnd(response?: unknown): void {
     this.emit("query.end", "agent.end", {
-      response: truncate(response, 500),
+      response: jsonSafe(response),
     });
   }
 }

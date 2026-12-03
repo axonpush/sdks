@@ -5,7 +5,6 @@ export {
   inPublisherScope,
   runInPublisherScope,
   safePublish,
-  truncate,
 } from "./_base.js";
 export {
   BullMQPublisher,

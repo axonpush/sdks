@@ -9,7 +9,7 @@ import {
   type ObserveParams,
   type ObserveReport,
 } from "./observe.js";
-import { redactTelemetry as applyTelemetryRedaction } from "./redaction.js";
+import { maskCredentials } from "./redaction.js";
 import {
   contextObservation,
   currentRequestContext,
@@ -130,9 +130,9 @@ export class AxonPush {
     return this.settings.environment;
   }
 
-  /** Apply client-side secret/content policy before telemetry leaves the process. */
+  /** Mask credentials before telemetry leaves the process. */
   redactTelemetry<T>(value: T): T {
-    return applyTelemetryRedaction(value, this.settings);
+    return maskCredentials(value, this.settings.redactKeys);
   }
 
   /**

@@ -123,9 +123,8 @@ function decodeSpans(bodies: Buffer[]): DecodedSpan[] {
 }
 
 interface EmitOptions {
-  contentCapture?: "metadata_only" | "redacted" | "full";
-  prompt?: string;
-  completion?: string;
+  inputMessages?: unknown;
+  toolCallArguments?: unknown;
 }
 
 async function emitOneSpan(baseUrl: string, opts: EmitOptions = {}): Promise<void> {
@@ -134,7 +133,7 @@ async function emitOneSpan(baseUrl: string, opts: EmitOptions = {}): Promise<voi
     apiKey: "ak_test",
     channelId: "ch_test",
     serviceName: "test-svc",
-    contentCapture: opts.contentCapture ?? "metadata_only",
+    redactKeys: ["customerEmail"],
     tracerProvider: freshProvider(),
   });
   try {
@@ -153,11 +152,11 @@ async function emitOneSpan(baseUrl: string, opts: EmitOptions = {}): Promise<voi
       cacheReadTokens: 5,
       cacheWriteTokens: 7,
     });
-    if (opts.prompt !== undefined || opts.completion !== undefined) {
+    if (opts.inputMessages !== undefined || opts.toolCallArguments !== undefined) {
       recordGenaiContent(span, {
-        prompt: opts.prompt,
-        completion: opts.completion,
-        contentCapture: opts.contentCapture ?? "metadata_only",
+        inputMessages: opts.inputMessages,
+        toolCallArguments: opts.toolCallArguments,
+        handle,
       });
     }
     span.end();
@@ -198,30 +197,27 @@ describe("configureTelemetry (OTLP export)", () => {
     expect(attrs["gen_ai.request.model"]).toBe("gpt-4o");
     expect(Number(attrs["gen_ai.usage.input_tokens"])).toBe(11);
     expect(Number(attrs["gen_ai.usage.output_tokens"])).toBe(3);
-    expect(Number(attrs["gen_ai.usage.cache_write_input_tokens"])).toBe(7);
+    expect(Number(attrs["gen_ai.usage.reasoning.output_tokens"])).toBe(2);
+    expect(Number(attrs["gen_ai.usage.cache_read.input_tokens"])).toBe(5);
+    expect(Number(attrs["gen_ai.usage.cache_creation.input_tokens"])).toBe(7);
   });
 
-  it("metadata_only does not leak prompt text", async () => {
+  it("records content in full under semconv attributes, masking only credentials", async () => {
     collector = await startCollector();
+    const long = "q".repeat(10_000);
+    const messages = [{ role: "user", parts: [{ type: "text", content: long }] }];
     await emitOneSpan(collector.baseUrl, {
-      contentCapture: "metadata_only",
-      prompt: "secret-ish prompt text",
+      inputMessages: messages,
+      toolCallArguments: { city: "Leeds", api_key: "sk-live", customerEmail: "a@b.test" },
     });
 
-    for (const { body } of collector.requests) {
-      expect(body.toString("utf8")).not.toContain("secret-ish prompt text");
-    }
-  });
-
-  it("full capture includes the prompt text", async () => {
-    collector = await startCollector();
-    await emitOneSpan(collector.baseUrl, {
-      contentCapture: "full",
-      prompt: "secret-ish prompt text",
+    const attrs = decodeSpans(collector.requests.map((r) => r.body))[0]!.attributes;
+    expect(JSON.parse(String(attrs["gen_ai.input.messages"]))).toEqual(messages);
+    expect(JSON.parse(String(attrs["gen_ai.tool.call.arguments"]))).toEqual({
+      city: "Leeds",
+      api_key: "[REDACTED]",
+      customerEmail: "[REDACTED]",
     });
-
-    const joined = collector.requests.map((r) => r.body.toString("utf8")).join("");
-    expect(joined).toContain("secret-ish prompt text");
   });
 
   it("posts to the /v1/traces endpoint with gzip encoding", async () => {

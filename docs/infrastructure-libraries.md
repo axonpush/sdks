@@ -32,10 +32,11 @@ OTel registrations are scoped to provider identity and share the actual processo
 The final handle's shutdown releases registration, permitting reinitialization.
 Conflicting credentials on one provider/endpoint/channel raise an explicit error.
 
-Existing capture-policy paths use 256 Unicode code points for redacted previews,
-further bounded by maxContentLength. The suffix is outside that content budget.
-Secret-key redaction is independent. Truncating a preview is not a guarantee that
-arbitrary secrets embedded inside a string have been removed.
+Telemetry content is sent in full. There is no capture policy, preview or
+length cap. Before telemetry leaves the process, both SDKs mask credentials only,
+with the server's rules: secret-named keys, Bearer tokens, JWTs, `ak_` keys,
+private keys and the values of secret-looking URL query parameters. The shared
+vectors live in `contract/fixtures/credential-masking.json`.
 
 ## Resource and telemetry compatibility adapters
 

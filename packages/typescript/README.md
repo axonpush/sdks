@@ -357,7 +357,7 @@ import { AxonPushCallbackHandler } from "@axonpush/sdk/integrations/langchain";
 | `setupConsoleCapture` | Mirror `console.*` to axonpush. |
 | `BackgroundPublisher` | Bounded in-memory publish queue (used by transports). |
 | `BullMQPublisher` / `createBullMQWorker` | Forward events through a BullMQ queue (`@axonpush/sdk/integrations/bullmq`). |
-| `safePublish` / `truncate` / `coerceChannelId` | Building blocks for custom integrations. |
+| `safePublish` / `coerceChannelId` | Building blocks for custom integrations. |
 
 Each integration accepts the same `IntegrationConfig`:
 
@@ -426,7 +426,6 @@ const handle = await configureTelemetry({
   serviceName: "my-agent",
   environment: "prod",
   serviceVersion: "1.4.0",
-  contentCapture: "metadata_only", // or "redacted" / "full"
 });
 const tracer = handle.tracer();
 
@@ -443,7 +442,11 @@ try {
     outputTokens: 48,
     cacheWriteTokens: 0,
   });
-  recordGenaiContent(span, { prompt: "…", completion: "…" });
+  recordGenaiContent(span, {
+    inputMessages: [{ role: "user", parts: [{ type: "text", content: "…" }] }],
+    outputMessages: [{ role: "assistant", parts: [{ type: "text", content: "…" }] }],
+    handle,
+  });
 } finally {
   span.end();
 }
@@ -451,11 +454,15 @@ try {
 await handle.flush(); // or handle.shutdown() on clean exit
 ```
 
-Prompt and completion land as span events (`gen_ai.content.prompt` /
-`gen_ai.content.completion`), gated by `contentCapture`: `metadata_only`
-drops content, `redacted` truncates long strings, `full` keeps it. Pass
-`redactKeys` to strip extra keys; credential-shaped keys are always
-stripped regardless of mode.
+`recordGenaiContent` sets the semconv attributes `gen_ai.input.messages`,
+`gen_ai.output.messages`, `gen_ai.system_instructions`,
+`gen_ai.tool.definitions`, `gen_ai.tool.call.arguments` and
+`gen_ai.tool.call.result`. Content is sent in full: nothing is dropped,
+previewed or truncated. Only credentials are masked (secret-named keys,
+Bearer tokens, JWTs, `ak_` keys, private keys and the values of
+secret-looking URL query parameters), with the same rules as the axonpush
+server. Pass `redactKeys` (or set `AXONPUSH_REDACT_KEYS`) to mask further
+keys.
 
 On serverless (AWS Lambda, Cloud Functions, Azure Functions) the batch
 processor's exit-time flush is unreliable because the container is frozen

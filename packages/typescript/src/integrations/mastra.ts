@@ -16,9 +16,16 @@ import {
   initTrace,
   safePublish,
   safePublishParams,
-  truncate,
 } from "./_base.js";
 import { exceptionPayload } from "./_exceptions.js";
+import {
+  compact,
+  jsonSafe,
+  outputMessages,
+  splitMessages,
+  toolDefinitions,
+  usageAttributes,
+} from "./_genai.js";
 import {
   type DeclaredTaskGoal,
   FrameworkTaskLifecycle,
@@ -44,6 +51,48 @@ const semanticKind = (type: string): string => {
   if (type.includes("rag") || type.includes("memory")) return "retriever";
   return "custom";
 };
+
+function genaiAttributes(
+  kind: string,
+  span: { name: string; attributes?: unknown; input?: unknown; output?: unknown },
+): Record<string, unknown> {
+  const attrs = (span.attributes ?? {}) as Record<string, any>;
+  if (kind === "tool")
+    return compact({
+      "gen_ai.tool.name": attrs["gen_ai.tool.name"] ?? attrs.toolId ?? span.name,
+      "gen_ai.tool.description": attrs.toolDescription,
+      "gen_ai.tool.call.arguments": jsonSafe(span.input),
+      "gen_ai.tool.call.result": jsonSafe(span.output),
+    });
+  if (kind !== "llm") return {};
+  const input = span.input as Record<string, any> | unknown[] | undefined;
+  const messages = Array.isArray(input) ? input : input?.messages;
+  const { input: inputMessages, system } = splitMessages(messages);
+  const output = span.output as Record<string, any> | string | undefined;
+  const reason = attrs.finishReason;
+  const content =
+    typeof output === "string"
+      ? output
+      : output
+        ? [
+            ...(output.text ? [output.text] : []),
+            ...(output.toolCalls ?? []).map((call: Record<string, any>) => ({
+              type: "tool-call",
+              ...call,
+            })),
+          ]
+        : undefined;
+  return compact({
+    "gen_ai.request.model": attrs.model,
+    "gen_ai.provider.name": attrs.provider,
+    "gen_ai.input.messages": inputMessages,
+    "gen_ai.system_instructions": system,
+    "gen_ai.tool.definitions": toolDefinitions(Array.isArray(input) ? undefined : input?.tools),
+    "gen_ai.output.messages": content === undefined ? undefined : outputMessages(content, reason),
+    "gen_ai.response.finish_reasons": reason === undefined ? undefined : [String(reason)],
+    ...usageAttributes(attrs.usage),
+  });
+}
 
 /**
  * Mastra 1.x observability exporter.
@@ -102,6 +151,7 @@ export class AxonPushMastraExporter implements ObservabilityExporter {
     if (event.type !== "span_ended") return;
     const attributes = {
       ...(span.attributes ?? {}),
+      ...genaiAttributes(kind, span),
       "gen_ai.operation.name": String(span.type),
       "openinference.span.kind": kind.toUpperCase(),
     };
@@ -271,28 +321,30 @@ export class AxonPushMastraHooks {
   beforeToolUse(toolName: string, input?: unknown): void {
     this.emit(`tool.${toolName}.start`, "agent.tool_call.start", {
       tool_name: toolName,
-      input: truncate(input, 500),
+      "gen_ai.tool.name": toolName,
+      "gen_ai.tool.call.arguments": jsonSafe(input),
     });
   }
 
   afterToolUse(toolName: string, output?: unknown): void {
     this.emit(`tool.${toolName}.end`, "agent.tool_call.end", {
       tool_name: toolName,
-      output: truncate(output, 500),
+      "gen_ai.tool.name": toolName,
+      "gen_ai.tool.call.result": jsonSafe(output),
     });
   }
 
   onWorkflowStart(workflowName: string, input?: unknown): void {
     this.emit("workflow.start", "agent.start", {
       workflow_name: workflowName,
-      input: truncate(input, 500),
+      input: jsonSafe(input),
     });
   }
 
   onWorkflowEnd(workflowName: string, output?: unknown): void {
     this.emit("workflow.end", "agent.end", {
       workflow_name: workflowName,
-      output: truncate(output, 500),
+      output: jsonSafe(output),
     });
   }
 

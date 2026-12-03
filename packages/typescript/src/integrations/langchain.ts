@@ -9,9 +9,15 @@ import {
   type IntegrationConfig,
   initTrace,
   safePublish,
-  truncate,
 } from "./_base.js";
 import { exceptionPayload } from "./_exceptions.js";
+import {
+  jsonSafe,
+  langchainChatInput,
+  langchainOutput,
+  parseArguments,
+  toolResult,
+} from "./_genai.js";
 import { type DeclaredTaskGoal, FrameworkTaskLifecycle } from "./_task_lifecycle.js";
 
 /**
@@ -89,7 +95,7 @@ export class AxonPushCallbackHandler {
       "agent.start",
       {
         chain_type: deriveRunnableName(serialized, runName, metadata),
-        inputs: truncate(inputs),
+        inputs: jsonSafe(inputs),
       },
       runId,
       parentRunId,
@@ -98,7 +104,7 @@ export class AxonPushCallbackHandler {
   }
 
   handleChainEnd(outputs: Record<string, unknown>, runId?: string, parentRunId?: string): void {
-    this.emit("chain.end", "agent.end", { outputs: truncate(outputs) }, runId, parentRunId);
+    this.emit("chain.end", "agent.end", { outputs: jsonSafe(outputs) }, runId, parentRunId);
     const task = this.tasks.finish(runId, "succeeded");
     if (task) this.emit(task.identifier, "custom", task.payload, runId, parentRunId, task.metadata);
   }
@@ -122,10 +128,41 @@ export class AxonPushCallbackHandler {
     this.emit(
       "llm.start",
       "agent.start",
+      compactRequest(serialized, extraParams, "text_completion", {
+        "gen_ai.input.messages": prompts.map((prompt) => ({
+          role: "user",
+          parts: [{ type: "text", content: prompt }],
+        })),
+      }),
+      runId,
+      parentRunId,
       {
-        model: deriveModelName(serialized, extraParams),
-        prompt_count: prompts.length,
+        ...extractRunMetadata(tags, metadata, "llm"),
+        ...(runName ? { run_name: runName } : {}),
       },
+    );
+  }
+
+  handleChatModelStart(
+    serialized: Record<string, any>,
+    messages: unknown[][],
+    runId?: string,
+    parentRunId?: string,
+    extraParams?: Record<string, unknown>,
+    tags?: string[],
+    metadata?: Record<string, unknown>,
+    runName?: string,
+  ): void {
+    this.emit(
+      "llm.start",
+      "agent.start",
+      compactRequest(
+        serialized,
+        extraParams,
+        "chat",
+        langchainChatInput(messages, extraParams),
+        metadata,
+      ),
       runId,
       parentRunId,
       {
@@ -136,13 +173,7 @@ export class AxonPushCallbackHandler {
   }
 
   handleLLMEnd(output: { generations?: any[] }, runId?: string, parentRunId?: string): void {
-    this.emit(
-      "llm.end",
-      "agent.end",
-      { generations: output.generations?.length ?? 0 },
-      runId,
-      parentRunId,
-    );
+    this.emit("llm.end", "agent.end", langchainOutput(output), runId, parentRunId);
   }
 
   handleLLMNewToken(token: string, _idx?: any, runId?: string, parentRunId?: string): void {
@@ -154,19 +185,23 @@ export class AxonPushCallbackHandler {
     input: string,
     runId?: string,
     parentRunId?: string,
+    _tags?: string[],
+    _metadata?: Record<string, unknown>,
+    _runName?: string,
+    toolCallId?: string,
   ): void {
     const toolName = serialized?.name ?? "unknown";
-    this.emit(
-      `tool.${toolName}.start`,
-      "agent.tool_call.start",
-      { tool_name: toolName, input: String(input).slice(0, 2000) },
-      runId,
-      parentRunId,
-    );
+    const payload: Record<string, unknown> = {
+      tool_name: toolName,
+      "gen_ai.tool.name": toolName,
+      "gen_ai.tool.call.arguments": parseArguments(input),
+    };
+    if (toolCallId) payload["gen_ai.tool.call.id"] = toolCallId;
+    this.emit(`tool.${toolName}.start`, "agent.tool_call.start", payload, runId, parentRunId);
   }
 
-  handleToolEnd(output: string, runId?: string, parentRunId?: string): void {
-    this.emit("tool.end", "agent.tool_call.end", { output: truncate(output) }, runId, parentRunId);
+  handleToolEnd(output: unknown, runId?: string, parentRunId?: string): void {
+    this.emit("tool.end", "agent.tool_call.end", toolResult(output), runId, parentRunId);
   }
 
   handleToolError(err: Error, runId?: string, parentRunId?: string): void {
@@ -176,4 +211,23 @@ export class AxonPushCallbackHandler {
   handleLLMError(err: Error, runId?: string, parentRunId?: string): void {
     this.emit("llm.error", "agent.error", exceptionPayload(err), runId, parentRunId);
   }
+}
+
+function compactRequest(
+  serialized: Record<string, any>,
+  extraParams: Record<string, unknown> | undefined,
+  operation: string,
+  content: Record<string, unknown>,
+  metadata?: Record<string, unknown>,
+): Record<string, unknown> {
+  const model = deriveModelName(serialized, extraParams);
+  const payload: Record<string, unknown> = {
+    model,
+    "gen_ai.operation.name": operation,
+    "gen_ai.request.model": model,
+    ...content,
+  };
+  const provider = metadata?.ls_provider;
+  if (typeof provider === "string" && provider) payload["gen_ai.provider.name"] = provider;
+  return payload;
 }

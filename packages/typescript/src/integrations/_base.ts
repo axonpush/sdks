@@ -49,17 +49,6 @@ export interface IntegrationConfig {
   bullmqOptions?: BullMQPublisherOptions;
 }
 
-export function truncate(value: unknown, maxLen = 2000): unknown {
-  try {
-    const s = JSON.stringify(value, (_k, v) => (typeof v === "bigint" ? v.toString() : v));
-    if (s.length > maxLen) return `${s.slice(0, maxLen)}...`;
-    return JSON.parse(s);
-  } catch {
-    const s = String(value);
-    return s.slice(0, maxLen);
-  }
-}
-
 /**
  * Derive a human-readable Runnable name from LangChain's
  * `handleChainStart(serialized, inputs, runId, parentRunId, tags, metadata, runType, runName)`

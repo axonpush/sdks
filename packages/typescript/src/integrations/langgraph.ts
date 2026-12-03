@@ -1,12 +1,7 @@
 import type { AxonPush } from "../client.js";
 import type { TraceContext } from "../tracing.js";
-import {
-  coerceChannelId,
-  type IntegrationConfig,
-  initTrace,
-  safePublish,
-  truncate,
-} from "./_base.js";
+import { coerceChannelId, type IntegrationConfig, initTrace, safePublish } from "./_base.js";
+import { jsonSafe } from "./_genai.js";
 import { AxonPushCallbackHandler } from "./langchain.js";
 
 /**
@@ -65,7 +60,7 @@ export class AxonPushLangGraphHandler extends AxonPushCallbackHandler {
         this._channelId,
         "graph.node.start",
         "agent.start",
-        { node_name: nodeName, inputs: truncate(inputs) },
+        { node_name: nodeName, inputs: jsonSafe(inputs) },
         {
           agentId: this._agentId,
           trace: this._trace,
@@ -92,7 +87,7 @@ export class AxonPushLangGraphHandler extends AxonPushCallbackHandler {
       this._channelId,
       "graph.node.end",
       "agent.end",
-      { outputs: truncate(outputs) },
+      { outputs: jsonSafe(outputs) },
       {
         agentId: this._agentId,
         trace: this._trace,

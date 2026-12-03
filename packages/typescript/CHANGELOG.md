@@ -1,5 +1,14 @@
 # Changelog
 
+## [Unreleased]
+
+- **Breaking:** telemetry is sent in full, as given. Removed `contentCaptureMode`, `maxContentLength`, the `AXONPUSH_CONTENT_CAPTURE` and `AXONPUSH_MAX_CONTENT_LENGTH` environment variables, the `redacted` preview mode (`[REDACTED_PREVIEW]`) and `[TRUNCATED]` cutting. `configureTelemetry` no longer takes `contentCapture`.
+- Credential masking now matches the server: secret-named keys (including dotted forms such as `http.request.header.authorization`), Bearer tokens, JWTs, `ak_` keys and private keys are masked, and only the values of secret-looking URL query parameters are replaced, keeping other parameters. `redactKeys` / `AXONPUSH_REDACT_KEYS` still mask extra keys. New exports in `redaction.ts`: `maskCredentials`, `maskText`, `isSecretKey`; `redactTelemetry` in that module is removed (`client.redactTelemetry` remains).
+- **Breaking:** `recordGenaiContent` takes `inputMessages`, `outputMessages`, `systemInstructions`, `toolDefinitions`, `toolCallArguments`, `toolCallResult`, `handle` and `redactKeys`, and sets the matching `gen_ai.*` span attributes instead of `gen_ai.content.*` span events.
+- `recordGenaiResponse` uses `gen_ai.usage.reasoning.output_tokens`, `gen_ai.usage.cache_read.input_tokens` and `gen_ai.usage.cache_creation.input_tokens`.
+- Integrations (Anthropic, LangChain, LangGraph, LlamaIndex, Mastra, Google ADK, OpenAI Agents, Vercel AI) send full request and response content under the GenAI semconv names: `gen_ai.input.messages`, `gen_ai.output.messages`, `gen_ai.system_instructions`, `gen_ai.tool.definitions`, `gen_ai.tool.call.arguments`, `gen_ai.tool.call.result`, plus `gen_ai.usage.*` tokens. Previews, lengths and 500/2000 character cuts are gone. The LangChain handler adds `handleChatModelStart`.
+- **Breaking:** removed the `truncate` helper export and the console capture `maxBodyLength` option; log bodies are sent in full.
+
 ## [0.0.14] - 2026-11-26
 
 - Add request-scoped customer attribution with `withContext`, explicit observation bindings, captured background-job context and OpenTelemetry attributes.

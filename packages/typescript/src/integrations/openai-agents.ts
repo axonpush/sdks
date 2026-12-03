@@ -3,6 +3,7 @@ import { taskMetadata } from "../evidence-context.js";
 import type { EventType } from "../index.js";
 import type { TraceContext } from "../tracing.js";
 import { coerceChannelId, type IntegrationConfig, initTrace, safePublish } from "./_base.js";
+import { compact, jsonSafe, outputMessages, parseArguments, toolDefinitions } from "./_genai.js";
 import { runDeclaredTask } from "./_task_lifecycle.js";
 
 /**
@@ -59,7 +60,24 @@ export class AxonPushRunHooks {
 
   async onAgentStart(_context: unknown, agent: any): Promise<void> {
     const name = agent?.name ?? this.defaultAgentId;
-    this.emit("agent.run.start", "agent.start", { agent_name: name, model: agent?.model }, name);
+    const model = typeof agent?.model === "string" ? agent.model : agent?.model?.model;
+    this.emit(
+      "agent.run.start",
+      "agent.start",
+      compact({
+        agent_name: name,
+        model: agent?.model,
+        "gen_ai.operation.name": "invoke_agent",
+        "gen_ai.agent.name": name,
+        "gen_ai.request.model": typeof model === "string" ? model : undefined,
+        "gen_ai.system_instructions":
+          typeof agent?.instructions === "string" && agent.instructions
+            ? [{ type: "text", content: agent.instructions }]
+            : undefined,
+        "gen_ai.tool.definitions": toolDefinitions(agent?.tools),
+      }),
+      name,
+    );
   }
 
   async onAgentEnd(_context: unknown, agent: any, output: string): Promise<void> {
@@ -67,29 +85,56 @@ export class AxonPushRunHooks {
     this.emit(
       "agent.run.end",
       "agent.end",
-      { agent_name: name, output_length: output?.length ?? 0 },
+      compact({
+        agent_name: name,
+        "gen_ai.agent.name": name,
+        "gen_ai.output.messages":
+          output === undefined || output === null
+            ? undefined
+            : outputMessages(typeof output === "string" ? output : jsonSafe(output)),
+      }),
       name,
     );
   }
 
-  async onToolStart(_context: unknown, agent: any, tool: any): Promise<void> {
+  async onToolStart(_context: unknown, agent: any, tool: any, details?: any): Promise<void> {
     const agentName = agent?.name ?? "openai-agent";
     const toolName = tool?.name ?? "unknown";
+    const call = details?.toolCall;
     this.emit(
       `tool.${toolName}.start`,
       "agent.tool_call.start",
-      { tool_name: toolName, agent_name: agentName },
+      compact({
+        tool_name: toolName,
+        agent_name: agentName,
+        "gen_ai.tool.name": toolName,
+        "gen_ai.tool.call.id": call?.callId ?? call?.id,
+        "gen_ai.tool.call.arguments":
+          call?.arguments === undefined ? undefined : parseArguments(call.arguments),
+      }),
       agentName,
     );
   }
 
-  async onToolEnd(_context: unknown, agent: any, tool: any, result: string): Promise<void> {
+  async onToolEnd(
+    _context: unknown,
+    agent: any,
+    tool: any,
+    result: unknown,
+    details?: any,
+  ): Promise<void> {
     const agentName = agent?.name ?? "openai-agent";
     const toolName = tool?.name ?? "unknown";
+    const call = details?.toolCall;
     this.emit(
       `tool.${toolName}.end`,
       "agent.tool_call.end",
-      { tool_name: toolName, result_length: result?.length ?? 0 },
+      compact({
+        tool_name: toolName,
+        "gen_ai.tool.name": toolName,
+        "gen_ai.tool.call.id": call?.callId ?? call?.id,
+        "gen_ai.tool.call.result": jsonSafe(result),
+      }),
       agentName,
     );
   }

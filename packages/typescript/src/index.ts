@@ -38,7 +38,6 @@ export {
   coerceChannelId,
   type IntegrationConfig,
   safePublish,
-  truncate,
 } from "./integrations/_base.js";
 export {
   BullMQPublisher,

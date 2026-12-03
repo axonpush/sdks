@@ -32,12 +32,12 @@ export interface AxonPushOptions {
    * calling application. Set `false` to surface transport failures.
    */
   failOpen?: boolean;
-  /** Content capture mode. Safe default is metadata-only. */
-  contentCaptureMode?: "metadata_only" | "redacted" | "full";
-  /** Additional key names to redact recursively. */
+  /**
+   * Extra key names whose values are masked before telemetry leaves the
+   * process. Credentials are always masked; nothing else is dropped or
+   * truncated.
+   */
   redactKeys?: string[];
-  /** Maximum captured string length. Default `4096`. */
-  maxContentLength?: number;
 }
 
 /**
@@ -55,9 +55,7 @@ export interface ResolvedSettings {
   timeout: number;
   maxRetries: number;
   failOpen: boolean;
-  contentCaptureMode: "metadata_only" | "redacted" | "full";
   redactKeys: string[];
-  maxContentLength: number;
 }
 
 const DEFAULT_BASE_URL = "https://api.axonpush.xyz";
@@ -86,11 +84,6 @@ function envInt(name: string): number | undefined {
   return Number.isFinite(n) && n >= 0 ? n : undefined;
 }
 
-function envContentCaptureMode(): ResolvedSettings["contentCaptureMode"] | undefined {
-  const value = envString("AXONPUSH_CONTENT_CAPTURE");
-  return value === "metadata_only" || value === "redacted" || value === "full" ? value : undefined;
-}
-
 /**
  * Merge caller-supplied options with `AXONPUSH_*` environment variables and
  * documented defaults. Caller options always win when defined.
@@ -112,7 +105,6 @@ export function resolveSettings(options?: AxonPushOptions): ResolvedSettings {
     timeout: opts.timeout ?? (envInt("AXONPUSH_TIMEOUT") ?? DEFAULT_TIMEOUT_SECONDS) * 1000,
     maxRetries: opts.maxRetries ?? envInt("AXONPUSH_MAX_RETRIES") ?? DEFAULT_MAX_RETRIES,
     failOpen: opts.failOpen ?? envBool("AXONPUSH_FAIL_OPEN") ?? true,
-    contentCaptureMode: opts.contentCaptureMode ?? envContentCaptureMode() ?? "metadata_only",
     redactKeys:
       opts.redactKeys ??
       envString("AXONPUSH_REDACT_KEYS")
@@ -120,12 +112,10 @@ export function resolveSettings(options?: AxonPushOptions): ResolvedSettings {
         .map((key) => key.trim())
         .filter(Boolean) ??
       [],
-    maxContentLength: opts.maxContentLength ?? envInt("AXONPUSH_MAX_CONTENT_LENGTH") ?? 4_096,
   };
   z.object({
     timeout: z.number().finite().positive(),
     maxRetries: z.number().finite().int().min(0),
-    maxContentLength: z.number().finite().int().positive(),
   }).parse(settings);
   return settings;
 }
