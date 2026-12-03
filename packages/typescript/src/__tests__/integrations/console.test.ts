@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AxonPush } from "../../client.js";
-import { MAX_EXCEPTION_STACK_LENGTH } from "../../integrations/_exceptions.js";
 import { setupConsoleCapture } from "../../integrations/console.js";
 import type { PublishParams } from "../../resources/events.js";
 
@@ -18,7 +17,7 @@ function makeFakeClient() {
 }
 
 describe("console capture", () => {
-  it("bounds a large native Error before the publisher receives it", async () => {
+  it("sends a large native Error stack in full", async () => {
     const { client, published } = makeFakeClient();
     console.error = vi.fn();
     const error = new Error("fixture");
@@ -32,10 +31,7 @@ describe("console capture", () => {
     }
     const payload = published[0]!.payload as Record<string, unknown>;
     const attributes = payload.attributes as Record<string, string>;
-    expect(attributes["exception.stacktrace"]!.length).toBeLessThanOrEqual(
-      MAX_EXCEPTION_STACK_LENGTH,
-    );
-    expect(attributes["exception.stacktrace"]).toContain("diagnostic truncated");
+    expect(attributes["exception.stacktrace"]).toBe(error.stack);
     expect(payload.body).toBe("Error: fixture");
   });
 

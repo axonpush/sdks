@@ -51,8 +51,6 @@ except ImportError:
 
 from axonpush._tracing import current_trace, get_or_create_trace
 from axonpush.integrations._exceptions import (
-    bound_exception_attributes,
-    bounded_stack,
     exc_info_attributes,
 )
 from axonpush.integrations._otel_payload import (
@@ -192,7 +190,7 @@ class _AxonPushStructlogProcessor:
         attributes.update(exc_info_attributes(event_dict.get("exc_info")))
         formatted = event_dict.get("exception")
         if isinstance(formatted, str) and formatted:
-            attributes["exception"] = bounded_stack(formatted)
+            attributes["exception"] = formatted
             if not attributes.get("exception.stacktrace"):
                 attributes["exception.stacktrace"] = attributes["exception"]
 
@@ -215,7 +213,7 @@ class _AxonPushStructlogProcessor:
             severity_number=severity_number,
             severity_text=severity_text,
             time_unix_nano=time_unix_nano,
-            attributes=bound_exception_attributes(attributes) or None,
+            attributes=attributes or None,
             resource=self._resource,
         )
 

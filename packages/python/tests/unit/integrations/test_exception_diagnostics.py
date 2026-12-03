@@ -7,8 +7,6 @@ import traceback
 import pytest
 
 from axonpush.integrations._exceptions import (
-    MAX_EXCEPTION_MESSAGE_CHARS,
-    MAX_EXCEPTION_STACK_CHARS,
     exc_info_attributes,
     exception_attributes,
 )
@@ -130,18 +128,15 @@ def test_explicit_none_preserves_stdlib_cause_semantics():
     assert "in failed_operation" in actual
 
 
-def test_exception_messages_and_preformatted_stacks_are_bounded(fake_sync_client):
+def test_exception_messages_and_stacks_are_sent_in_full(fake_sync_client):
+    message = "x" * (2 * 1024 * 1024)
     try:
-        raise ValueError("x" * (2 * 1024 * 1024))
+        raise ValueError(message)
     except ValueError as error:
         attrs = exception_attributes(error)
-    assert len(attrs["exception.message"]) <= MAX_EXCEPTION_MESSAGE_CHARS
-    assert len(attrs["exception.stacktrace"]) <= MAX_EXCEPTION_STACK_CHARS
-    assert "truncated" in attrs["exception.stacktrace"]
-    assert (
-        "test_exception_messages_and_preformatted_stacks_are_bounded"
-        in attrs["exception.stacktrace"]
-    )
+    assert attrs["exception.message"] == message
+    assert message in attrs["exception.stacktrace"]
+    assert "test_exception_messages_and_stacks_are_sent_in_full" in attrs["exception.stacktrace"]
 
     record = logging.LogRecord("test", logging.ERROR, __file__, 1, "original body", (), None)
     record.exc_text = "x" * (2 * 1024 * 1024) + "\nValueError: fixture"
@@ -150,11 +145,24 @@ def test_exception_messages_and_preformatted_stacks_are_bounded(fake_sync_client
     handler.close()
     payload = fake_sync_client.events.calls[0]["payload"]
     assert payload["body"] == "original body"
-    assert len(payload["attributes"]["exception.stacktrace"]) <= MAX_EXCEPTION_STACK_CHARS
-    assert len(record.exc_text) > MAX_EXCEPTION_STACK_CHARS
+    assert payload["attributes"]["exception.stacktrace"] == record.exc_text
 
 
-def test_structlog_bounds_duplicate_formatted_stack_without_mutating_record(fake_sync_client):
+def test_deep_tracebacks_keep_every_frame():
+    def recurse(depth):
+        if depth == 0:
+            raise ValueError("deep")
+        recurse(depth - 1)
+
+    try:
+        recurse(200)
+    except ValueError as error:
+        stack = exception_attributes(error)["exception.stacktrace"]
+    assert "in test_deep_tracebacks_keep_every_frame" in stack
+    assert "Previous line repeated 197 more times" in stack
+
+
+def test_structlog_sends_formatted_stack_in_full_without_mutating_record(fake_sync_client):
     pytest.importorskip("structlog")
     from axonpush.integrations.structlog import axonpush_structlog_processor
 
@@ -169,6 +177,6 @@ def test_structlog_bounds_duplicate_formatted_stack_without_mutating_record(fake
         processor.close()
     payload = fake_sync_client.events.calls[0]["payload"]
     assert payload["body"] == "original body"
-    assert len(payload["attributes"]["exception"]) <= MAX_EXCEPTION_STACK_CHARS
-    assert len(payload["attributes"]["exception.stacktrace"]) <= MAX_EXCEPTION_STACK_CHARS
+    assert payload["attributes"]["exception"] == formatted
+    assert payload["attributes"]["exception.stacktrace"] == formatted
     assert record["exception"] == formatted

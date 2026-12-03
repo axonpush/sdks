@@ -12,7 +12,7 @@ import {
   makePublisher,
   type PublisherHolder,
 } from "./_base.js";
-import { boundedExceptionContext, exceptionAttributes } from "./_exceptions.js";
+import { exceptionAttributes, exceptionContext } from "./_exceptions.js";
 
 export { flushAfterInvocation } from "./_publisher.js";
 
@@ -110,7 +110,7 @@ export function createAxonPushPinoStream(config: PinoStreamConfig): AxonPushPino
 
     const { msg, time, level: _l, hostname, pid, ...rest } = record;
 
-    const attributes = boundedExceptionContext({
+    const attributes = exceptionContext({
       ...exceptionAttributes(record.err ?? record.error),
       ...rest,
     });

@@ -7,6 +7,7 @@
 - **Breaking:** `record_genai_content` takes `input_messages`, `output_messages`, `system_instructions`, `tool_definitions`, `tool_call_arguments` and `tool_call_result` and sets the matching `gen_ai.*` span attributes instead of emitting `gen_ai.content.prompt` / `gen_ai.content.completion` events.
 - `record_genai_response` uses the server's usage names: `gen_ai.usage.reasoning.output_tokens`, `gen_ai.usage.cache_read.input_tokens` and `gen_ai.usage.cache_creation.input_tokens`.
 - The Anthropic, LangChain, Deep Agents, CrewAI and OpenAI Agents integrations send full input and output messages, system instructions, tool definitions, tool call arguments and results under the OpenTelemetry GenAI names, plus `gen_ai.usage.*` token counts. LangChain and Deep Agents handle `on_chat_model_start`. The Anthropic tracer reports the response and its usage in one `agent.response` event, replacing `agent.usage`. Removed `result_preview`, `output_preview`, `text_length`, `output_length` and `result_length`.
+- Exception diagnostics are sent in full: removed the 32 KB stack trace cap, the 4096-character message cap, the 256-character type cap and the 64-frame traceback limit, along with `MAX_EXCEPTION_STACK_CHARS`, `MAX_EXCEPTION_MESSAGE_CHARS`, `bounded_stack` and `bound_exception_attributes`. Memory stays bounded by the publisher queue.
 
 ## [0.0.21] - 2026-11-26
 

@@ -10,8 +10,8 @@ import {
   makePublisher,
 } from "./_base.js";
 import {
-  boundedExceptionContext,
   exceptionAttributes,
+  exceptionContext,
   exceptionSummary,
   isNativeError,
 } from "./_exceptions.js";
@@ -131,7 +131,7 @@ export async function createAxonPushWinstonTransport(
         const severity = WINSTON_LEVELS[level] ?? WINSTON_LEVELS.info!;
 
         const { level: _l, message, timestamp, ...rest } = info;
-        const attributes = boundedExceptionContext({
+        const attributes = exceptionContext({
           ...exceptionAttributes(info),
           ...exceptionAttributes(info.error ?? info.err ?? message),
           ...rest,

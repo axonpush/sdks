@@ -8,6 +8,7 @@
 - `recordGenaiResponse` uses `gen_ai.usage.reasoning.output_tokens`, `gen_ai.usage.cache_read.input_tokens` and `gen_ai.usage.cache_creation.input_tokens`.
 - Integrations (Anthropic, LangChain, LangGraph, LlamaIndex, Mastra, Google ADK, OpenAI Agents, Vercel AI) send full request and response content under the GenAI semconv names: `gen_ai.input.messages`, `gen_ai.output.messages`, `gen_ai.system_instructions`, `gen_ai.tool.definitions`, `gen_ai.tool.call.arguments`, `gen_ai.tool.call.result`, plus `gen_ai.usage.*` tokens. Previews, lengths and 500/2000 character cuts are gone. The LangChain handler adds `handleChatModelStart`.
 - **Breaking:** removed the `truncate` helper export and the console capture `maxBodyLength` option; log bodies are sent in full.
+- Exception diagnostics are sent in full: removed the 32 KB stack trace cap, the 4096-character message cap and the 256-character type cap, along with `MAX_EXCEPTION_STACK_LENGTH` and `MAX_EXCEPTION_MESSAGE_LENGTH`. `boundedExceptionContext` is renamed `exceptionContext`; error cause chains are kept to any depth (cycles are marked `[circular cause]`) and native errors now include their `cause`. Memory stays bounded by the publisher queue.
 
 ## [0.0.14] - 2026-11-26
 
