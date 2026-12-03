@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.Globalization;
-using AxonPush.Otel.Telemetry;
 
 namespace AxonPush.Otel.Internal;
 
@@ -11,7 +10,7 @@ namespace AxonPush.Otel.Internal;
 /// </summary>
 internal static class SpanPayloadBuilder
 {
-    public static Dictionary<string, object?> Build(Activity activity, IReadOnlyDictionary<string, object?> resource, ContentCaptureMode contentCapture = ContentCaptureMode.MetadataOnly)
+    public static Dictionary<string, object?> Build(Activity activity, IReadOnlyDictionary<string, object?> resource)
     {
         ArgumentNullException.ThrowIfNull(activity);
         ArgumentNullException.ThrowIfNull(resource);
@@ -44,7 +43,7 @@ internal static class SpanPayloadBuilder
             payload["parentSpanId"] = activity.ParentSpanId.ToHexString();
         }
 
-        return (Dictionary<string, object?>)TelemetryRedactor.Redact(payload, contentCapture, [], 4096)!;
+        return (Dictionary<string, object?>)TelemetryRedactor.Redact(payload)!;
     }
 
     private static Dictionary<string, object?> BuildStatus(Activity activity)

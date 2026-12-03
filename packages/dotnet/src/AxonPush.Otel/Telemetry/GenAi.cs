@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Text.Json;
 using AxonPush.Otel.Internal;
 
 namespace AxonPush.Otel.Telemetry;
@@ -80,78 +81,58 @@ public static class GenAi
         }
         if (reasoningTokens is not null)
         {
-            activity.SetTag("gen_ai.usage.reasoning_tokens", reasoningTokens);
+            activity.SetTag("gen_ai.usage.reasoning.output_tokens", reasoningTokens);
         }
         if (cacheReadTokens is not null)
         {
-            activity.SetTag("gen_ai.usage.cache_read_input_tokens", cacheReadTokens);
+            activity.SetTag("gen_ai.usage.cache_read.input_tokens", cacheReadTokens);
         }
         if (cacheWriteTokens is not null)
         {
-            activity.SetTag("gen_ai.usage.cache_write_input_tokens", cacheWriteTokens);
+            activity.SetTag("gen_ai.usage.cache_creation.input_tokens", cacheWriteTokens);
         }
     }
 
     /// <summary>
-    /// Emit prompt / completion as span events (<c>gen_ai.content.prompt</c> /
-    /// <c>gen_ai.content.completion</c>), gated by the capture policy. Content is
-    /// emitted as events rather than attributes so large payloads don't inflate the
-    /// span. Redaction follows <see cref="TelemetryRedactor"/>: metadata-only drops
-    /// content, redacted keeps previews, full keeps it; secret-shaped keys are always
-    /// stripped. The policy is taken from <paramref name="handle"/> when given,
-    /// else from the explicit arguments.
+    /// Record GenAI content on <paramref name="activity"/> as the semantic-convention attributes
+    /// <c>gen_ai.input.messages</c>, <c>gen_ai.output.messages</c>, <c>gen_ai.system_instructions</c>,
+    /// <c>gen_ai.tool.definitions</c>, <c>gen_ai.tool.call.arguments</c> and <c>gen_ai.tool.call.result</c>.
+    /// Content is recorded in full; only credentials are masked. Strings are recorded as given and
+    /// structured values are JSON-serialised. Extra keys to mask come from <paramref name="handle"/>
+    /// when given, else from <paramref name="redactKeys"/>.
     /// </summary>
     public static void RecordContent(
         Activity? activity,
-        object? prompt = null,
-        object? completion = null,
+        object? inputMessages = null,
+        object? outputMessages = null,
+        object? systemInstructions = null,
+        object? toolDefinitions = null,
+        object? toolCallArguments = null,
+        object? toolCallResult = null,
         TelemetryHandle? handle = null,
-        ContentCaptureMode contentCapture = ContentCaptureMode.MetadataOnly,
-        IReadOnlyList<string>? redactKeys = null,
-        int maxContentLength = 4096)
+        IReadOnlyList<string>? redactKeys = null)
     {
         if (activity is null)
         {
             return;
         }
 
-        var mode = handle?.ContentCapture ?? contentCapture;
         var keys = handle?.RedactKeys ?? redactKeys ?? Array.Empty<string>();
-        var maxLen = handle?.MaxContentLength ?? maxContentLength;
+        SetContent(activity, "gen_ai.input.messages", inputMessages, keys);
+        SetContent(activity, "gen_ai.output.messages", outputMessages, keys);
+        SetContent(activity, "gen_ai.system_instructions", systemInstructions, keys);
+        SetContent(activity, "gen_ai.tool.definitions", toolDefinitions, keys);
+        SetContent(activity, "gen_ai.tool.call.arguments", toolCallArguments, keys);
+        SetContent(activity, "gen_ai.tool.call.result", toolCallResult, keys);
+    }
 
-        if (mode == ContentCaptureMode.MetadataOnly)
+    private static void SetContent(Activity activity, string key, object? value, IReadOnlyList<string> redactKeys)
+    {
+        if (value is null)
         {
             return;
         }
-
-        if (prompt is not null)
-        {
-            AddContentEvent(activity, "gen_ai.content.prompt", "prompt", prompt, mode, keys, maxLen);
-        }
-        if (completion is not null)
-        {
-            AddContentEvent(activity, "gen_ai.content.completion", "completion", completion, mode, keys, maxLen);
-        }
-    }
-
-    private static void AddContentEvent(
-        Activity activity,
-        string eventName,
-        string key,
-        object value,
-        ContentCaptureMode mode,
-        IReadOnlyList<string> redactKeys,
-        int maxContentLength)
-    {
-        var wrapper = new Dictionary<string, object?>(StringComparer.Ordinal) { [key] = value };
-        var redacted = TelemetryRedactor.Redact(wrapper, mode, redactKeys, maxContentLength);
-        var flat = TelemetryRedactor.Flatten(redacted);
-
-        var tags = new ActivityTagsCollection();
-        foreach (var (k, v) in flat)
-        {
-            tags[k] = v;
-        }
-        activity.AddEvent(new ActivityEvent(eventName, tags: tags));
+        var masked = TelemetryRedactor.Redact(value, redactKeys);
+        activity.SetTag(key, masked as string ?? JsonSerializer.Serialize(masked));
     }
 }

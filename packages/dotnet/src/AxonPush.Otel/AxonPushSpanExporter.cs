@@ -59,7 +59,7 @@ public sealed class AxonPushSpanExporter : BaseExporter<Activity>
     {
         try
         {
-            var payload = SpanPayloadBuilder.Build(activity, _resource, _options.ContentCapture);
+            var payload = SpanPayloadBuilder.Build(activity, _resource);
             var request = new PublishRequest
             {
                 Identifier = activity.SpanId.ToHexString(),

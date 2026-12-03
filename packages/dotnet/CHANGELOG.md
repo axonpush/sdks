@@ -1,5 +1,13 @@
 # Changelog
 
+## [Unreleased]
+
+- Telemetry is sent in full. Remove `ContentCaptureMode`, `AxonPushTelemetryOptions.ContentCapture`, `AxonPushTelemetryOptions.MaxContentLength`, `AxonPushSpanExporterOptions.ContentCapture`, `TelemetryHandle.ContentCapture` and `TelemetryHandle.MaxContentLength`. Nothing is dropped, previewed (`[REDACTED_PREVIEW]`) or truncated (`[TRUNCATED]`) any more.
+- Credential masking now matches the server: secret-named keys (including dotted forms such as `http.request.header.authorization`), Bearer tokens, JWTs, `ak_` keys, PEM private keys and the values of secret-looking URL query parameters become `[REDACTED]`. Other query parameters stay visible. `RedactKeys` still adds extra key names.
+- `GenAi.RecordContent` now sets the semantic-convention attributes `gen_ai.input.messages`, `gen_ai.output.messages`, `gen_ai.system_instructions`, `gen_ai.tool.definitions`, `gen_ai.tool.call.arguments` and `gen_ai.tool.call.result` instead of `gen_ai.content.prompt` / `gen_ai.content.completion` span events. Its `prompt`, `completion`, `contentCapture` and `maxContentLength` parameters are removed.
+- `GenAi.RecordResponse` records reasoning and cache usage as `gen_ai.usage.reasoning.output_tokens`, `gen_ai.usage.cache_read.input_tokens` and `gen_ai.usage.cache_creation.input_tokens`.
+- Semantic Kernel: `AddAxonPushTelemetry` and `AddAxonPushTelemetryForSemanticKernel` always enable prompt and completion diagnostics. The `enableSensitiveData` parameter is removed.
+
 ## [0.0.8] - 2026-11-26
 
 - Add request-scoped customer attribution with `BeginContext`, explicit observation bindings, captured background-job context and OpenTelemetry attributes.

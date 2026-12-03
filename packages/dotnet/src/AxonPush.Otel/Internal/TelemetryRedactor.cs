@@ -1,168 +1,130 @@
 using System.Collections;
-using System.Globalization;
-using System.Text;
-using System.Text.Json;
 using System.Text.RegularExpressions;
-using AxonPush.Otel.Telemetry;
 
 namespace AxonPush.Otel.Internal;
 
 /// <summary>
-/// Client-side content redaction, mirroring the Python SDK's <c>_redaction.py</c>.
-/// Credential-shaped keys are always stripped; content-shaped keys follow the
-/// <see cref="ContentCaptureMode"/> ladder (drop / preview / keep).
+/// Client-side credential masking. Telemetry is sent in full, as given; only credentials
+/// become <c>[REDACTED]</c>, mirroring the server's <c>MaskCredentials</c>.
 /// </summary>
 internal static partial class TelemetryRedactor
 {
-    /// <summary>How much of a content value <see cref="ContentCaptureMode.Redacted"/> keeps.</summary>
-    internal const int ContentPreviewLength = 256;
+    internal const string Replacement = "[REDACTED]";
 
     [GeneratedRegex(
-        "^(authorization|proxy-authorization|cookie|set-cookie|password|passwd|secret|" +
-        "client_secret|api[-_.]?key|access[-_.]?token|refresh[-_.]?token|private[-_.]?key)$",
+        @"(^|\.)(authorization|proxy-authorization|cookie|set-cookie|password|passwd|secret|client[-_.]?secret|api[-_.]?key|access[-_.]?key|access[-_.]?token|refresh[-_.]?token|session[-_.]?token|private[-_.]?key)$",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex SecretKey();
 
-    [GeneratedRegex(
-        @"^(?:(?:(?:gen_ai|llm|ai)\.(?:(?:input|output|content)\.)?)?(?:prompts?|messages?|completions?|input|output|response|tool[-_.]?(?:arguments?|results?|output)|retrieval[-_.]?(?:documents?|content))|(?:gen_ai|llm|ai)\.tool(?:\.call)?\.(?:arguments?|results?|output))$",
-        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
-    private static partial Regex ContentKey();
+    [GeneratedRegex(@"\bBearer\s+[^\s""'<>]+", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex BearerToken();
 
-    /// <summary>Return a recursively copied value safe for telemetry transport.</summary>
-    public static object? Redact(
-        object? value,
-        ContentCaptureMode mode,
-        IReadOnlyCollection<string> redactKeys,
-        int maxContentLength)
+    [GeneratedRegex(@"\bBearer(?:%20|%2520)+[^\s""'<>&%]+", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex EncodedBearerToken();
+
+    [GeneratedRegex(@"\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+", RegexOptions.CultureInvariant)]
+    private static partial Regex Jwt();
+
+    [GeneratedRegex(@"\.eJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]{20,}", RegexOptions.CultureInvariant)]
+    private static partial Regex SignedCookie();
+
+    [GeneratedRegex(@"\bak_[A-Za-z0-9_-]{16,}", RegexOptions.CultureInvariant)]
+    private static partial Regex ApiKey();
+
+    [GeneratedRegex(
+        @"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----.*?-----END (?:RSA |EC |OPENSSH )?PRIVATE KEY-----",
+        RegexOptions.Singleline | RegexOptions.CultureInvariant)]
+    private static partial Regex PrivateKey();
+
+    [GeneratedRegex(
+        @"((?:[?&;]|%3F|%26|%253F|%2526)([A-Za-z0-9_.\-\[\]]+)(?:=|%3D|%253D))([^&#;\s""'<>]+)",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex QueryParam();
+
+    [GeneratedRegex(@"[-_.\[\]]+", RegexOptions.CultureInvariant)]
+    private static partial Regex ParamSeparators();
+
+    private static readonly HashSet<string> SecretParamParts = new(StringComparer.Ordinal)
+    {
+        "token", "secret", "password", "passwd", "pwd", "pass", "passcode",
+        "signature", "sig", "credential", "credentials", "session", "sessionid", "sid",
+        "auth", "authorization", "apikey", "key", "code", "jwt", "otp",
+    };
+
+    private static readonly string[] SecretParamWords =
+    [
+        "token", "secret", "passw", "signature", "credential", "apikey", "accesskey", "privatekey", "sessionid", "authorization",
+    ];
+
+    private static readonly Func<Regex>[] CredentialPatterns =
+    [
+        BearerToken, EncodedBearerToken, Jwt, SignedCookie, ApiKey, PrivateKey,
+    ];
+
+    /// <summary>Return a recursively copied value with credentials masked and everything else unchanged.</summary>
+    public static object? Redact(object? value, IReadOnlyCollection<string>? redactKeys = null)
     {
         var configured = new HashSet<string>(
-            redactKeys.Select(k => k.ToLowerInvariant()),
+            (redactKeys ?? []).Select(k => k.ToLowerInvariant()),
             StringComparer.Ordinal);
-        var previewing = mode == ContentCaptureMode.Redacted;
-        return Visit(value, inContent: false, mode, configured, previewing, maxContentLength);
+        return Visit(value, configured);
     }
 
-    private static object? Visit(
-        object? current,
-        bool inContent,
-        ContentCaptureMode mode,
-        HashSet<string> configured,
-        bool previewing,
-        int maxContentLength)
+    internal static bool IsSecretKey(string key) => SecretKey().IsMatch(key);
+
+    internal static string MaskString(string value)
+    {
+        var next = value;
+        foreach (var pattern in CredentialPatterns)
+        {
+            next = pattern().Replace(next, Replacement);
+        }
+        return QueryParam().Replace(next, m =>
+            IsSecretParam(m.Groups[2].Value) ? m.Groups[1].Value + Replacement : m.Value);
+    }
+
+    private static bool IsSecretParam(string name)
+    {
+        name = name.ToLowerInvariant();
+        foreach (var part in ParamSeparators().Split(name))
+        {
+            if (SecretParamParts.Contains(part))
+            {
+                return true;
+            }
+        }
+        var joined = ParamSeparators().Replace(name, string.Empty);
+        return SecretParamWords.Any(word => joined.Contains(word, StringComparison.Ordinal));
+    }
+
+    private static object? Visit(object? current, HashSet<string> configured)
     {
         switch (current)
         {
             case string text:
-                {
-                    var limit = inContent
-                        ? Math.Min(ContentPreviewLength, maxContentLength)
-                        : maxContentLength;
-                    var runes = text.EnumerateRunes().ToArray();
-                    if (runes.Length > limit)
-                    {
-                        var previewBound = inContent && ContentPreviewLength < maxContentLength;
-                        var marker = previewBound ? "[REDACTED_PREVIEW]" : "[TRUNCATED]";
-                        return $"{string.Concat(runes.Take(limit).Select(rune => rune.ToString()))}…{marker}";
-                    }
-                    return text;
-                }
+                return MaskString(text);
             case IDictionary<string, object?> map:
                 {
                     var output = new Dictionary<string, object?>(map.Count, StringComparer.Ordinal);
                     foreach (var (key, child) in map)
                     {
-                        var isContent = ContentKey().IsMatch(key);
-                        var shouldRedact =
-                            SecretKey().IsMatch(key)
-                            || configured.Contains(key.ToLowerInvariant())
-                            || (mode == ContentCaptureMode.MetadataOnly && isContent);
-                        output[key] = shouldRedact
-                            ? "[REDACTED]"
-                            : Visit(child, inContent || (previewing && isContent), mode, configured, previewing, maxContentLength);
+                        output[key] = IsSecretKey(key) || configured.Contains(key.ToLowerInvariant())
+                            ? Replacement
+                            : Visit(child, configured);
                     }
                     return output;
                 }
-            case IEnumerable enumerable when current is not string:
+            case IEnumerable enumerable:
                 {
                     var list = new List<object?>();
                     foreach (var item in enumerable)
                     {
-                        list.Add(Visit(item, inContent, mode, configured, previewing, maxContentLength));
+                        list.Add(Visit(item, configured));
                     }
                     return list;
                 }
             default:
                 return current;
-        }
-    }
-
-    /// <summary>
-    /// Coerce a redacted value into flat span-event attributes. Nested structures are
-    /// JSON-serialised so they survive the OTLP boundary without being dropped.
-    /// Mirrors the Python <c>_flatten</c>.
-    /// </summary>
-    public static Dictionary<string, object?> Flatten(object? value)
-    {
-        var output = new Dictionary<string, object?>(StringComparer.Ordinal);
-        if (value is IDictionary<string, object?> map)
-        {
-            foreach (var (key, item) in map)
-            {
-                output[key] = CoerceLeaf(item);
-            }
-        }
-        else
-        {
-            output["value"] = IsPrimitive(value) ? value : Stringify(value);
-        }
-        return output;
-    }
-
-    private static object? CoerceLeaf(object? item)
-    {
-        if (IsPrimitive(item))
-        {
-            return item;
-        }
-        if (item is IEnumerable enumerable && item is not string)
-        {
-            var all = new List<object?>();
-            var homogeneous = true;
-            foreach (var element in enumerable)
-            {
-                if (!IsPrimitive(element))
-                {
-                    homogeneous = false;
-                    break;
-                }
-                all.Add(element);
-            }
-            if (homogeneous)
-            {
-                return all;
-            }
-        }
-        return Stringify(item);
-    }
-
-    private static bool IsPrimitive(object? value) =>
-        value is string or bool
-            or byte or sbyte or short or ushort or int or uint or long or ulong
-            or float or double or decimal;
-
-    private static string Stringify(object? value)
-    {
-        if (value is null)
-        {
-            return "null";
-        }
-        try
-        {
-            return JsonSerializer.Serialize(value);
-        }
-        catch (NotSupportedException)
-        {
-            return Convert.ToString(value, CultureInfo.InvariantCulture) ?? value.ToString() ?? string.Empty;
         }
     }
 }

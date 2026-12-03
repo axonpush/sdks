@@ -29,7 +29,6 @@ public sealed class AxonPushTelemetryTests
             o.ServiceName = "telemetry-test";
             o.Environment = "test";
             o.ServiceVersion = "9.9.9";
-            o.ContentCapture = ContentCaptureMode.Full;
         });
 
         using (var activity = GenAi.StartSpan(source, operation: "chat", requestModel: "gpt-4o", system: "openai"))
@@ -43,8 +42,8 @@ public sealed class AxonPushTelemetryTests
                 cacheWriteTokens: 7);
             GenAi.RecordContent(
                 activity,
-                prompt: "hello world",
-                completion: "hi there",
+                inputMessages: "[{\"role\":\"user\",\"parts\":[{\"type\":\"text\",\"content\":\"hello world\"}]}]",
+                outputMessages: "[{\"role\":\"assistant\",\"parts\":[{\"type\":\"text\",\"content\":\"hi there\"}]}]",
                 handle: handle);
         }
 
@@ -65,9 +64,11 @@ public sealed class AxonPushTelemetryTests
         Assert.Contains("gen_ai.response.model", body);
         Assert.Contains("gen_ai.usage.input_tokens", body);
         Assert.Contains("gen_ai.usage.output_tokens", body);
-        Assert.Contains("gen_ai.usage.cache_write_input_tokens", body);
-        Assert.Contains("gen_ai.content.prompt", body);
-        Assert.Contains("gen_ai.content.completion", body);
+        Assert.Contains("gen_ai.usage.cache_creation.input_tokens", body);
+        Assert.Contains("gen_ai.input.messages", body);
+        Assert.Contains("hello world", body);
+        Assert.Contains("gen_ai.output.messages", body);
+        Assert.Contains("hi there", body);
         Assert.Contains("telemetry-test", body); // service.name resource attribute
     }
 
@@ -91,9 +92,9 @@ public sealed class AxonPushTelemetryTests
     }
 
     [Fact]
-    public void RecordContent_MetadataOnly_EmitsNoEvents()
+    public void RecordContent_SetsSemanticConventionAttributesInFull()
     {
-        var source = new ActivitySource("axonpush.metadata-test");
+        var source = new ActivitySource("axonpush.content-test");
         using var listener = new ActivityListener
         {
             ShouldListenTo = s => s.Name == source.Name,
@@ -103,43 +104,32 @@ public sealed class AxonPushTelemetryTests
 
         using var activity = GenAi.StartSpan(source, operation: "chat", requestModel: "gpt-4o");
         Assert.NotNull(activity);
+        var longText = new string('x', 20000);
         GenAi.RecordContent(
             activity,
-            prompt: "secret prompt",
-            completion: "secret completion",
-            contentCapture: ContentCaptureMode.MetadataOnly);
+            inputMessages: new List<object?>
+            {
+                new Dictionary<string, object?>
+                {
+                    ["role"] = "user",
+                    ["parts"] = new List<object?> { new Dictionary<string, object?> { ["type"] = "text", ["content"] = longText } },
+                },
+            },
+            systemInstructions: "You are terse.",
+            toolDefinitions: new List<object?> { new Dictionary<string, object?> { ["type"] = "function", ["name"] = "weather" } },
+            toolCallArguments: new Dictionary<string, object?> { ["city"] = "Leeds", ["api_key"] = "sk-should-be-masked" },
+            toolCallResult: "sunny");
 
         Assert.Empty(activity.Events);
-    }
-
-    [Fact]
-    public void RecordContent_Redacted_StripsSecretKeys()
-    {
-        var source = new ActivitySource("axonpush.redact-test");
-        using var listener = new ActivityListener
-        {
-            ShouldListenTo = s => s.Name == source.Name,
-            Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded,
-        };
-        ActivitySource.AddActivityListener(listener);
-
-        using var activity = GenAi.StartSpan(source, operation: "chat", requestModel: "gpt-4o");
-        Assert.NotNull(activity);
-        var payload = new Dictionary<string, object?>
-        {
-            ["text"] = "keep me",
-            ["api_key"] = "sk-should-be-stripped",
-        };
-        GenAi.RecordContent(activity, prompt: payload, contentCapture: ContentCaptureMode.Full);
-
-        var evt = Assert.Single(activity.Events);
-        Assert.Equal("gen_ai.content.prompt", evt.Name);
-        var tags = evt.Tags.ToDictionary(t => t.Key, t => t.Value);
-        // The nested prompt dict is JSON-flattened under the "prompt" key.
-        var promptJson = Assert.IsType<string>(tags["prompt"]);
-        Assert.Contains("keep me", promptJson);
-        Assert.Contains("[REDACTED]", promptJson);
-        Assert.DoesNotContain("sk-should-be-stripped", promptJson);
+        Assert.Contains(longText, Assert.IsType<string>(activity.GetTagItem("gen_ai.input.messages")));
+        Assert.Equal("You are terse.", activity.GetTagItem("gen_ai.system_instructions"));
+        Assert.Contains("weather", Assert.IsType<string>(activity.GetTagItem("gen_ai.tool.definitions")));
+        var arguments = Assert.IsType<string>(activity.GetTagItem("gen_ai.tool.call.arguments"));
+        Assert.Contains("Leeds", arguments);
+        Assert.Contains("[REDACTED]", arguments);
+        Assert.DoesNotContain("sk-should-be-masked", arguments);
+        Assert.Equal("sunny", activity.GetTagItem("gen_ai.tool.call.result"));
+        Assert.Null(activity.GetTagItem("gen_ai.output.messages"));
     }
 }
 

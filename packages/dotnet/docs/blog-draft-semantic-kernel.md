@@ -54,17 +54,11 @@ Semantic Kernel's diagnostics ride on `System.Diagnostics.Activity`. The idiomat
 
 This also means the AxonPush exporter is reusable outside Semantic Kernel. The same `AxonPush.Otel` package works for ASP.NET Core, worker services, HttpClient instrumentation, or any other OpenTelemetry source. Semantic Kernel just happens to be the headline integration.
 
-## The experimental switch and why sensitive data defaults off
+## The experimental switches
 
 Semantic Kernel caches its GenAI diagnostic flags into `static readonly bool` fields. They are read once, when the relevant types are first JITted, so they must be set before any kernel work happens. Calling `AddAxonPushTelemetry` during DI registration is early enough, and the extension method handles it.
 
-The first switch enables GenAI spans. The second forwards prompts and completions as span events. The second is off by default. Most teams do not want raw model inputs and outputs landing in their observability backend without an explicit decision, and a one-line flag is the right place for that decision:
-
-```csharp
-builder.AddAxonPushTelemetry(client => { ... }, exporter => { ... }, enableSensitiveData: true);
-```
-
-This mirrors the way Application Insights and OTLP samples in the Semantic Kernel repo handle the same trade-off.
+The first switch enables GenAI spans. The second forwards prompts and completions. axonpush turns both on: telemetry is stored in full, as sent, and only credentials are masked.
 
 ## Fail-open behaviour
 

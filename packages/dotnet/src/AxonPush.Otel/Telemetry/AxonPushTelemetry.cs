@@ -95,9 +95,7 @@ internal sealed class ResolvedTelemetryConfig
     public required string ServiceName { get; init; }
     public string? Environment { get; init; }
     public string? ServiceVersion { get; init; }
-    public required ContentCaptureMode ContentCapture { get; init; }
     public required IReadOnlyList<string> RedactKeys { get; init; }
-    public required int MaxContentLength { get; init; }
     public required IReadOnlyList<string> SourceNames { get; init; }
 
     public static ResolvedTelemetryConfig Resolve(
@@ -128,9 +126,7 @@ internal sealed class ResolvedTelemetryConfig
             Environment = environment,
             ServiceVersion = options.ServiceVersion,
             ContextClient = options.ContextClient,
-            ContentCapture = options.ContentCapture,
             RedactKeys = options.RedactKeys,
-            MaxContentLength = options.MaxContentLength,
             SourceNames = options.SourceNames.Count > 0 ? options.SourceNames : new[] { "axonpush" },
         };
     }
@@ -164,7 +160,7 @@ internal sealed class ResolvedTelemetryConfig
 }
 
 /// <summary>
-/// Handle over a telemetry setup. Carries the content-capture policy for
+/// Handle over a telemetry setup. Carries the extra redact keys for
 /// <see cref="GenAi.RecordContent"/> and provides explicit flush / dispose for serverless.
 /// </summary>
 public sealed class TelemetryHandle : IDisposable
@@ -180,14 +176,8 @@ public sealed class TelemetryHandle : IDisposable
         _config = config;
     }
 
-    /// <summary>Content capture policy applied by <see cref="GenAi.RecordContent"/>.</summary>
-    public ContentCaptureMode ContentCapture => _config.ContentCapture;
-
     /// <summary>Additional attribute keys to always redact.</summary>
     public IReadOnlyList<string> RedactKeys => _config.RedactKeys;
-
-    /// <summary>Max length of any single content string before truncation.</summary>
-    public int MaxContentLength => _config.MaxContentLength;
 
     /// <summary>
     /// Block until buffered spans are exported, or until <paramref name="timeoutMilliseconds"/>.

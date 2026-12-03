@@ -16,24 +16,20 @@ namespace AxonPush.SemanticKernel;
 public static class AxonPushKernelBuilderExtensions
 {
     /// <summary>
-    /// Enables Semantic Kernel's GenAI OpenTelemetry diagnostics and registers a
+    /// Enables Semantic Kernel's GenAI OpenTelemetry diagnostics, including prompts and
+    /// completions, and registers a
     /// <see cref="TracerProvider"/> that exports SK spans to AxonPush.
     /// </summary>
     /// <param name="builder">The kernel builder.</param>
     /// <param name="configureClient">Configures the <see cref="AxonPushOptions"/> used to talk to AxonPush.</param>
     /// <param name="configureExporter">Configures the <see cref="AxonPushSpanExporterOptions"/>.</param>
-    /// <param name="enableSensitiveData">
-    /// When <c>true</c>, also flips Semantic Kernel's "sensitive" diagnostic switch so prompts and
-    /// completions appear in span events. Off by default to keep PII out of observability backends.
-    /// </param>
     public static IKernelBuilder AddAxonPushTelemetry(
         this IKernelBuilder builder,
         Action<AxonPushOptions> configureClient,
-        Action<AxonPushSpanExporterOptions> configureExporter,
-        bool enableSensitiveData = false)
+        Action<AxonPushSpanExporterOptions> configureExporter)
     {
         ArgumentNullException.ThrowIfNull(builder);
-        builder.Services.AddAxonPushTelemetryForSemanticKernel(configureClient, configureExporter, enableSensitiveData);
+        builder.Services.AddAxonPushTelemetryForSemanticKernel(configureClient, configureExporter);
         return builder;
     }
 }
@@ -47,14 +43,13 @@ public static class AxonPushServiceCollectionExtensions
     public static IServiceCollection AddAxonPushTelemetryForSemanticKernel(
         this IServiceCollection services,
         Action<AxonPushOptions> configureClient,
-        Action<AxonPushSpanExporterOptions> configureExporter,
-        bool enableSensitiveData = false)
+        Action<AxonPushSpanExporterOptions> configureExporter)
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configureClient);
         ArgumentNullException.ThrowIfNull(configureExporter);
 
-        SkTelemetrySwitch.Enable(enableSensitiveData);
+        SkTelemetrySwitch.Enable();
 
         services.TryAddSingleton(_ =>
         {

@@ -42,7 +42,7 @@ Within a few seconds of each prompt, the channel you configured will receive `ap
 - `Kernel.InvokeAsync` from the kernel function dispatcher.
 - `GetTime` from the inline kernel function.
 
-Each span carries the `gen_ai.*` semantic-convention attributes (model, token usage, finish reason). Enable sensitive-data export by setting `enableSensitiveData: true` on `AddAxonPushTelemetry` if you also want the raw prompts and completions as span events.
+Each span carries the `gen_ai.*` semantic-convention attributes (model, token usage, finish reason) and the prompts and completions in full. Only credentials are masked.
 
 ## Fail-open behaviour
 

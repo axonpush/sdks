@@ -75,11 +75,9 @@ var kernel = builder.Build();
 
 That single `AddAxonPushTelemetry` call:
 
-1. Flips Semantic Kernel's GenAI diagnostic switch so the kernel emits OpenTelemetry spans for chat completions, function calls, and prompt rendering.
+1. Flips Semantic Kernel's GenAI diagnostic switches so the kernel emits OpenTelemetry spans for chat completions, function calls, and prompt rendering, with prompts and completions included.
 2. Subscribes a `TracerProvider` to every `Microsoft.SemanticKernel.*` activity source.
 3. Attaches the axonpush span exporter, batched in the background.
-
-Call `AddAxonPushTelemetry(..., enableSensitiveData: true)` to also forward prompts and completions as span events. The default is off so PII does not leave the process without an explicit opt-in.
 
 ## Authentication
 
@@ -127,7 +125,6 @@ using var provider = Sdk.CreateTracerProviderBuilder()
         o.ServiceName = "my-agent";
         o.Environment = "prod";
         o.ServiceVersion = "1.4.0";
-        o.ContentCapture = ContentCaptureMode.MetadataOnly; // or Redacted / Full
     })
     .Build();
 ```
@@ -158,11 +155,15 @@ using (var span = GenAi.StartSpan(source, operation: "chat", requestModel: "gpt-
         inputTokens: 12,
         outputTokens: 48,
         cacheWriteTokens: 0);
-    GenAi.RecordContent(span, prompt: "…", completion: "…", handle: handle);
+    GenAi.RecordContent(span,
+        inputMessages: """[{"role":"user","parts":[{"type":"text","content":"What is the weather in Leeds?"}]}]""",
+        outputMessages: """[{"role":"assistant","parts":[{"type":"text","content":"Sunny."}],"finish_reason":"stop"}]""",
+        systemInstructions: """[{"type":"text","content":"You are a weather assistant."}]""",
+        handle: handle);
 }
 ```
 
-Prompt and completion land as span events (`gen_ai.content.prompt` / `gen_ai.content.completion`), gated by `ContentCaptureMode`: `MetadataOnly` drops content, `Redacted` keeps previews, `Full` keeps it. Secret-shaped keys are always stripped regardless of mode.
+`RecordContent` sets the GenAI semantic-convention attributes `gen_ai.input.messages`, `gen_ai.output.messages`, `gen_ai.system_instructions`, `gen_ai.tool.definitions`, `gen_ai.tool.call.arguments` and `gen_ai.tool.call.result`. Strings are recorded as given and structured values are JSON-serialised. `RecordResponse` records usage as `gen_ai.usage.input_tokens`, `gen_ai.usage.output_tokens`, `gen_ai.usage.reasoning.output_tokens`, `gen_ai.usage.cache_read.input_tokens` and `gen_ai.usage.cache_creation.input_tokens`.
 
 On serverless hosts (AWS Lambda and friends) the batch processor's exit flush is unreliable because the container is frozen between invocations. Call `handle.Flush(timeoutMs)` at the end of each invocation; `handle.Dispose()` flushes and tears down the provider when the handle owns it (it is a no-op when the app owns the provider via `AddAxonPushTelemetry`).
 
@@ -194,13 +195,15 @@ With the GenAI switch enabled, Semantic Kernel emits spans on these activity sou
 - `Microsoft.SemanticKernel.Connectors.OpenAI` and `Microsoft.SemanticKernel.Connectors.AzureOpenAI` for chat completion calls.
 - Connector-specific sources for embeddings, image generation, and other AI services as they ship.
 
-Spans carry the OpenTelemetry GenAI semantic-convention attributes: `gen_ai.system`, `gen_ai.request.model`, `gen_ai.usage.input_tokens`, `gen_ai.usage.output_tokens`, `gen_ai.response.finish_reasons`, and others. AxonPush applies its capture policy and presents these spans as evidence alongside Python LangChain or TypeScript LangGraph activity.
+Spans carry the OpenTelemetry GenAI semantic-convention attributes: `gen_ai.system`, `gen_ai.request.model`, `gen_ai.usage.input_tokens`, `gen_ai.usage.output_tokens`, `gen_ai.response.finish_reasons`, and others. With the sensitive switch on they also carry prompts and completions. axonpush presents these spans as evidence alongside Python LangChain or TypeScript LangGraph activity.
 
 ## Sample app
 
 See [`samples/SemanticKernelChat`](samples/SemanticKernelChat) for an end-to-end console REPL with Azure OpenAI as the default backend and an inline `GetTime` kernel function for function-call spans.
 
-The REST span exporter applies metadata-only redaction to existing span attributes by default, including namespaced message/prompt/tool-content keys. Set `AxonPushSpanExporterOptions.ContentCapture` explicitly only when a source policy permits broader capture. Resource model/token/tool metadata remains available.
+## Telemetry is sent in full
+
+axonpush stores telemetry in full, as sent. Neither exporter drops, previews or truncates content: messages, system instructions, tool definitions, tool arguments and results, and usage all pass through unchanged. Only credentials are masked as `[REDACTED]`, matching the server: secret-named keys (`authorization`, `cookie`, `password`, `secret`, `api_key`, `access_token`, `private_key` and similar, including dotted forms such as `http.request.header.authorization`), Bearer tokens, JWTs, `ak_` keys, PEM private keys, and the values of secret-looking URL query parameters (`token`, `code`, `signature`, `password` and similar). Other query parameters stay visible. `AxonPushTelemetryOptions.RedactKeys` adds extra key names to mask.
 
 ## Fail-open behaviour
 

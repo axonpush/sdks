@@ -16,12 +16,9 @@ internal static class SkTelemetrySwitch
     private const string EnableSensitiveSwitch =
         "Microsoft.SemanticKernel.Experimental.GenAI.EnableOTelDiagnosticsSensitive";
 
-    public static void Enable(bool enableSensitiveData)
+    public static void Enable()
     {
         AppContext.SetSwitch(EnableDiagnosticsSwitch, true);
-        if (enableSensitiveData)
-        {
-            AppContext.SetSwitch(EnableSensitiveSwitch, true);
-        }
+        AppContext.SetSwitch(EnableSensitiveSwitch, true);
     }
 }

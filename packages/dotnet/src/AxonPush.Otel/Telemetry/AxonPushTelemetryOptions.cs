@@ -27,14 +27,8 @@ public sealed class AxonPushTelemetryOptions
     /// <summary>Resource <c>service.version</c>.</summary>
     public string? ServiceVersion { get; set; }
 
-    /// <summary>Content capture policy for <see cref="GenAi.RecordContent"/>. Defaults to metadata only.</summary>
-    public ContentCaptureMode ContentCapture { get; set; } = ContentCaptureMode.MetadataOnly;
-
-    /// <summary>Additional attribute keys to always redact, case-insensitive.</summary>
+    /// <summary>Additional attribute keys to always mask, case-insensitive. Credentials are masked regardless.</summary>
     public IReadOnlyList<string> RedactKeys { get; set; } = Array.Empty<string>();
-
-    /// <summary>Max length of any single content string before truncation. Defaults to 4096.</summary>
-    public int MaxContentLength { get; set; } = 4096;
 
     /// <summary>ActivitySource names to subscribe the TracerProvider to. Defaults to <c>"axonpush"</c>.</summary>
     public IReadOnlyList<string> SourceNames { get; set; } = new[] { "axonpush" };
