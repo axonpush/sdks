@@ -12,6 +12,7 @@ permissions:
 
 jobs:
   publish:
+    # npm trusted publishing requires GitHub-hosted runners.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7

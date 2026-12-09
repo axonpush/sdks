@@ -1,69 +1,92 @@
 name: CI
 
-# Every branch, not just master: the old per-repo CI only ran on master and PRs,
-# so months of work on a long-lived feature branch went unchecked.
+# Pushes run on the long-lived branches only; feature branches are checked once
+# through their pull request (or on demand with workflow_dispatch).
 on:
   push:
-    branches: ["**"]
+    branches: [master, dev]
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: read
 
 jobs:
   changes:
-    runs-on: ubuntu-latest
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
     outputs:
-      ts: ${{ steps.filter.outputs.ts }}
-      py: ${{ steps.filter.outputs.py }}
-      dotnet: ${{ steps.filter.outputs.dotnet }}
+      ts: ${{ github.event_name == 'workflow_dispatch' && 'true' || steps.filter.outputs.ts }}
+      py: ${{ github.event_name == 'workflow_dispatch' && 'true' || steps.filter.outputs.py }}
+      dotnet: ${{ github.event_name == 'workflow_dispatch' && 'true' || steps.filter.outputs.dotnet }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        if: github.event_name == 'push'
       - uses: dorny/paths-filter@v4
+        if: github.event_name != 'workflow_dispatch'
         id: filter
         with:
           filters: |
             ts:
+              - '.github/workflows/ci.yml'
               - 'packages/typescript/**'
+              - 'tools/**'
+              - 'bun.lock'
               - 'contract/**'
               - 'biome.json'
               - 'package.json'
             py:
+              - '.github/workflows/ci.yml'
               - 'packages/python/**'
+              - 'tools/**'
               - 'contract/**'
             dotnet:
+              - '.github/workflows/ci.yml'
               - 'packages/dotnet/**'
+              - 'tools/**'
               - 'contract/**'
 
   versions:
-    name: Package versions agree
-    runs-on: ubuntu-latest
+    name: Package versions and SDK surfaces
+    needs: changes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: oven-sh/setup-bun@v2
-      - run: bun run tools/check-versions.ts
-
-  parity:
-    name: SDK surfaces match
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: oven-sh/setup-bun@v2
-      - run: bun run tools/surface-diff.ts
+      - name: Check package versions
+        run: bun run tools/check-versions.ts
+      - name: Check SDK surfaces
+        if: success() || failure()
+        run: bun run tools/surface-diff.ts
 
   typescript:
     needs: changes
     if: needs.changes.outputs.ts == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: oven-sh/setup-bun@v2
+      - uses: actions/cache@v6
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          restore-keys: bun-${{ runner.os }}-
+      - uses: actions/setup-go@v6
+        with:
+          go-version: '1.27.4'
+          cache: false
       - run: bun install --frozen-lockfile
       - name: Lint
         run: bunx biome check .
-      - name: Resource aliases match operation contracts
-        run: bun run packages/typescript/tools/check-resource-contract.ts
       - name: Typecheck
         working-directory: packages/typescript
         run: bunx tsc --noEmit
@@ -89,12 +112,23 @@ jobs:
     name: Generated clients match the contract
     needs: changes
     if: needs.changes.outputs.ts == 'true' || needs.changes.outputs.py == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: oven-sh/setup-bun@v2
+      - uses: actions/cache@v6
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          restore-keys: bun-${{ runner.os }}-
       - uses: astral-sh/setup-uv@v10.2.0
+        with:
+          enable-cache: true
+          cache-dependency-glob: packages/python/uv.lock
       - run: bun install --frozen-lockfile
+      - name: Resource aliases match operation contracts
+        run: bun run packages/typescript/tools/check-resource-contract.ts
       - name: Regenerate TypeScript client
         working-directory: packages/typescript
         run: bun run codegen
@@ -122,7 +156,8 @@ jobs:
   python:
     needs: changes
     if: needs.changes.outputs.py == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -135,21 +170,19 @@ jobs:
       run:
         working-directory: packages/python
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: astral-sh/setup-uv@v10.2.0
+        with:
+          enable-cache: true
+          cache-dependency-glob: packages/python/uv.lock
+          cache-suffix: py${{ matrix.python }}
       - run: uv python install ${{ matrix.python }}
       - run: uv sync --extra dev --extra all
       - name: Lint
+        if: matrix.python == '3.12'
         run: |
           uv run ruff check .
           uv run ruff format --check .
-      - uses: oven-sh/setup-bun@v2
-      - name: Install TypeScript tooling
-        working-directory: .
-        run: bun install --frozen-lockfile
-      - name: Resource aliases match operation contracts
-        working-directory: .
-        run: bun run packages/typescript/tools/check-resource-contract.ts
       - name: Typecheck
         run: uv run mypy src/axonpush examples
       - name: Test
@@ -159,13 +192,21 @@ jobs:
     name: Wheel imports in a clean venv
     needs: changes
     if: needs.changes.outputs.py == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
     defaults:
       run:
         working-directory: packages/python
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: astral-sh/setup-uv@v10.2.0
+        with:
+          enable-cache: true
+          cache-dependency-glob: packages/python/uv.lock
+      - uses: actions/setup-go@v6
+        with:
+          go-version: '1.27.4'
+          cache: false
       # the generated attrs models pull in dateutil; this catches an
       # undeclared transitive dep before it reaches PyPI
       - run: uv run --python 3.12 --no-project ../../tools/workflow-compiler/bundle.py --host-only python
@@ -179,16 +220,25 @@ jobs:
   dotnet:
     needs: changes
     if: needs.changes.outputs.dotnet == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+      DOTNET_NOLOGO: '1'
     defaults:
       run:
         working-directory: packages/dotnet
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: "9.0.x"
+          dotnet-version: '9.0.x'
+      - uses: actions/cache@v6
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('packages/dotnet/**/*.csproj', 'packages/dotnet/Directory.Packages.props', 'packages/dotnet/nuget.config') }}
+          restore-keys: nuget-${{ runner.os }}-
       - run: dotnet restore
-      - run: dotnet format --verify-no-changes
+      - run: dotnet format --no-restore --verify-no-changes
       - run: dotnet build --no-restore -warnaserror
       - run: dotnet test --no-build
