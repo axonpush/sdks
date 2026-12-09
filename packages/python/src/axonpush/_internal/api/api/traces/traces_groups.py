@@ -9,6 +9,8 @@ from ...client import AuthenticatedClient, Client
 from ...models.error_model import ErrorModel
 from ...models.trace_groups_body import TraceGroupsBody
 from ...models.traces_groups_activity_class import TracesGroupsActivityClass
+from ...models.traces_groups_by import TracesGroupsBy
+from ...models.traces_groups_category import TracesGroupsCategory
 from ...models.traces_groups_sort import TracesGroupsSort
 from ...types import UNSET, Response, Unset
 
@@ -16,6 +18,7 @@ from ...types import UNSET, Response, Unset
 def _get_kwargs(
     *,
     activity_class: TracesGroupsActivityClass | Unset = UNSET,
+    category: TracesGroupsCategory | Unset = UNSET,
     since: str | Unset = UNSET,
     until: str | Unset = UNSET,
     limit: int | Unset = UNSET,
@@ -30,17 +33,24 @@ def _get_kwargs(
     source: list[str] | None | Unset = UNSET,
     app: list[str] | None | Unset = UNSET,
     environment: list[str] | None | Unset = UNSET,
+    environment_id: list[str] | None | Unset = UNSET,
     api_key: list[str] | None | Unset = UNSET,
     release: list[str] | None | Unset = UNSET,
     status: list[str] | None | Unset = UNSET,
     session: list[str] | None | Unset = UNSET,
     user: list[str] | None | Unset = UNSET,
+    client_query: list[str] | None | Unset = UNSET,
+    conversation: list[str] | None | Unset = UNSET,
+    mcp_method: list[str] | None | Unset = UNSET,
+    rejected: bool | Unset = UNSET,
     subject_type: str | Unset = UNSET,
     subject_id: str | Unset = UNSET,
     semantic_kind: list[str] | None | Unset = UNSET,
     errors_only: bool | Unset = UNSET,
     min_duration_ms: float | Unset = UNSET,
     sort: TracesGroupsSort | Unset = UNSET,
+    content: list[str] | None | Unset = UNSET,
+    by: TracesGroupsBy | Unset = UNSET,
     fresh: bool | Unset = UNSET,
 ) -> dict[str, Any]:
 
@@ -51,6 +61,12 @@ def _get_kwargs(
         json_activity_class = activity_class.value
 
     params["activityClass"] = json_activity_class
+
+    json_category: str | Unset = UNSET
+    if not isinstance(category, Unset):
+        json_category = category.value
+
+    params["category"] = json_category
 
     params["since"] = since
 
@@ -152,6 +168,16 @@ def _get_kwargs(
         json_environment = environment
     params["environment"] = json_environment
 
+    json_environment_id: list[str] | None | Unset
+    if isinstance(environment_id, Unset):
+        json_environment_id = UNSET
+    elif isinstance(environment_id, list):
+        json_environment_id = environment_id
+
+    else:
+        json_environment_id = environment_id
+    params["environmentId"] = json_environment_id
+
     json_api_key: list[str] | None | Unset
     if isinstance(api_key, Unset):
         json_api_key = UNSET
@@ -202,6 +228,38 @@ def _get_kwargs(
         json_user = user
     params["user"] = json_user
 
+    json_client_query: list[str] | None | Unset
+    if isinstance(client_query, Unset):
+        json_client_query = UNSET
+    elif isinstance(client_query, list):
+        json_client_query = client_query
+
+    else:
+        json_client_query = client_query
+    params["client"] = json_client_query
+
+    json_conversation: list[str] | None | Unset
+    if isinstance(conversation, Unset):
+        json_conversation = UNSET
+    elif isinstance(conversation, list):
+        json_conversation = conversation
+
+    else:
+        json_conversation = conversation
+    params["conversation"] = json_conversation
+
+    json_mcp_method: list[str] | None | Unset
+    if isinstance(mcp_method, Unset):
+        json_mcp_method = UNSET
+    elif isinstance(mcp_method, list):
+        json_mcp_method = mcp_method
+
+    else:
+        json_mcp_method = mcp_method
+    params["mcpMethod"] = json_mcp_method
+
+    params["rejected"] = rejected
+
     params["subject_type"] = subject_type
 
     params["subject_id"] = subject_id
@@ -225,6 +283,22 @@ def _get_kwargs(
         json_sort = sort.value
 
     params["sort"] = json_sort
+
+    json_content: list[str] | None | Unset
+    if isinstance(content, Unset):
+        json_content = UNSET
+    elif isinstance(content, list):
+        json_content = content
+
+    else:
+        json_content = content
+    params["content"] = json_content
+
+    json_by: str | Unset = UNSET
+    if not isinstance(by, Unset):
+        json_by = by.value
+
+    params["by"] = json_by
 
     params["fresh"] = fresh
 
@@ -267,6 +341,7 @@ def sync_detailed(
     *,
     client: AuthenticatedClient | Client,
     activity_class: TracesGroupsActivityClass | Unset = UNSET,
+    category: TracesGroupsCategory | Unset = UNSET,
     since: str | Unset = UNSET,
     until: str | Unset = UNSET,
     limit: int | Unset = UNSET,
@@ -281,24 +356,33 @@ def sync_detailed(
     source: list[str] | None | Unset = UNSET,
     app: list[str] | None | Unset = UNSET,
     environment: list[str] | None | Unset = UNSET,
+    environment_id: list[str] | None | Unset = UNSET,
     api_key: list[str] | None | Unset = UNSET,
     release: list[str] | None | Unset = UNSET,
     status: list[str] | None | Unset = UNSET,
     session: list[str] | None | Unset = UNSET,
     user: list[str] | None | Unset = UNSET,
+    client_query: list[str] | None | Unset = UNSET,
+    conversation: list[str] | None | Unset = UNSET,
+    mcp_method: list[str] | None | Unset = UNSET,
+    rejected: bool | Unset = UNSET,
     subject_type: str | Unset = UNSET,
     subject_id: str | Unset = UNSET,
     semantic_kind: list[str] | None | Unset = UNSET,
     errors_only: bool | Unset = UNSET,
     min_duration_ms: float | Unset = UNSET,
     sort: TracesGroupsSort | Unset = UNSET,
+    content: list[str] | None | Unset = UNSET,
+    by: TracesGroupsBy | Unset = UNSET,
     fresh: bool | Unset = UNSET,
 ) -> Response[ErrorModel | TraceGroupsBody]:
-    """Group traces by root operation and result
+    """Group traces by root operation and result, agent, client or user
 
     Args:
         activity_class (TracesGroupsActivityClass | Unset): Business or system activity; omitted
             includes all
+        category (TracesGroupsCategory | Unset): Agent or application traces; omitted includes
+            both
         since (str | Unset): Window start (RFC3339); defaults to 24h before until
         until (str | Unset): Window end (RFC3339); defaults to now
         limit (int | Unset): Max traces to return (default 50, max 500)
@@ -318,6 +402,7 @@ def sync_detailed(
         app (list[str] | None | Unset): Keep traces with a span from any of these application ids
         environment (list[str] | None | Unset): Keep traces with a span from any of these
             environments (slug or id)
+        environment_id (list[str] | None | Unset): Same as environment
         api_key (list[str] | None | Unset): Keep traces with a span from any of these API key ids
         release (list[str] | None | Unset): Keep traces with a span from any of these
             release/build tags
@@ -325,6 +410,13 @@ def sync_detailed(
             ok/error)
         session (list[str] | None | Unset): Keep traces with a span from any of these session ids
         user (list[str] | None | Unset): Keep traces with a span from any of these end-user ids
+        client_query (list[str] | None | Unset): Keep traces with a span from any of these MCP
+            client apps
+        conversation (list[str] | None | Unset): Keep traces with a span in any of these
+            conversations
+        mcp_method (list[str] | None | Unset): Keep traces with a span for any of these MCP
+            methods (e.g. tools/call)
+        rejected (bool | Unset): Keep only traces with a refused request
         subject_type (str | Unset):
         subject_id (str | Unset):
         semantic_kind (list[str] | None | Unset): Keep traces with a span of any of these semantic
@@ -333,6 +425,11 @@ def sync_detailed(
         min_duration_ms (float | Unset): Keep only traces at least this many ms long
         sort (TracesGroupsSort | Unset): Row ordering: last_seen_desc (default), last_seen_asc,
             duration_desc, cost_desc, tokens_desc
+        content (list[str] | None | Unset): Keep traces whose prompts, outputs, tool arguments or
+            results contain every one of these texts (case-insensitive). Needs content read access.
+        by (TracesGroupsBy | Unset): Grouping: operation_result (default) or one group per agent,
+            client or user. A trace joins every agent group it has a span from, so agent group counts
+            can exceed totalTraces
         fresh (bool | Unset): Bypass the 15-second summary cache
 
     Raises:
@@ -345,6 +442,7 @@ def sync_detailed(
 
     kwargs = _get_kwargs(
         activity_class=activity_class,
+        category=category,
         since=since,
         until=until,
         limit=limit,
@@ -359,17 +457,24 @@ def sync_detailed(
         source=source,
         app=app,
         environment=environment,
+        environment_id=environment_id,
         api_key=api_key,
         release=release,
         status=status,
         session=session,
         user=user,
+        client_query=client_query,
+        conversation=conversation,
+        mcp_method=mcp_method,
+        rejected=rejected,
         subject_type=subject_type,
         subject_id=subject_id,
         semantic_kind=semantic_kind,
         errors_only=errors_only,
         min_duration_ms=min_duration_ms,
         sort=sort,
+        content=content,
+        by=by,
         fresh=fresh,
     )
 
@@ -384,6 +489,7 @@ def sync(
     *,
     client: AuthenticatedClient | Client,
     activity_class: TracesGroupsActivityClass | Unset = UNSET,
+    category: TracesGroupsCategory | Unset = UNSET,
     since: str | Unset = UNSET,
     until: str | Unset = UNSET,
     limit: int | Unset = UNSET,
@@ -398,24 +504,33 @@ def sync(
     source: list[str] | None | Unset = UNSET,
     app: list[str] | None | Unset = UNSET,
     environment: list[str] | None | Unset = UNSET,
+    environment_id: list[str] | None | Unset = UNSET,
     api_key: list[str] | None | Unset = UNSET,
     release: list[str] | None | Unset = UNSET,
     status: list[str] | None | Unset = UNSET,
     session: list[str] | None | Unset = UNSET,
     user: list[str] | None | Unset = UNSET,
+    client_query: list[str] | None | Unset = UNSET,
+    conversation: list[str] | None | Unset = UNSET,
+    mcp_method: list[str] | None | Unset = UNSET,
+    rejected: bool | Unset = UNSET,
     subject_type: str | Unset = UNSET,
     subject_id: str | Unset = UNSET,
     semantic_kind: list[str] | None | Unset = UNSET,
     errors_only: bool | Unset = UNSET,
     min_duration_ms: float | Unset = UNSET,
     sort: TracesGroupsSort | Unset = UNSET,
+    content: list[str] | None | Unset = UNSET,
+    by: TracesGroupsBy | Unset = UNSET,
     fresh: bool | Unset = UNSET,
 ) -> ErrorModel | TraceGroupsBody | None:
-    """Group traces by root operation and result
+    """Group traces by root operation and result, agent, client or user
 
     Args:
         activity_class (TracesGroupsActivityClass | Unset): Business or system activity; omitted
             includes all
+        category (TracesGroupsCategory | Unset): Agent or application traces; omitted includes
+            both
         since (str | Unset): Window start (RFC3339); defaults to 24h before until
         until (str | Unset): Window end (RFC3339); defaults to now
         limit (int | Unset): Max traces to return (default 50, max 500)
@@ -435,6 +550,7 @@ def sync(
         app (list[str] | None | Unset): Keep traces with a span from any of these application ids
         environment (list[str] | None | Unset): Keep traces with a span from any of these
             environments (slug or id)
+        environment_id (list[str] | None | Unset): Same as environment
         api_key (list[str] | None | Unset): Keep traces with a span from any of these API key ids
         release (list[str] | None | Unset): Keep traces with a span from any of these
             release/build tags
@@ -442,6 +558,13 @@ def sync(
             ok/error)
         session (list[str] | None | Unset): Keep traces with a span from any of these session ids
         user (list[str] | None | Unset): Keep traces with a span from any of these end-user ids
+        client_query (list[str] | None | Unset): Keep traces with a span from any of these MCP
+            client apps
+        conversation (list[str] | None | Unset): Keep traces with a span in any of these
+            conversations
+        mcp_method (list[str] | None | Unset): Keep traces with a span for any of these MCP
+            methods (e.g. tools/call)
+        rejected (bool | Unset): Keep only traces with a refused request
         subject_type (str | Unset):
         subject_id (str | Unset):
         semantic_kind (list[str] | None | Unset): Keep traces with a span of any of these semantic
@@ -450,6 +573,11 @@ def sync(
         min_duration_ms (float | Unset): Keep only traces at least this many ms long
         sort (TracesGroupsSort | Unset): Row ordering: last_seen_desc (default), last_seen_asc,
             duration_desc, cost_desc, tokens_desc
+        content (list[str] | None | Unset): Keep traces whose prompts, outputs, tool arguments or
+            results contain every one of these texts (case-insensitive). Needs content read access.
+        by (TracesGroupsBy | Unset): Grouping: operation_result (default) or one group per agent,
+            client or user. A trace joins every agent group it has a span from, so agent group counts
+            can exceed totalTraces
         fresh (bool | Unset): Bypass the 15-second summary cache
 
     Raises:
@@ -463,6 +591,7 @@ def sync(
     return sync_detailed(
         client=client,
         activity_class=activity_class,
+        category=category,
         since=since,
         until=until,
         limit=limit,
@@ -477,17 +606,24 @@ def sync(
         source=source,
         app=app,
         environment=environment,
+        environment_id=environment_id,
         api_key=api_key,
         release=release,
         status=status,
         session=session,
         user=user,
+        client_query=client_query,
+        conversation=conversation,
+        mcp_method=mcp_method,
+        rejected=rejected,
         subject_type=subject_type,
         subject_id=subject_id,
         semantic_kind=semantic_kind,
         errors_only=errors_only,
         min_duration_ms=min_duration_ms,
         sort=sort,
+        content=content,
+        by=by,
         fresh=fresh,
     ).parsed
 
@@ -496,6 +632,7 @@ async def asyncio_detailed(
     *,
     client: AuthenticatedClient | Client,
     activity_class: TracesGroupsActivityClass | Unset = UNSET,
+    category: TracesGroupsCategory | Unset = UNSET,
     since: str | Unset = UNSET,
     until: str | Unset = UNSET,
     limit: int | Unset = UNSET,
@@ -510,24 +647,33 @@ async def asyncio_detailed(
     source: list[str] | None | Unset = UNSET,
     app: list[str] | None | Unset = UNSET,
     environment: list[str] | None | Unset = UNSET,
+    environment_id: list[str] | None | Unset = UNSET,
     api_key: list[str] | None | Unset = UNSET,
     release: list[str] | None | Unset = UNSET,
     status: list[str] | None | Unset = UNSET,
     session: list[str] | None | Unset = UNSET,
     user: list[str] | None | Unset = UNSET,
+    client_query: list[str] | None | Unset = UNSET,
+    conversation: list[str] | None | Unset = UNSET,
+    mcp_method: list[str] | None | Unset = UNSET,
+    rejected: bool | Unset = UNSET,
     subject_type: str | Unset = UNSET,
     subject_id: str | Unset = UNSET,
     semantic_kind: list[str] | None | Unset = UNSET,
     errors_only: bool | Unset = UNSET,
     min_duration_ms: float | Unset = UNSET,
     sort: TracesGroupsSort | Unset = UNSET,
+    content: list[str] | None | Unset = UNSET,
+    by: TracesGroupsBy | Unset = UNSET,
     fresh: bool | Unset = UNSET,
 ) -> Response[ErrorModel | TraceGroupsBody]:
-    """Group traces by root operation and result
+    """Group traces by root operation and result, agent, client or user
 
     Args:
         activity_class (TracesGroupsActivityClass | Unset): Business or system activity; omitted
             includes all
+        category (TracesGroupsCategory | Unset): Agent or application traces; omitted includes
+            both
         since (str | Unset): Window start (RFC3339); defaults to 24h before until
         until (str | Unset): Window end (RFC3339); defaults to now
         limit (int | Unset): Max traces to return (default 50, max 500)
@@ -547,6 +693,7 @@ async def asyncio_detailed(
         app (list[str] | None | Unset): Keep traces with a span from any of these application ids
         environment (list[str] | None | Unset): Keep traces with a span from any of these
             environments (slug or id)
+        environment_id (list[str] | None | Unset): Same as environment
         api_key (list[str] | None | Unset): Keep traces with a span from any of these API key ids
         release (list[str] | None | Unset): Keep traces with a span from any of these
             release/build tags
@@ -554,6 +701,13 @@ async def asyncio_detailed(
             ok/error)
         session (list[str] | None | Unset): Keep traces with a span from any of these session ids
         user (list[str] | None | Unset): Keep traces with a span from any of these end-user ids
+        client_query (list[str] | None | Unset): Keep traces with a span from any of these MCP
+            client apps
+        conversation (list[str] | None | Unset): Keep traces with a span in any of these
+            conversations
+        mcp_method (list[str] | None | Unset): Keep traces with a span for any of these MCP
+            methods (e.g. tools/call)
+        rejected (bool | Unset): Keep only traces with a refused request
         subject_type (str | Unset):
         subject_id (str | Unset):
         semantic_kind (list[str] | None | Unset): Keep traces with a span of any of these semantic
@@ -562,6 +716,11 @@ async def asyncio_detailed(
         min_duration_ms (float | Unset): Keep only traces at least this many ms long
         sort (TracesGroupsSort | Unset): Row ordering: last_seen_desc (default), last_seen_asc,
             duration_desc, cost_desc, tokens_desc
+        content (list[str] | None | Unset): Keep traces whose prompts, outputs, tool arguments or
+            results contain every one of these texts (case-insensitive). Needs content read access.
+        by (TracesGroupsBy | Unset): Grouping: operation_result (default) or one group per agent,
+            client or user. A trace joins every agent group it has a span from, so agent group counts
+            can exceed totalTraces
         fresh (bool | Unset): Bypass the 15-second summary cache
 
     Raises:
@@ -574,6 +733,7 @@ async def asyncio_detailed(
 
     kwargs = _get_kwargs(
         activity_class=activity_class,
+        category=category,
         since=since,
         until=until,
         limit=limit,
@@ -588,17 +748,24 @@ async def asyncio_detailed(
         source=source,
         app=app,
         environment=environment,
+        environment_id=environment_id,
         api_key=api_key,
         release=release,
         status=status,
         session=session,
         user=user,
+        client_query=client_query,
+        conversation=conversation,
+        mcp_method=mcp_method,
+        rejected=rejected,
         subject_type=subject_type,
         subject_id=subject_id,
         semantic_kind=semantic_kind,
         errors_only=errors_only,
         min_duration_ms=min_duration_ms,
         sort=sort,
+        content=content,
+        by=by,
         fresh=fresh,
     )
 
@@ -611,6 +778,7 @@ async def asyncio(
     *,
     client: AuthenticatedClient | Client,
     activity_class: TracesGroupsActivityClass | Unset = UNSET,
+    category: TracesGroupsCategory | Unset = UNSET,
     since: str | Unset = UNSET,
     until: str | Unset = UNSET,
     limit: int | Unset = UNSET,
@@ -625,24 +793,33 @@ async def asyncio(
     source: list[str] | None | Unset = UNSET,
     app: list[str] | None | Unset = UNSET,
     environment: list[str] | None | Unset = UNSET,
+    environment_id: list[str] | None | Unset = UNSET,
     api_key: list[str] | None | Unset = UNSET,
     release: list[str] | None | Unset = UNSET,
     status: list[str] | None | Unset = UNSET,
     session: list[str] | None | Unset = UNSET,
     user: list[str] | None | Unset = UNSET,
+    client_query: list[str] | None | Unset = UNSET,
+    conversation: list[str] | None | Unset = UNSET,
+    mcp_method: list[str] | None | Unset = UNSET,
+    rejected: bool | Unset = UNSET,
     subject_type: str | Unset = UNSET,
     subject_id: str | Unset = UNSET,
     semantic_kind: list[str] | None | Unset = UNSET,
     errors_only: bool | Unset = UNSET,
     min_duration_ms: float | Unset = UNSET,
     sort: TracesGroupsSort | Unset = UNSET,
+    content: list[str] | None | Unset = UNSET,
+    by: TracesGroupsBy | Unset = UNSET,
     fresh: bool | Unset = UNSET,
 ) -> ErrorModel | TraceGroupsBody | None:
-    """Group traces by root operation and result
+    """Group traces by root operation and result, agent, client or user
 
     Args:
         activity_class (TracesGroupsActivityClass | Unset): Business or system activity; omitted
             includes all
+        category (TracesGroupsCategory | Unset): Agent or application traces; omitted includes
+            both
         since (str | Unset): Window start (RFC3339); defaults to 24h before until
         until (str | Unset): Window end (RFC3339); defaults to now
         limit (int | Unset): Max traces to return (default 50, max 500)
@@ -662,6 +839,7 @@ async def asyncio(
         app (list[str] | None | Unset): Keep traces with a span from any of these application ids
         environment (list[str] | None | Unset): Keep traces with a span from any of these
             environments (slug or id)
+        environment_id (list[str] | None | Unset): Same as environment
         api_key (list[str] | None | Unset): Keep traces with a span from any of these API key ids
         release (list[str] | None | Unset): Keep traces with a span from any of these
             release/build tags
@@ -669,6 +847,13 @@ async def asyncio(
             ok/error)
         session (list[str] | None | Unset): Keep traces with a span from any of these session ids
         user (list[str] | None | Unset): Keep traces with a span from any of these end-user ids
+        client_query (list[str] | None | Unset): Keep traces with a span from any of these MCP
+            client apps
+        conversation (list[str] | None | Unset): Keep traces with a span in any of these
+            conversations
+        mcp_method (list[str] | None | Unset): Keep traces with a span for any of these MCP
+            methods (e.g. tools/call)
+        rejected (bool | Unset): Keep only traces with a refused request
         subject_type (str | Unset):
         subject_id (str | Unset):
         semantic_kind (list[str] | None | Unset): Keep traces with a span of any of these semantic
@@ -677,6 +862,11 @@ async def asyncio(
         min_duration_ms (float | Unset): Keep only traces at least this many ms long
         sort (TracesGroupsSort | Unset): Row ordering: last_seen_desc (default), last_seen_asc,
             duration_desc, cost_desc, tokens_desc
+        content (list[str] | None | Unset): Keep traces whose prompts, outputs, tool arguments or
+            results contain every one of these texts (case-insensitive). Needs content read access.
+        by (TracesGroupsBy | Unset): Grouping: operation_result (default) or one group per agent,
+            client or user. A trace joins every agent group it has a span from, so agent group counts
+            can exceed totalTraces
         fresh (bool | Unset): Bypass the 15-second summary cache
 
     Raises:
@@ -691,6 +881,7 @@ async def asyncio(
         await asyncio_detailed(
             client=client,
             activity_class=activity_class,
+            category=category,
             since=since,
             until=until,
             limit=limit,
@@ -705,17 +896,24 @@ async def asyncio(
             source=source,
             app=app,
             environment=environment,
+            environment_id=environment_id,
             api_key=api_key,
             release=release,
             status=status,
             session=session,
             user=user,
+            client_query=client_query,
+            conversation=conversation,
+            mcp_method=mcp_method,
+            rejected=rejected,
             subject_type=subject_type,
             subject_id=subject_id,
             semantic_kind=semantic_kind,
             errors_only=errors_only,
             min_duration_ms=min_duration_ms,
             sort=sort,
+            content=content,
+            by=by,
             fresh=fresh,
         )
     ).parsed

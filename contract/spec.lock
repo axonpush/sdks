@@ -1,7 +1,7 @@
 {
   "source": "axonpush/server",
-  "sha": "afaf0d45d20c45d5619a052f69a0e8af2da012f5",
-  "ref": "dev",
-  "sha256": "802e3ae6e52ee9982e91d7fc31b33ab3feb686e4151cc4887757bf36eef8897e",
-  "workflow": "customer-attribution-local"
+  "sha": "d1af706d20c47991cc78ba35801a07359207d02d",
+  "ref": "master",
+  "sha256": "e39478102a6f19eddf1f4e15fdc0f4cfa8658f331159eeebe50d876f9bb27b70",
+  "workflow": "48292246858"
 }

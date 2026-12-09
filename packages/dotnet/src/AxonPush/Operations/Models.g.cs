@@ -258,12 +258,16 @@ public sealed record ActivityAttribute
     public IReadOnlyList<string>? Expected { get; init; }
     [JsonPropertyName("failure")]
     public IReadOnlyList<string>? Failure { get; init; }
+    [JsonPropertyName("internal")]
+    public bool? Internal { get; init; }
     [JsonPropertyName("key")]
     public string Key { get; init; } = default!;
     [JsonPropertyName("label")]
     public string? Label { get; init; }
     [JsonPropertyName("maxLength")]
     public long? MaxLength { get; init; }
+    [JsonPropertyName("multiline")]
+    public bool? Multiline { get; init; }
     [JsonPropertyName("multiple")]
     public bool? Multiple { get; init; }
     [JsonPropertyName("pending")]
@@ -554,6 +558,8 @@ public sealed record ActivityEntityDefinition
     public IReadOnlyList<string>? Fields { get; init; }
     [JsonPropertyName("label")]
     public string? Label { get; init; }
+    [JsonPropertyName("personal")]
+    public IReadOnlyList<string>? Personal { get; init; }
     [JsonPropertyName("profile")]
     public IReadOnlyList<string>? Profile { get; init; }
     [JsonPropertyName("rollup")]
@@ -942,12 +948,24 @@ public sealed record ActivityRecord
     public string? Label { get; init; }
     [JsonPropertyName("masked")]
     public IReadOnlyList<string>? Masked { get; init; }
+    [JsonPropertyName("names")]
+    public IReadOnlyDictionary<string, ActivityRefName>? Names { get; init; }
     [JsonPropertyName("observation")]
     public ActivityObservation Observation { get; init; } = default!;
     [JsonPropertyName("projectedAt")]
     public DateTimeOffset? ProjectedAt { get; init; }
     [JsonPropertyName("receivedAt")]
     public DateTimeOffset ReceivedAt { get; init; }
+}
+
+public sealed record ActivityRefName
+{
+    [JsonPropertyName("email")]
+    public string? Email { get; init; }
+    [JsonPropertyName("name")]
+    public string? Name { get; init; }
+    [JsonPropertyName("subtitle")]
+    public string? Subtitle { get; init; }
 }
 
 public sealed record ActivityRevision
@@ -1242,42 +1260,6 @@ public sealed record ActivityWorkspaceSpec
     public IReadOnlyList<ActivityView>? Views { get; init; }
 }
 
-public sealed record AlertRuleDTO
-{
-    [JsonPropertyName("alertRuleId")]
-    public string AlertRuleId { get; init; } = default!;
-    [JsonPropertyName("appId")]
-    public string? AppId { get; init; }
-    [JsonPropertyName("createdAt")]
-    public string CreatedAt { get; init; } = default!;
-    [JsonPropertyName("destination")]
-    public string Destination { get; init; } = default!;
-    [JsonPropertyName("destinationType")]
-    public string DestinationType { get; init; } = default!;
-    [JsonPropertyName("enabled")]
-    public bool Enabled { get; init; }
-    [JsonPropertyName("environmentId")]
-    public string? EnvironmentId { get; init; }
-    [JsonPropertyName("metric")]
-    public string Metric { get; init; } = default!;
-    [JsonPropertyName("model")]
-    public string? Model { get; init; }
-    [JsonPropertyName("name")]
-    public string Name { get; init; } = default!;
-    [JsonPropertyName("operator")]
-    public string Operator { get; init; } = default!;
-    [JsonPropertyName("orgId")]
-    public string OrgId { get; init; } = default!;
-    [JsonPropertyName("release")]
-    public string? Release { get; init; }
-    [JsonPropertyName("service")]
-    public string? Service { get; init; }
-    [JsonPropertyName("threshold")]
-    public double Threshold { get; init; }
-    [JsonPropertyName("updatedAt")]
-    public string UpdatedAt { get; init; } = default!;
-}
-
 public sealed record AnalyticsCapability
 {
     [JsonPropertyName("breakdownDimensions")]
@@ -1370,6 +1352,8 @@ public sealed record CasesOutputBody
     public IReadOnlyList<Case>? Cases { get; init; } = default!;
     [JsonPropertyName("next_cursor")]
     public string? NextCursor { get; init; }
+    [JsonPropertyName("totals")]
+    public IReadOnlyDictionary<string, long>? Totals { get; init; }
 }
 
 public sealed record ChangesOutputBody
@@ -1716,8 +1700,10 @@ public sealed record DeploymentApplyInputBody
 {
     [JsonPropertyName("expected_active_version_id")]
     public string? ExpectedActiveVersionId { get; init; }
+    [JsonPropertyName("publisher_key_id")]
+    public string? PublisherKeyId { get; init; }
     [JsonPropertyName("runtime_id")]
-    public string RuntimeId { get; init; } = default!;
+    public string? RuntimeId { get; init; }
     [JsonPropertyName("source")]
     public string Source { get; init; } = default!;
 }
@@ -1750,6 +1736,10 @@ public sealed record DeploymentPreview
     public string? CurrentSemanticHash { get; init; }
     [JsonPropertyName("current_version_id")]
     public string? CurrentVersionId { get; init; }
+    [JsonPropertyName("next_step")]
+    public string NextStep { get; init; } = default!;
+    [JsonPropertyName("publishers")]
+    public IReadOnlyList<DeploymentPublisher>? Publishers { get; init; }
     [JsonPropertyName("required_handlers")]
     public IReadOnlyList<string>? RequiredHandlers { get; init; } = default!;
     [JsonPropertyName("required_sources")]
@@ -1774,6 +1764,14 @@ public sealed record DeploymentPreviewInputBody
 {
     [JsonPropertyName("source")]
     public string Source { get; init; } = default!;
+}
+
+public sealed record DeploymentPublisher
+{
+    [JsonPropertyName("key_id")]
+    public string KeyId { get; init; } = default!;
+    [JsonPropertyName("name")]
+    public string Name { get; init; } = default!;
 }
 
 public sealed record DeploymentRuntime
@@ -1834,6 +1832,20 @@ public sealed record Disposition
     public string State { get; init; } = default!;
 }
 
+public sealed record DispositionRequest
+{
+    [JsonPropertyName("actor")]
+    public string? Actor { get; init; }
+    [JsonPropertyName("at")]
+    public DateTimeOffset? At { get; init; }
+    [JsonPropertyName("owner")]
+    public string? Owner { get; init; }
+    [JsonPropertyName("reason")]
+    public string Reason { get; init; } = default!;
+    [JsonPropertyName("state")]
+    public string State { get; init; } = default!;
+}
+
 public sealed record EraseEvidenceOutputBody
 {
     [JsonPropertyName("erased")]
@@ -1874,6 +1886,8 @@ public sealed record EventDTO
     public double? DurationMs { get; init; }
     [JsonPropertyName("environmentId")]
     public string? EnvironmentId { get; init; }
+    [JsonPropertyName("errorFingerprint")]
+    public string? ErrorFingerprint { get; init; }
     [JsonPropertyName("errorMessage")]
     public string? ErrorMessage { get; init; }
     [JsonPropertyName("errorType")]
@@ -1886,6 +1900,8 @@ public sealed record EventDTO
     public string? FinishReason { get; init; }
     [JsonPropertyName("inputTokens")]
     public long? InputTokens { get; init; }
+    [JsonPropertyName("message")]
+    public string? Message { get; init; }
     [JsonPropertyName("metadata")]
     public JsonElement? Metadata { get; init; }
     [JsonPropertyName("occurredAt")]
@@ -1908,6 +1924,8 @@ public sealed record EventDTO
     public string? ProviderName { get; init; }
     [JsonPropertyName("reasoningTokens")]
     public long? ReasoningTokens { get; init; }
+    [JsonPropertyName("redaction")]
+    public Redaction? Redaction { get; init; }
     [JsonPropertyName("requestModel")]
     public string? RequestModel { get; init; }
     [JsonPropertyName("resourceAttributes")]
@@ -1930,6 +1948,8 @@ public sealed record EventDTO
     public string? ToolName { get; init; }
     [JsonPropertyName("totalTokens")]
     public long? TotalTokens { get; init; }
+    [JsonPropertyName("traceCategory")]
+    public string? TraceCategory { get; init; }
     [JsonPropertyName("traceId")]
     public string? TraceId { get; init; }
     [JsonPropertyName("ttftMs")]
@@ -2050,7 +2070,7 @@ public sealed record IdentifyOutputBody
     public ActivityProfile Profile { get; init; } = default!;
 }
 
-public sealed record ImportInputBody
+public sealed record ImportInputBody1
 {
     [JsonPropertyName("csv")]
     public string Csv { get; init; } = default!;
@@ -2252,17 +2272,21 @@ public sealed record ListJobsOutputBody
 
 public sealed record ListOutputBody
 {
-    [JsonPropertyName("data")]
-    public IReadOnlyList<AlertRuleDTO>? Data { get; init; } = default!;
+    [JsonPropertyName("prices")]
+    public IReadOnlyList<Price>? Prices { get; init; } = default!;
+    [JsonPropertyName("registry")]
+    public RegistryInfo Registry { get; init; } = default!;
+    [JsonPropertyName("total")]
+    public long Total { get; init; }
 }
 
-public sealed record ListOutputBody2
+public sealed record ListOutputBody3
 {
     [JsonPropertyName("data")]
     public IReadOnlyList<LogDTO>? Data { get; init; } = default!;
 }
 
-public sealed record ListOutputBody3
+public sealed record ListOutputBody4
 {
     [JsonPropertyName("items")]
     public IReadOnlyList<ComplianceRecord>? Items { get; init; } = default!;
@@ -2500,6 +2524,26 @@ public sealed record Presentation
     public string Title { get; init; } = default!;
 }
 
+public sealed record Price
+{
+    [JsonPropertyName("cacheReadPerMTok")]
+    public double? CacheReadPerMTok { get; init; }
+    [JsonPropertyName("cacheWritePerMTok")]
+    public double? CacheWritePerMTok { get; init; }
+    [JsonPropertyName("inputPerMTok")]
+    public double? InputPerMTok { get; init; }
+    [JsonPropertyName("mode")]
+    public string? Mode { get; init; }
+    [JsonPropertyName("model")]
+    public string Model { get; init; } = default!;
+    [JsonPropertyName("outputPerMTok")]
+    public double? OutputPerMTok { get; init; }
+    [JsonPropertyName("provider")]
+    public string? Provider { get; init; }
+    [JsonPropertyName("tiers")]
+    public IReadOnlyList<Tier>? Tiers { get; init; }
+}
+
 public sealed record ProofOutputBody
 {
     [JsonPropertyName("eventId")]
@@ -2552,6 +2596,14 @@ public sealed record RecoverJobInputBody
     public string Reason { get; init; } = default!;
 }
 
+public sealed record Redaction
+{
+    [JsonPropertyName("detectors")]
+    public IReadOnlyDictionary<string, long> Detectors { get; init; } = default!;
+    [JsonPropertyName("stage")]
+    public string Stage { get; init; } = default!;
+}
+
 public sealed record ReferenceOutputBody
 {
     [JsonPropertyName("defaults")]
@@ -2570,6 +2622,22 @@ public sealed record RegisterSourceInputBody
     public string Publisher { get; init; } = default!;
     [JsonPropertyName("source")]
     public string Source { get; init; } = default!;
+}
+
+public sealed record RegistryInfo
+{
+    [JsonPropertyName("attemptedAt")]
+    public string? AttemptedAt { get; init; }
+    [JsonPropertyName("lastError")]
+    public string? LastError { get; init; }
+    [JsonPropertyName("modelCount")]
+    public long ModelCount { get; init; }
+    [JsonPropertyName("source")]
+    public string Source { get; init; } = default!;
+    [JsonPropertyName("syncedAt")]
+    public string? SyncedAt { get; init; }
+    [JsonPropertyName("version")]
+    public string Version { get; init; } = default!;
 }
 
 public sealed record ReleaseHoldInputBody
@@ -2862,6 +2930,20 @@ public sealed record TasksOutputBody
     public string? NextCursor { get; init; }
 }
 
+public sealed record Tier
+{
+    [JsonPropertyName("aboveTokens")]
+    public long AboveTokens { get; init; }
+    [JsonPropertyName("cacheReadPerMTok")]
+    public double? CacheReadPerMTok { get; init; }
+    [JsonPropertyName("cacheWritePerMTok")]
+    public double? CacheWritePerMTok { get; init; }
+    [JsonPropertyName("inputPerMTok")]
+    public double? InputPerMTok { get; init; }
+    [JsonPropertyName("outputPerMTok")]
+    public double? OutputPerMTok { get; init; }
+}
+
 public sealed record TrustOutputBody
 {
     [JsonPropertyName("description")]
@@ -2934,6 +3016,8 @@ public sealed record ViewsOutputBody
 
 public sealed record WorkflowDeployment
 {
+    [JsonPropertyName("case_count")]
+    public long CaseCount { get; init; }
     [JsonPropertyName("environment")]
     public string Environment { get; init; } = default!;
     [JsonPropertyName("problems")]
@@ -2990,6 +3074,8 @@ public sealed record WorkspaceEntitiesOutputBody
     public IReadOnlyList<string>? Dropped { get; init; }
     [JsonPropertyName("entities")]
     public IReadOnlyList<ActivityEntity>? Entities { get; init; } = default!;
+    [JsonPropertyName("names")]
+    public IReadOnlyDictionary<string, ActivityRefName>? Names { get; init; }
     [JsonPropertyName("nextCursor")]
     public string? NextCursor { get; init; }
 }

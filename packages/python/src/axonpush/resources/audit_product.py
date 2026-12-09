@@ -9,10 +9,10 @@ from axonpush._internal.api.models import (
     ComplianceActionBody,
     ComplianceOverview,
     ComplianceRecord,
-    ImportInputBody,
+    ImportInputBody1,
     ImportOutputBody,
     ListOutputBody,
-    ListOutputBody3,
+    ListOutputBody4,
     NdaInputBody,
     ObligationsOutputBody,
     PatchInputBody,
@@ -220,7 +220,7 @@ class AuditProduct:
             _access_log_op, **{k: v for k, v in (params or {}).items() if v is not None}
         )
 
-    def agents_list(self, params: Mapping[str, Any] | None = None) -> ListOutputBody3 | None:
+    def agents_list(self, params: Mapping[str, Any] | None = None) -> ListOutputBody4 | None:
         """List agents."""
         return self._client._invoke(
             _agents_list_op, **{k: v for k, v in (params or {}).items() if v is not None}
@@ -533,7 +533,7 @@ class AuditProduct:
         """Create training resource."""
         return self._client._invoke(_training_create_op, body=body)
 
-    def training_import(self, body: ImportInputBody) -> ImportOutputBody | None:
+    def training_import(self, body: ImportInputBody1) -> ImportOutputBody | None:
         """Atomically import training completion CSV."""
         return self._client._invoke(_training_import_op, body=body)
 
@@ -578,7 +578,7 @@ class AsyncAuditProduct:
             _access_log_op, **{k: v for k, v in (params or {}).items() if v is not None}
         )
 
-    async def agents_list(self, params: Mapping[str, Any] | None = None) -> ListOutputBody3 | None:
+    async def agents_list(self, params: Mapping[str, Any] | None = None) -> ListOutputBody4 | None:
         """List agents."""
         return await self._client._invoke(
             _agents_list_op, **{k: v for k, v in (params or {}).items() if v is not None}
@@ -913,7 +913,7 @@ class AsyncAuditProduct:
         """Create training resource."""
         return await self._client._invoke(_training_create_op, body=body)
 
-    async def training_import(self, body: ImportInputBody) -> ImportOutputBody | None:
+    async def training_import(self, body: ImportInputBody1) -> ImportOutputBody | None:
         """Atomically import training completion CSV."""
         return await self._client._invoke(_training_import_op, body=body)
 

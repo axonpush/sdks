@@ -67,7 +67,8 @@ def sync_detailed(
     client: AuthenticatedClient | Client,
     environment: str | Unset = UNSET,
 ) -> Response[ErrorModel | StatusOutputBody]:
-    """Close case ingestion and retain its history for 90 days; this does not verify completion
+    """Close case ingestion and retain its history for 90 days; this does not verify completion. Accepts
+    workspaces:manage, or events:publish from the publisher bound to a source of the case's evidence
 
     Args:
         workspace_id (str):
@@ -102,7 +103,8 @@ def sync(
     client: AuthenticatedClient | Client,
     environment: str | Unset = UNSET,
 ) -> ErrorModel | StatusOutputBody | None:
-    """Close case ingestion and retain its history for 90 days; this does not verify completion
+    """Close case ingestion and retain its history for 90 days; this does not verify completion. Accepts
+    workspaces:manage, or events:publish from the publisher bound to a source of the case's evidence
 
     Args:
         workspace_id (str):
@@ -132,7 +134,8 @@ async def asyncio_detailed(
     client: AuthenticatedClient | Client,
     environment: str | Unset = UNSET,
 ) -> Response[ErrorModel | StatusOutputBody]:
-    """Close case ingestion and retain its history for 90 days; this does not verify completion
+    """Close case ingestion and retain its history for 90 days; this does not verify completion. Accepts
+    workspaces:manage, or events:publish from the publisher bound to a source of the case's evidence
 
     Args:
         workspace_id (str):
@@ -165,7 +168,8 @@ async def asyncio(
     client: AuthenticatedClient | Client,
     environment: str | Unset = UNSET,
 ) -> ErrorModel | StatusOutputBody | None:
-    """Close case ingestion and retain its history for 90 days; this does not verify completion
+    """Close case ingestion and retain its history for 90 days; this does not verify completion. Accepts
+    workspaces:manage, or events:publish from the publisher bound to a source of the case's evidence
 
     Args:
         workspace_id (str):

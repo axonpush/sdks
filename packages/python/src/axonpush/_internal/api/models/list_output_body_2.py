@@ -9,7 +9,7 @@ from attrs import field as _attrs_field
 from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
-    from ..models.log_dto import LogDTO
+    from ..models.destination_dto import DestinationDTO
 
 
 T = TypeVar("T", bound="ListOutputBody2")
@@ -19,15 +19,15 @@ T = TypeVar("T", bound="ListOutputBody2")
 class ListOutputBody2:
     """
     Attributes:
-        data (list[LogDTO] | None):
+        data (list[DestinationDTO] | None):
         schema (str | Unset): A URL to the JSON Schema for this object.
     """
 
-    data: list[LogDTO] | None
+    data: list[DestinationDTO] | None
     schema: str | Unset = UNSET
 
     def to_dict(self) -> dict[str, Any]:
-        from ..models.log_dto import LogDTO
+        from ..models.destination_dto import DestinationDTO
 
         data: list[dict[str, Any]] | None
         if isinstance(self.data, list):
@@ -55,11 +55,11 @@ class ListOutputBody2:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.log_dto import LogDTO
+        from ..models.destination_dto import DestinationDTO
 
         d = dict(src_dict)
 
-        def _parse_data(data: object) -> list[LogDTO] | None:
+        def _parse_data(data: object) -> list[DestinationDTO] | None:
             if data is None:
                 return data
             try:
@@ -68,14 +68,14 @@ class ListOutputBody2:
                 data_type_0 = []
                 _data_type_0 = data
                 for data_type_0_item_data in _data_type_0:
-                    data_type_0_item = LogDTO.from_dict(data_type_0_item_data)
+                    data_type_0_item = DestinationDTO.from_dict(data_type_0_item_data)
 
                     data_type_0.append(data_type_0_item)
 
                 return data_type_0
             except (TypeError, ValueError, AttributeError, KeyError):
                 pass
-            return cast(list[LogDTO] | None, data)
+            return cast(list[DestinationDTO] | None, data)
 
         data = _parse_data(d.pop("data"))
 

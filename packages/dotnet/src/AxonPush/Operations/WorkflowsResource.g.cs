@@ -39,7 +39,7 @@ public sealed class WorkflowsResource
     }
 
     /// <summary>List business cases; cursor pagination is scoped to workspace and environment.</summary>
-    public Task<CasesOutputBody?> CasesAsync(string workspaceId, string? environment = null, string? workflow = null, string? cursor = null, string? subject_type = null, string? subject_id = null, CancellationToken cancellationToken = default)
+    public Task<CasesOutputBody?> CasesAsync(string workspaceId, string? environment = null, string? workflow = null, string? cursor = null, string? subject_type = null, string? subject_id = null, string? case_id = null, string? result = null, CancellationToken cancellationToken = default)
     {
         var path = $"workspaces/{Uri.EscapeDataString(workspaceId)}/workflows/cases";
         path = AddQuery(path, "environment", environment);
@@ -47,6 +47,8 @@ public sealed class WorkflowsResource
         path = AddQuery(path, "cursor", cursor);
         path = AddQuery(path, "subject_type", subject_type);
         path = AddQuery(path, "subject_id", subject_id);
+        path = AddQuery(path, "case_id", case_id);
+        path = AddQuery(path, "result", result);
         return _transport.SendAsync<CasesOutputBody>(HttpMethod.Get, path, null, cancellationToken);
     }
 
@@ -82,7 +84,7 @@ public sealed class WorkflowsResource
         return _transport.SendAsync<ActionRecord>(HttpMethod.Post, path, body, cancellationToken);
     }
 
-    /// <summary>Close case ingestion and retain its history for 90 days; this does not verify completion.</summary>
+    /// <summary>Close case ingestion and retain its history for 90 days; this does not verify completion. Accepts workspaces:manage, or events:publish from the publisher bound to a source of the case's evidence.</summary>
     public Task<StatusOutputBody?> CloseAsync(string workspaceId, string caseKey, string? environment = null, CancellationToken cancellationToken = default)
     {
         var path = $"workspaces/{Uri.EscapeDataString(workspaceId)}/workflows/cases/{Uri.EscapeDataString(caseKey)}/close";
@@ -91,7 +93,7 @@ public sealed class WorkflowsResource
     }
 
     /// <summary>Record an audited human disposition; acknowledgement does not verify completion.</summary>
-    public Task<StatusOutputBody?> DispositionAsync(string workspaceId, string caseKey, string obligationId, Disposition body, string? environment = null, CancellationToken cancellationToken = default)
+    public Task<StatusOutputBody?> DispositionAsync(string workspaceId, string caseKey, string obligationId, DispositionRequest body, string? environment = null, CancellationToken cancellationToken = default)
     {
         var path = $"workspaces/{Uri.EscapeDataString(workspaceId)}/workflows/cases/{Uri.EscapeDataString(caseKey)}/obligations/{Uri.EscapeDataString(obligationId)}/disposition";
         path = AddQuery(path, "environment", environment);
@@ -162,7 +164,7 @@ public sealed class WorkflowsResource
         return _transport.SendAsync<WorkflowDeployment>(HttpMethod.Put, path, body, cancellationToken);
     }
 
-    /// <summary>Start here: workflow setup questions, the tool sequence from runtime connection to evaluated case, and a booking example; read-only.</summary>
+    /// <summary>Start here: workflow setup questions, the tool sequence from runtime connection to evaluated case, and a refund example; read-only.</summary>
     public Task<WorkflowSetupGuide?> DescribeAsync(string workspaceId, string? environment = null, CancellationToken cancellationToken = default)
     {
         var path = $"workspaces/{Uri.EscapeDataString(workspaceId)}/workflows/describe";

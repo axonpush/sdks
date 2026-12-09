@@ -12,7 +12,7 @@ public sealed class AuditResource
     internal AuditResource(AxonPushTransport transport) => _transport = transport;
 
     /// <summary>List audit log entries.</summary>
-    public Task<ListOutputBody2?> ListAsync(string? action = null, string? resourceType = null, string? source = null, string? before = null, string? beforeId = null, long? limit = null, CancellationToken cancellationToken = default)
+    public Task<ListOutputBody3?> ListAsync(string? action = null, string? resourceType = null, string? source = null, string? before = null, string? beforeId = null, long? limit = null, CancellationToken cancellationToken = default)
     {
         var path = $"audit-logs";
         path = AddQuery(path, "action", action);
@@ -21,7 +21,7 @@ public sealed class AuditResource
         path = AddQuery(path, "before", before);
         path = AddQuery(path, "beforeId", beforeId);
         path = AddQuery(path, "limit", limit);
-        return _transport.SendAsync<ListOutputBody2>(HttpMethod.Get, path, null, cancellationToken);
+        return _transport.SendAsync<ListOutputBody3>(HttpMethod.Get, path, null, cancellationToken);
     }
 
     /// <summary>Verify the tamper-evident audit hash chain.</summary>

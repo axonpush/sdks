@@ -67,9 +67,11 @@ def sync_detailed(
     """Attach human-readable profile traits to an entity (merge; null deletes)
 
      Traits are restricted to the keys the entity lists under profile in the active spec and are
-    validated by their dictionary type. Personal traits are masked on read unless the reader is an
-    owner/admin or holds profiles:read. Use it as group() by identifying whatever entity represents
-    organisations.
+    validated by their dictionary type. Personal traits are visible to members of the organisation and
+    masked for API keys without profiles:read. Use it as group() by identifying whatever entity
+    represents organisations. Callers without observe:read get back only the traits they wrote. Profiles
+    span environments, so a key bound to an environment other than the organisation's default cannot
+    write them (403).
 
     Args:
         workspace_id (str):
@@ -104,9 +106,11 @@ def sync(
     """Attach human-readable profile traits to an entity (merge; null deletes)
 
      Traits are restricted to the keys the entity lists under profile in the active spec and are
-    validated by their dictionary type. Personal traits are masked on read unless the reader is an
-    owner/admin or holds profiles:read. Use it as group() by identifying whatever entity represents
-    organisations.
+    validated by their dictionary type. Personal traits are visible to members of the organisation and
+    masked for API keys without profiles:read. Use it as group() by identifying whatever entity
+    represents organisations. Callers without observe:read get back only the traits they wrote. Profiles
+    span environments, so a key bound to an environment other than the organisation's default cannot
+    write them (403).
 
     Args:
         workspace_id (str):
@@ -136,9 +140,11 @@ async def asyncio_detailed(
     """Attach human-readable profile traits to an entity (merge; null deletes)
 
      Traits are restricted to the keys the entity lists under profile in the active spec and are
-    validated by their dictionary type. Personal traits are masked on read unless the reader is an
-    owner/admin or holds profiles:read. Use it as group() by identifying whatever entity represents
-    organisations.
+    validated by their dictionary type. Personal traits are visible to members of the organisation and
+    masked for API keys without profiles:read. Use it as group() by identifying whatever entity
+    represents organisations. Callers without observe:read get back only the traits they wrote. Profiles
+    span environments, so a key bound to an environment other than the organisation's default cannot
+    write them (403).
 
     Args:
         workspace_id (str):
@@ -171,9 +177,11 @@ async def asyncio(
     """Attach human-readable profile traits to an entity (merge; null deletes)
 
      Traits are restricted to the keys the entity lists under profile in the active spec and are
-    validated by their dictionary type. Personal traits are masked on read unless the reader is an
-    owner/admin or holds profiles:read. Use it as group() by identifying whatever entity represents
-    organisations.
+    validated by their dictionary type. Personal traits are visible to members of the organisation and
+    masked for API keys without profiles:read. Use it as group() by identifying whatever entity
+    represents organisations. Callers without observe:read get back only the traits they wrote. Profiles
+    span environments, so a key bound to an environment other than the organisation's default cannot
+    write them (403).
 
     Args:
         workspace_id (str):

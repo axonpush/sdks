@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Any, BinaryIO, Generator, TextIO, TypeVar, cas
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..models.trace_groups_body_by import TraceGroupsBodyBy
 from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
@@ -19,19 +20,24 @@ T = TypeVar("T", bound="TraceGroupsBody")
 class TraceGroupsBody:
     """
     Attributes:
+        by (TraceGroupsBodyBy):
         failed_traces (int):
         finished_traces (int):
         groups (list[TraceGroupDTO] | None):
+        named_groups (int): Groups with a recorded agent, client or user, excluding the unrecorded one; every group for
+            operation and result
         since (str):
         total_groups (int):
-        total_traces (int):
+        total_traces (int): Distinct traces in the window
         until (str):
         schema (str | Unset): A URL to the JSON Schema for this object.
     """
 
+    by: TraceGroupsBodyBy
     failed_traces: int
     finished_traces: int
     groups: list[TraceGroupDTO] | None
+    named_groups: int
     since: str
     total_groups: int
     total_traces: int
@@ -40,6 +46,8 @@ class TraceGroupsBody:
 
     def to_dict(self) -> dict[str, Any]:
         from ..models.trace_group_dto import TraceGroupDTO
+
+        by = self.by.value
 
         failed_traces = self.failed_traces
 
@@ -55,6 +63,8 @@ class TraceGroupsBody:
         else:
             groups = self.groups
 
+        named_groups = self.named_groups
+
         since = self.since
 
         total_groups = self.total_groups
@@ -69,9 +79,11 @@ class TraceGroupsBody:
 
         field_dict.update(
             {
+                "by": by,
                 "failedTraces": failed_traces,
                 "finishedTraces": finished_traces,
                 "groups": groups,
+                "namedGroups": named_groups,
                 "since": since,
                 "totalGroups": total_groups,
                 "totalTraces": total_traces,
@@ -88,6 +100,8 @@ class TraceGroupsBody:
         from ..models.trace_group_dto import TraceGroupDTO
 
         d = dict(src_dict)
+        by = TraceGroupsBodyBy(d.pop("by"))
+
         failed_traces = d.pop("failedTraces")
 
         finished_traces = d.pop("finishedTraces")
@@ -114,6 +128,8 @@ class TraceGroupsBody:
 
         groups = _parse_groups(d.pop("groups"))
 
+        named_groups = d.pop("namedGroups")
+
         since = d.pop("since")
 
         total_groups = d.pop("totalGroups")
@@ -125,9 +141,11 @@ class TraceGroupsBody:
         schema = d.pop("$schema", UNSET)
 
         trace_groups_body = cls(
+            by=by,
             failed_traces=failed_traces,
             finished_traces=finished_traces,
             groups=groups,
+            named_groups=named_groups,
             since=since,
             total_groups=total_groups,
             total_traces=total_traces,

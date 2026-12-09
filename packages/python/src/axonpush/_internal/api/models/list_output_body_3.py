@@ -9,7 +9,7 @@ from attrs import field as _attrs_field
 from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
-    from ..models.compliance_record import ComplianceRecord
+    from ..models.log_dto import LogDTO
 
 
 T = TypeVar("T", bound="ListOutputBody3")
@@ -19,82 +19,71 @@ T = TypeVar("T", bound="ListOutputBody3")
 class ListOutputBody3:
     """
     Attributes:
-        items (list[ComplianceRecord] | None):
+        data (list[LogDTO] | None):
         schema (str | Unset): A URL to the JSON Schema for this object.
-        next_cursor (str | Unset):
     """
 
-    items: list[ComplianceRecord] | None
+    data: list[LogDTO] | None
     schema: str | Unset = UNSET
-    next_cursor: str | Unset = UNSET
 
     def to_dict(self) -> dict[str, Any]:
-        from ..models.compliance_record import ComplianceRecord
+        from ..models.log_dto import LogDTO
 
-        items: list[dict[str, Any]] | None
-        if isinstance(self.items, list):
-            items = []
-            for items_type_0_item_data in self.items:
-                items_type_0_item = items_type_0_item_data.to_dict()
-                items.append(items_type_0_item)
+        data: list[dict[str, Any]] | None
+        if isinstance(self.data, list):
+            data = []
+            for data_type_0_item_data in self.data:
+                data_type_0_item = data_type_0_item_data.to_dict()
+                data.append(data_type_0_item)
 
         else:
-            items = self.items
+            data = self.data
 
         schema = self.schema
-
-        next_cursor = self.next_cursor
 
         field_dict: dict[str, Any] = {}
 
         field_dict.update(
             {
-                "items": items,
+                "data": data,
             }
         )
         if schema is not UNSET:
             field_dict["$schema"] = schema
-        if next_cursor is not UNSET:
-            field_dict["nextCursor"] = next_cursor
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.compliance_record import ComplianceRecord
+        from ..models.log_dto import LogDTO
 
         d = dict(src_dict)
 
-        def _parse_items(data: object) -> list[ComplianceRecord] | None:
+        def _parse_data(data: object) -> list[LogDTO] | None:
             if data is None:
                 return data
             try:
                 if not isinstance(data, list):
                     raise TypeError()
-                items_type_0 = []
-                _items_type_0 = data
-                for items_type_0_item_data in _items_type_0:
-                    items_type_0_item = ComplianceRecord.from_dict(
-                        items_type_0_item_data
-                    )
+                data_type_0 = []
+                _data_type_0 = data
+                for data_type_0_item_data in _data_type_0:
+                    data_type_0_item = LogDTO.from_dict(data_type_0_item_data)
 
-                    items_type_0.append(items_type_0_item)
+                    data_type_0.append(data_type_0_item)
 
-                return items_type_0
+                return data_type_0
             except (TypeError, ValueError, AttributeError, KeyError):
                 pass
-            return cast(list[ComplianceRecord] | None, data)
+            return cast(list[LogDTO] | None, data)
 
-        items = _parse_items(d.pop("items"))
+        data = _parse_data(d.pop("data"))
 
         schema = d.pop("$schema", UNSET)
 
-        next_cursor = d.pop("nextCursor", UNSET)
-
         list_output_body_3 = cls(
-            items=items,
+            data=data,
             schema=schema,
-            next_cursor=next_cursor,
         )
 
         return list_output_body_3

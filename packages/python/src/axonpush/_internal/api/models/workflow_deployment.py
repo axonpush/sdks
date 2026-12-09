@@ -24,6 +24,7 @@ T = TypeVar("T", bound="WorkflowDeployment")
 class WorkflowDeployment:
     """
     Attributes:
+        case_count (int): Every case currently stored for this workflow
         environment (str):
         problems (list[str] | None):
         recent_results (DeploymentCounts):
@@ -38,6 +39,7 @@ class WorkflowDeployment:
         runtime (DeploymentRuntime | Unset):
     """
 
+    case_count: int
     environment: str
     problems: list[str] | None
     recent_results: DeploymentCounts
@@ -55,6 +57,8 @@ class WorkflowDeployment:
         from ..models.deployment_counts import DeploymentCounts
         from ..models.deployment_runtime import DeploymentRuntime
         from ..models.deployment_source import DeploymentSource
+
+        case_count = self.case_count
 
         environment = self.environment
 
@@ -101,6 +105,7 @@ class WorkflowDeployment:
 
         field_dict.update(
             {
+                "case_count": case_count,
                 "environment": environment,
                 "problems": problems,
                 "recent_results": recent_results,
@@ -127,6 +132,8 @@ class WorkflowDeployment:
         from ..models.deployment_source import DeploymentSource
 
         d = dict(src_dict)
+        case_count = d.pop("case_count")
+
         environment = d.pop("environment")
 
         def _parse_problems(data: object) -> list[str] | None:
@@ -190,6 +197,7 @@ class WorkflowDeployment:
             runtime = DeploymentRuntime.from_dict(_runtime)
 
         workflow_deployment = cls(
+            case_count=case_count,
             environment=environment,
             problems=problems,
             recent_results=recent_results,

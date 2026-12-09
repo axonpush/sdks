@@ -12,6 +12,7 @@ class ActivityAttributeRole(str, Enum):
     DURATION = "duration"
     EVIDENCE = "evidence"
     EXPECTED_DURATION = "expected_duration"
+    INTERNAL = "internal"
     LAST_ACTION = "last_action"
     NEXT_ACTOR = "next_actor"
     NOISE = "noise"

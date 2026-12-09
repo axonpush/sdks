@@ -24,6 +24,8 @@ class ActivityEntityDefinition:
         events (list[ActivityEventRule] | None | Unset):
         fields (list[str] | None | Unset): Attribute keys stored on this entity
         label (str | Unset):
+        personal (list[str] | None | Unset): Field or profile keys that are personal on this entity even when the
+            attribute is not, e.g. a person's display name
         profile (list[str] | None | Unset): Attribute keys settable through identify
         rollup (list[str] | None | Unset): Linked entity types whose open members are counted on each row, with the
             latest explicit wait
@@ -39,6 +41,7 @@ class ActivityEntityDefinition:
     events: list[ActivityEventRule] | None | Unset = UNSET
     fields: list[str] | None | Unset = UNSET
     label: str | Unset = UNSET
+    personal: list[str] | None | Unset = UNSET
     profile: list[str] | None | Unset = UNSET
     rollup: list[str] | None | Unset = UNSET
     stale_after_seconds: int | Unset = UNSET
@@ -74,6 +77,15 @@ class ActivityEntityDefinition:
             fields = self.fields
 
         label = self.label
+
+        personal: list[str] | None | Unset
+        if isinstance(self.personal, Unset):
+            personal = UNSET
+        elif isinstance(self.personal, list):
+            personal = self.personal
+
+        else:
+            personal = self.personal
 
         profile: list[str] | None | Unset
         if isinstance(self.profile, Unset):
@@ -128,6 +140,8 @@ class ActivityEntityDefinition:
             field_dict["fields"] = fields
         if label is not UNSET:
             field_dict["label"] = label
+        if personal is not UNSET:
+            field_dict["personal"] = personal
         if profile is not UNSET:
             field_dict["profile"] = profile
         if rollup is not UNSET:
@@ -192,6 +206,23 @@ class ActivityEntityDefinition:
         fields = _parse_fields(d.pop("fields", UNSET))
 
         label = d.pop("label", UNSET)
+
+        def _parse_personal(data: object) -> list[str] | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, list):
+                    raise TypeError()
+                personal_type_0 = cast(list[str], data)
+
+                return personal_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(list[str] | None | Unset, data)
+
+        personal = _parse_personal(d.pop("personal", UNSET))
 
         def _parse_profile(data: object) -> list[str] | None | Unset:
             if data is None:
@@ -269,6 +300,7 @@ class ActivityEntityDefinition:
             events=events,
             fields=fields,
             label=label,
+            personal=personal,
             profile=profile,
             rollup=rollup,
             stale_after_seconds=stale_after_seconds,

@@ -16,9 +16,11 @@ def _get_kwargs(
     since: str | Unset = UNSET,
     until: str | Unset = UNSET,
     limit: int | Unset = UNSET,
+    search: str | Unset = UNSET,
     app_id: str | Unset = UNSET,
     channel_id: str | Unset = UNSET,
     environment_id: str | Unset = UNSET,
+    environment: str | Unset = UNSET,
     event_type: str | Unset = UNSET,
     source: str | Unset = UNSET,
     status: str | Unset = UNSET,
@@ -43,11 +45,15 @@ def _get_kwargs(
 
     params["limit"] = limit
 
+    params["search"] = search
+
     params["appId"] = app_id
 
     params["channelId"] = channel_id
 
     params["environmentId"] = environment_id
+
+    params["environment"] = environment
 
     params["eventType"] = event_type
 
@@ -118,9 +124,11 @@ def sync_detailed(
     since: str | Unset = UNSET,
     until: str | Unset = UNSET,
     limit: int | Unset = UNSET,
+    search: str | Unset = UNSET,
     app_id: str | Unset = UNSET,
     channel_id: str | Unset = UNSET,
     environment_id: str | Unset = UNSET,
+    environment: str | Unset = UNSET,
     event_type: str | Unset = UNSET,
     source: str | Unset = UNSET,
     status: str | Unset = UNSET,
@@ -142,10 +150,13 @@ def sync_detailed(
         since (str | Unset): Window start (RFC3339); defaults to 24h before until
         until (str | Unset): Window end (RFC3339); defaults to now
         limit (int | Unset): Max events to return (default 50, max 500)
+        search (str | Unset): Search syntax: level:error service:nova-api "timeout"; AND/OR/NOT,
+            field:value, prefix*, ranges and parentheses
         app_id (str | Unset): Filter by app
         channel_id (str | Unset): Filter by channel
-        environment_id (str | Unset): Filter by environment
-        event_type (str | Unset): Filter by event type
+        environment_id (str | Unset): Filter by environment id or slug
+        environment (str | Unset): Same as environmentId; environmentId wins when both are sent
+        event_type (str | Unset): Filter by event type; comma-separated to match any of several
         source (str | Unset): Filter by source
         status (str | Unset): Filter by status
         trace_id (str | Unset): Filter by trace id
@@ -173,9 +184,11 @@ def sync_detailed(
         since=since,
         until=until,
         limit=limit,
+        search=search,
         app_id=app_id,
         channel_id=channel_id,
         environment_id=environment_id,
+        environment=environment,
         event_type=event_type,
         source=source,
         status=status,
@@ -205,9 +218,11 @@ def sync(
     since: str | Unset = UNSET,
     until: str | Unset = UNSET,
     limit: int | Unset = UNSET,
+    search: str | Unset = UNSET,
     app_id: str | Unset = UNSET,
     channel_id: str | Unset = UNSET,
     environment_id: str | Unset = UNSET,
+    environment: str | Unset = UNSET,
     event_type: str | Unset = UNSET,
     source: str | Unset = UNSET,
     status: str | Unset = UNSET,
@@ -229,10 +244,13 @@ def sync(
         since (str | Unset): Window start (RFC3339); defaults to 24h before until
         until (str | Unset): Window end (RFC3339); defaults to now
         limit (int | Unset): Max events to return (default 50, max 500)
+        search (str | Unset): Search syntax: level:error service:nova-api "timeout"; AND/OR/NOT,
+            field:value, prefix*, ranges and parentheses
         app_id (str | Unset): Filter by app
         channel_id (str | Unset): Filter by channel
-        environment_id (str | Unset): Filter by environment
-        event_type (str | Unset): Filter by event type
+        environment_id (str | Unset): Filter by environment id or slug
+        environment (str | Unset): Same as environmentId; environmentId wins when both are sent
+        event_type (str | Unset): Filter by event type; comma-separated to match any of several
         source (str | Unset): Filter by source
         status (str | Unset): Filter by status
         trace_id (str | Unset): Filter by trace id
@@ -261,9 +279,11 @@ def sync(
         since=since,
         until=until,
         limit=limit,
+        search=search,
         app_id=app_id,
         channel_id=channel_id,
         environment_id=environment_id,
+        environment=environment,
         event_type=event_type,
         source=source,
         status=status,
@@ -287,9 +307,11 @@ async def asyncio_detailed(
     since: str | Unset = UNSET,
     until: str | Unset = UNSET,
     limit: int | Unset = UNSET,
+    search: str | Unset = UNSET,
     app_id: str | Unset = UNSET,
     channel_id: str | Unset = UNSET,
     environment_id: str | Unset = UNSET,
+    environment: str | Unset = UNSET,
     event_type: str | Unset = UNSET,
     source: str | Unset = UNSET,
     status: str | Unset = UNSET,
@@ -311,10 +333,13 @@ async def asyncio_detailed(
         since (str | Unset): Window start (RFC3339); defaults to 24h before until
         until (str | Unset): Window end (RFC3339); defaults to now
         limit (int | Unset): Max events to return (default 50, max 500)
+        search (str | Unset): Search syntax: level:error service:nova-api "timeout"; AND/OR/NOT,
+            field:value, prefix*, ranges and parentheses
         app_id (str | Unset): Filter by app
         channel_id (str | Unset): Filter by channel
-        environment_id (str | Unset): Filter by environment
-        event_type (str | Unset): Filter by event type
+        environment_id (str | Unset): Filter by environment id or slug
+        environment (str | Unset): Same as environmentId; environmentId wins when both are sent
+        event_type (str | Unset): Filter by event type; comma-separated to match any of several
         source (str | Unset): Filter by source
         status (str | Unset): Filter by status
         trace_id (str | Unset): Filter by trace id
@@ -342,9 +367,11 @@ async def asyncio_detailed(
         since=since,
         until=until,
         limit=limit,
+        search=search,
         app_id=app_id,
         channel_id=channel_id,
         environment_id=environment_id,
+        environment=environment,
         event_type=event_type,
         source=source,
         status=status,
@@ -372,9 +399,11 @@ async def asyncio(
     since: str | Unset = UNSET,
     until: str | Unset = UNSET,
     limit: int | Unset = UNSET,
+    search: str | Unset = UNSET,
     app_id: str | Unset = UNSET,
     channel_id: str | Unset = UNSET,
     environment_id: str | Unset = UNSET,
+    environment: str | Unset = UNSET,
     event_type: str | Unset = UNSET,
     source: str | Unset = UNSET,
     status: str | Unset = UNSET,
@@ -396,10 +425,13 @@ async def asyncio(
         since (str | Unset): Window start (RFC3339); defaults to 24h before until
         until (str | Unset): Window end (RFC3339); defaults to now
         limit (int | Unset): Max events to return (default 50, max 500)
+        search (str | Unset): Search syntax: level:error service:nova-api "timeout"; AND/OR/NOT,
+            field:value, prefix*, ranges and parentheses
         app_id (str | Unset): Filter by app
         channel_id (str | Unset): Filter by channel
-        environment_id (str | Unset): Filter by environment
-        event_type (str | Unset): Filter by event type
+        environment_id (str | Unset): Filter by environment id or slug
+        environment (str | Unset): Same as environmentId; environmentId wins when both are sent
+        event_type (str | Unset): Filter by event type; comma-separated to match any of several
         source (str | Unset): Filter by source
         status (str | Unset): Filter by status
         trace_id (str | Unset): Filter by trace id
@@ -429,9 +461,11 @@ async def asyncio(
             since=since,
             until=until,
             limit=limit,
+            search=search,
             app_id=app_id,
             channel_id=channel_id,
             environment_id=environment_id,
+            environment=environment,
             event_type=event_type,
             source=source,
             status=status,

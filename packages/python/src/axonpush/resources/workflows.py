@@ -23,7 +23,7 @@ from axonpush._internal.api.models import (
     DeploymentPreviewInputBody,
     DiffInputBody1,
     DiffOutputBody1,
-    Disposition,
+    DispositionRequest,
     FactsInputBody,
     Proposal,
     RegisterSourceInputBody,
@@ -179,7 +179,7 @@ class Workflows:
     def close(
         self, workspace_id: str, case_key: str, params: Mapping[str, Any] | None = None
     ) -> StatusOutputBody | None:
-        """Close case ingestion and retain its history for 90 days; this does not verify completion."""
+        """Close case ingestion and retain its history for 90 days; this does not verify completion. Accepts workspaces:manage, or events:publish from the publisher bound to a source of the case's evidence."""
         return self._client._invoke(
             _close_op,
             workspace_id=workspace_id,
@@ -192,7 +192,7 @@ class Workflows:
         workspace_id: str,
         case_key: str,
         obligation_id: str,
-        body: Disposition,
+        body: DispositionRequest,
         params: Mapping[str, Any] | None = None,
     ) -> StatusOutputBody | None:
         """Record an audited human disposition; acknowledgement does not verify completion."""
@@ -307,7 +307,7 @@ class Workflows:
     def describe(
         self, workspace_id: str, params: Mapping[str, Any] | None = None
     ) -> WorkflowSetupGuide | None:
-        """Start here: workflow setup questions, the tool sequence from runtime connection to evaluated case, and a booking example; read-only."""
+        """Start here: workflow setup questions, the tool sequence from runtime connection to evaluated case, and a refund example; read-only."""
         return self._client._invoke(
             _describe_op,
             workspace_id=workspace_id,
@@ -494,7 +494,7 @@ class AsyncWorkflows:
     async def close(
         self, workspace_id: str, case_key: str, params: Mapping[str, Any] | None = None
     ) -> StatusOutputBody | None:
-        """Close case ingestion and retain its history for 90 days; this does not verify completion."""
+        """Close case ingestion and retain its history for 90 days; this does not verify completion. Accepts workspaces:manage, or events:publish from the publisher bound to a source of the case's evidence."""
         return await self._client._invoke(
             _close_op,
             workspace_id=workspace_id,
@@ -507,7 +507,7 @@ class AsyncWorkflows:
         workspace_id: str,
         case_key: str,
         obligation_id: str,
-        body: Disposition,
+        body: DispositionRequest,
         params: Mapping[str, Any] | None = None,
     ) -> StatusOutputBody | None:
         """Record an audited human disposition; acknowledgement does not verify completion."""
@@ -622,7 +622,7 @@ class AsyncWorkflows:
     async def describe(
         self, workspace_id: str, params: Mapping[str, Any] | None = None
     ) -> WorkflowSetupGuide | None:
-        """Start here: workflow setup questions, the tool sequence from runtime connection to evaluated case, and a booking example; read-only."""
+        """Start here: workflow setup questions, the tool sequence from runtime connection to evaluated case, and a refund example; read-only."""
         return await self._client._invoke(
             _describe_op,
             workspace_id=workspace_id,

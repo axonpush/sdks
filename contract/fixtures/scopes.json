@@ -4,6 +4,7 @@
     "workflows:propose",
     "workflows:execute",
     "content:read",
+    "content:read-pii",
     "replay:read",
     "content:erase",
     "events:publish",

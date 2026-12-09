@@ -2,7 +2,7 @@
 """Errors resource — issue triage and error-event drilldown. ``/errors``."""
 
 from __future__ import annotations
-from axonpush._internal.api.models import ErrorsListStatus
+from axonpush._internal.api.models import ErrorsListCategory, ErrorsListStatus
 from typing import TYPE_CHECKING, Any, Dict, List
 from axonpush._internal.api.api.errors import (
     errors_events as _events_op,
@@ -77,6 +77,9 @@ class Errors:
         q: str | None = None,
         assignee: str | None = None,
         limit: int | None = None,
+        environment_id: str | None = None,
+        environment: str | None = None,
+        category: ErrorsListCategory | None | str = None,
     ) -> List[ErrorIssueDTO] | None:
         """List error issues (envelope unwrapped). ``GET /errors``"""
         kwargs = _list_kwargs(
@@ -95,6 +98,9 @@ class Errors:
                 k: v
                 for k, v in {
                     **kwargs,
+                    "environment_id": environment_id if environment_id is not None else None,
+                    "environment": environment if environment is not None else None,
+                    "category": ErrorsListCategory(category) if category is not None else None,
                     "since": since if since is not None else None,
                     "until": until if until is not None else None,
                     "status": ErrorsListStatus(status) if status is not None else None,
@@ -108,7 +114,13 @@ class Errors:
         )
 
     def get(
-        self, fingerprint: str, *, since: str | None = None, until: str | None = None
+        self,
+        fingerprint: str,
+        *,
+        since: str | None = None,
+        until: str | None = None,
+        environment_id: str | None = None,
+        environment: str | None = None,
     ) -> IssueDetailDTO | None:
         """Fetch one issue by fingerprint. ``GET /errors/{fingerprint}``"""
         kwargs = {k: v for k, v in {"since": since, "until": until}.items() if v is not None}
@@ -119,6 +131,8 @@ class Errors:
                 k: v
                 for k, v in {
                     **kwargs,
+                    "environment_id": environment_id if environment_id is not None else None,
+                    "environment": environment if environment is not None else None,
                     "since": since if since is not None else None,
                     "until": until if until is not None else None,
                 }.items()
@@ -133,6 +147,8 @@ class Errors:
         before: str | None = None,
         after: str | None = None,
         limit: int | None = None,
+        environment_id: str | None = None,
+        environment: str | None = None,
     ) -> List[EventDTO] | None:
         """List raw events for an issue (envelope unwrapped).
 
@@ -151,6 +167,8 @@ class Errors:
                 k: v
                 for k, v in {
                     **kwargs,
+                    "environment_id": environment_id if environment_id is not None else None,
+                    "environment": environment if environment is not None else None,
                     "before": before if before is not None else None,
                     "after": after if after is not None else None,
                     "limit": limit if limit is not None else None,
@@ -180,6 +198,9 @@ class AsyncErrors:
         q: str | None = None,
         assignee: str | None = None,
         limit: int | None = None,
+        environment_id: str | None = None,
+        environment: str | None = None,
+        category: ErrorsListCategory | None | str = None,
     ) -> List[ErrorIssueDTO] | None:
         """List error issues (envelope unwrapped). ``GET /errors``"""
         kwargs = _list_kwargs(
@@ -198,6 +219,9 @@ class AsyncErrors:
                 k: v
                 for k, v in {
                     **kwargs,
+                    "environment_id": environment_id if environment_id is not None else None,
+                    "environment": environment if environment is not None else None,
+                    "category": ErrorsListCategory(category) if category is not None else None,
                     "since": since if since is not None else None,
                     "until": until if until is not None else None,
                     "status": ErrorsListStatus(status) if status is not None else None,
@@ -211,7 +235,13 @@ class AsyncErrors:
         )
 
     async def get(
-        self, fingerprint: str, *, since: str | None = None, until: str | None = None
+        self,
+        fingerprint: str,
+        *,
+        since: str | None = None,
+        until: str | None = None,
+        environment_id: str | None = None,
+        environment: str | None = None,
     ) -> IssueDetailDTO | None:
         """Fetch one issue by fingerprint. ``GET /errors/{fingerprint}``"""
         kwargs = {k: v for k, v in {"since": since, "until": until}.items() if v is not None}
@@ -222,6 +252,8 @@ class AsyncErrors:
                 k: v
                 for k, v in {
                     **kwargs,
+                    "environment_id": environment_id if environment_id is not None else None,
+                    "environment": environment if environment is not None else None,
                     "since": since if since is not None else None,
                     "until": until if until is not None else None,
                 }.items()
@@ -236,6 +268,8 @@ class AsyncErrors:
         before: str | None = None,
         after: str | None = None,
         limit: int | None = None,
+        environment_id: str | None = None,
+        environment: str | None = None,
     ) -> List[EventDTO] | None:
         """List raw events for an issue (envelope unwrapped).
 
@@ -254,6 +288,8 @@ class AsyncErrors:
                 k: v
                 for k, v in {
                     **kwargs,
+                    "environment_id": environment_id if environment_id is not None else None,
+                    "environment": environment if environment is not None else None,
                     "before": before if before is not None else None,
                     "after": after if after is not None else None,
                     "limit": limit if limit is not None else None,
