@@ -14,11 +14,17 @@ from ...types import UNSET, Response, Unset
 def _get_kwargs(
     fingerprint: str,
     *,
+    environment_id: str | Unset = UNSET,
+    environment: str | Unset = UNSET,
     since: str | Unset = UNSET,
     until: str | Unset = UNSET,
 ) -> dict[str, Any]:
 
     params: dict[str, Any] = {}
+
+    params["environmentId"] = environment_id
+
+    params["environment"] = environment
 
     params["since"] = since
 
@@ -65,6 +71,8 @@ def sync_detailed(
     fingerprint: str,
     *,
     client: AuthenticatedClient | Client,
+    environment_id: str | Unset = UNSET,
+    environment: str | Unset = UNSET,
     since: str | Unset = UNSET,
     until: str | Unset = UNSET,
 ) -> Response[ErrorModel | IssueDetailDTO]:
@@ -76,6 +84,8 @@ def sync_detailed(
 
     Args:
         fingerprint (str):
+        environment_id (str | Unset): Filter by environment id or slug
+        environment (str | Unset): Same as environmentId; environmentId wins when both are sent
         since (str | Unset): Occurrence-bucket window start (RFC3339); defaults to firstSeen
         until (str | Unset): Occurrence-bucket window end (RFC3339); defaults to now
 
@@ -89,6 +99,8 @@ def sync_detailed(
 
     kwargs = _get_kwargs(
         fingerprint=fingerprint,
+        environment_id=environment_id,
+        environment=environment,
         since=since,
         until=until,
     )
@@ -104,6 +116,8 @@ def sync(
     fingerprint: str,
     *,
     client: AuthenticatedClient | Client,
+    environment_id: str | Unset = UNSET,
+    environment: str | Unset = UNSET,
     since: str | Unset = UNSET,
     until: str | Unset = UNSET,
 ) -> ErrorModel | IssueDetailDTO | None:
@@ -115,6 +129,8 @@ def sync(
 
     Args:
         fingerprint (str):
+        environment_id (str | Unset): Filter by environment id or slug
+        environment (str | Unset): Same as environmentId; environmentId wins when both are sent
         since (str | Unset): Occurrence-bucket window start (RFC3339); defaults to firstSeen
         until (str | Unset): Occurrence-bucket window end (RFC3339); defaults to now
 
@@ -129,6 +145,8 @@ def sync(
     return sync_detailed(
         fingerprint=fingerprint,
         client=client,
+        environment_id=environment_id,
+        environment=environment,
         since=since,
         until=until,
     ).parsed
@@ -138,6 +156,8 @@ async def asyncio_detailed(
     fingerprint: str,
     *,
     client: AuthenticatedClient | Client,
+    environment_id: str | Unset = UNSET,
+    environment: str | Unset = UNSET,
     since: str | Unset = UNSET,
     until: str | Unset = UNSET,
 ) -> Response[ErrorModel | IssueDetailDTO]:
@@ -149,6 +169,8 @@ async def asyncio_detailed(
 
     Args:
         fingerprint (str):
+        environment_id (str | Unset): Filter by environment id or slug
+        environment (str | Unset): Same as environmentId; environmentId wins when both are sent
         since (str | Unset): Occurrence-bucket window start (RFC3339); defaults to firstSeen
         until (str | Unset): Occurrence-bucket window end (RFC3339); defaults to now
 
@@ -162,6 +184,8 @@ async def asyncio_detailed(
 
     kwargs = _get_kwargs(
         fingerprint=fingerprint,
+        environment_id=environment_id,
+        environment=environment,
         since=since,
         until=until,
     )
@@ -175,6 +199,8 @@ async def asyncio(
     fingerprint: str,
     *,
     client: AuthenticatedClient | Client,
+    environment_id: str | Unset = UNSET,
+    environment: str | Unset = UNSET,
     since: str | Unset = UNSET,
     until: str | Unset = UNSET,
 ) -> ErrorModel | IssueDetailDTO | None:
@@ -186,6 +212,8 @@ async def asyncio(
 
     Args:
         fingerprint (str):
+        environment_id (str | Unset): Filter by environment id or slug
+        environment (str | Unset): Same as environmentId; environmentId wins when both are sent
         since (str | Unset): Occurrence-bucket window start (RFC3339); defaults to firstSeen
         until (str | Unset): Occurrence-bucket window end (RFC3339); defaults to now
 
@@ -201,6 +229,8 @@ async def asyncio(
         await asyncio_detailed(
             fingerprint=fingerprint,
             client=client,
+            environment_id=environment_id,
+            environment=environment,
             since=since,
             until=until,
         )

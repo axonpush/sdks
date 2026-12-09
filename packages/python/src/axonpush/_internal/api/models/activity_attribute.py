@@ -27,13 +27,18 @@ class ActivityAttribute:
             error or an expected denial. On the outcome attribute, or on the reason attribute of a rate view; rate views
             report them apart from unexpected failures
         failure (list[str] | None | Unset): Outcome values that count as failures
+        internal (bool | Unset): Bookkeeping shown only under technical details, for an attribute that also holds
+            another role
         label (str | Unset):
-        max_length (int | Unset): For text: maximum length, default 200
+        max_length (int | Unset): For text: maximum length in bytes, default 200; above 1000 needs multiline
+        multiline (bool | Unset): For text: line breaks are allowed, for message bodies and other content
         multiple (bool | Unset): For a ref: the value is a list of up to 20 identifiers
         pending (list[str] | None | Unset): Outcome values that mean the work is still in progress
-        personal (bool | Unset): Personal data: masked unless the caller is an owner/admin or holds profiles:read
+        personal (bool | Unset): Personal data: visible to members of the organisation, masked for API keys without
+            profiles:read
         role (ActivityAttributeRole | Unset): Product meaning that generic views, analytics and alerts read through.
-            expected_duration is in seconds.
+            expected_duration is in seconds. internal marks bookkeeping shown only under technical details; several
+            attributes may hold it.
         scope (bool | Unset): A scoping key: access grants may restrict members and API keys to records carrying listed
             values of this attribute (for example a company ref)
         values (list[str] | None | Unset): Allowed values for an enum
@@ -46,8 +51,10 @@ class ActivityAttribute:
     entity: str | Unset = UNSET
     expected: list[str] | None | Unset = UNSET
     failure: list[str] | None | Unset = UNSET
+    internal: bool | Unset = UNSET
     label: str | Unset = UNSET
     max_length: int | Unset = UNSET
+    multiline: bool | Unset = UNSET
     multiple: bool | Unset = UNSET
     pending: list[str] | None | Unset = UNSET
     personal: bool | Unset = UNSET
@@ -91,9 +98,13 @@ class ActivityAttribute:
         else:
             failure = self.failure
 
+        internal = self.internal
+
         label = self.label
 
         max_length = self.max_length
+
+        multiline = self.multiline
 
         multiple = self.multiple
 
@@ -141,10 +152,14 @@ class ActivityAttribute:
             field_dict["expected"] = expected
         if failure is not UNSET:
             field_dict["failure"] = failure
+        if internal is not UNSET:
+            field_dict["internal"] = internal
         if label is not UNSET:
             field_dict["label"] = label
         if max_length is not UNSET:
             field_dict["maxLength"] = max_length
+        if multiline is not UNSET:
+            field_dict["multiline"] = multiline
         if multiple is not UNSET:
             field_dict["multiple"] = multiple
         if pending is not UNSET:
@@ -222,9 +237,13 @@ class ActivityAttribute:
 
         failure = _parse_failure(d.pop("failure", UNSET))
 
+        internal = d.pop("internal", UNSET)
+
         label = d.pop("label", UNSET)
 
         max_length = d.pop("maxLength", UNSET)
+
+        multiline = d.pop("multiline", UNSET)
 
         multiple = d.pop("multiple", UNSET)
 
@@ -281,8 +300,10 @@ class ActivityAttribute:
             entity=entity,
             expected=expected,
             failure=failure,
+            internal=internal,
             label=label,
             max_length=max_length,
+            multiline=multiline,
             multiple=multiple,
             pending=pending,
             personal=personal,

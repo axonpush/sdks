@@ -10,6 +10,9 @@ from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
     from ..models.activity_entity import ActivityEntity
+    from ..models.workspace_entities_output_body_names import (
+        WorkspaceEntitiesOutputBodyNames,
+    )
 
 
 T = TypeVar("T", bound="WorkspaceEntitiesOutputBody")
@@ -22,16 +25,22 @@ class WorkspaceEntitiesOutputBody:
         entities (list[ActivityEntity] | None):
         schema (str | Unset): A URL to the JSON Schema for this object.
         dropped (list[str] | None | Unset): Preview only: undeclared attribute keys that were dropped
+        names (WorkspaceEntitiesOutputBodyNames | Unset): Display names of the entities, their links and ref fields,
+            keyed by type:id
         next_cursor (str | Unset):
     """
 
     entities: list[ActivityEntity] | None
     schema: str | Unset = UNSET
     dropped: list[str] | None | Unset = UNSET
+    names: WorkspaceEntitiesOutputBodyNames | Unset = UNSET
     next_cursor: str | Unset = UNSET
 
     def to_dict(self) -> dict[str, Any]:
         from ..models.activity_entity import ActivityEntity
+        from ..models.workspace_entities_output_body_names import (
+            WorkspaceEntitiesOutputBodyNames,
+        )
 
         entities: list[dict[str, Any]] | None
         if isinstance(self.entities, list):
@@ -54,6 +63,10 @@ class WorkspaceEntitiesOutputBody:
         else:
             dropped = self.dropped
 
+        names: dict[str, Any] | Unset = UNSET
+        if not isinstance(self.names, Unset):
+            names = self.names.to_dict()
+
         next_cursor = self.next_cursor
 
         field_dict: dict[str, Any] = {}
@@ -67,6 +80,8 @@ class WorkspaceEntitiesOutputBody:
             field_dict["$schema"] = schema
         if dropped is not UNSET:
             field_dict["dropped"] = dropped
+        if names is not UNSET:
+            field_dict["names"] = names
         if next_cursor is not UNSET:
             field_dict["nextCursor"] = next_cursor
 
@@ -75,6 +90,9 @@ class WorkspaceEntitiesOutputBody:
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         from ..models.activity_entity import ActivityEntity
+        from ..models.workspace_entities_output_body_names import (
+            WorkspaceEntitiesOutputBodyNames,
+        )
 
         d = dict(src_dict)
 
@@ -119,12 +137,20 @@ class WorkspaceEntitiesOutputBody:
 
         dropped = _parse_dropped(d.pop("dropped", UNSET))
 
+        _names = d.pop("names", UNSET)
+        names: WorkspaceEntitiesOutputBodyNames | Unset
+        if isinstance(_names, Unset):
+            names = UNSET
+        else:
+            names = WorkspaceEntitiesOutputBodyNames.from_dict(_names)
+
         next_cursor = d.pop("nextCursor", UNSET)
 
         workspace_entities_output_body = cls(
             entities=entities,
             schema=schema,
             dropped=dropped,
+            names=names,
             next_cursor=next_cursor,
         )
 

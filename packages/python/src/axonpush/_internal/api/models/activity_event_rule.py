@@ -22,7 +22,8 @@ class ActivityEventRule:
         match (str): Exact event name, or a prefix ending in * (the most specific matching rule wins)
         erase (bool | Unset): The event erases the referenced entity, everything linked to it, and its profile
         label (str | Unset): Plain-language title shown for this event in timelines, e.g. Requested guidance on a
-            compensation proposal
+            compensation proposal. {key} inserts an attribute's value; {senderName} inserts the name of the record the
+            sender ref attribute (senderId, senderAgentId) points at
         only (list[str] | None | Unset): Restrict which entity fields this event updates from attributes
         passive (bool | Unset): The event updates the entity but does not count as activity
         set_ (ActivityEventRuleSet | Unset): Literal field values assigned when the rule matches

@@ -19,6 +19,7 @@ class TraceGroupDTO:
         app_id (str):
         environment (str):
         failed (bool):
+        failed_count (int):
         first_error_type (str):
         first_seen (str):
         group_key (str):
@@ -26,16 +27,19 @@ class TraceGroupDTO:
         max_duration_ms (float):
         min_duration_ms (float):
         outcome (str):
+        refused_count (int):
         representative_trace_id (str):
         root_span_name (str):
         service_name (str):
         trace_count (int):
+        value (str | Unset): The agent, client or user shared by the group's traces
     """
 
     activity_class: str
     app_id: str
     environment: str
     failed: bool
+    failed_count: int
     first_error_type: str
     first_seen: str
     group_key: str
@@ -43,10 +47,12 @@ class TraceGroupDTO:
     max_duration_ms: float
     min_duration_ms: float
     outcome: str
+    refused_count: int
     representative_trace_id: str
     root_span_name: str
     service_name: str
     trace_count: int
+    value: str | Unset = UNSET
 
     def to_dict(self) -> dict[str, Any]:
         activity_class = self.activity_class
@@ -56,6 +62,8 @@ class TraceGroupDTO:
         environment = self.environment
 
         failed = self.failed
+
+        failed_count = self.failed_count
 
         first_error_type = self.first_error_type
 
@@ -71,6 +79,8 @@ class TraceGroupDTO:
 
         outcome = self.outcome
 
+        refused_count = self.refused_count
+
         representative_trace_id = self.representative_trace_id
 
         root_span_name = self.root_span_name
@@ -78,6 +88,8 @@ class TraceGroupDTO:
         service_name = self.service_name
 
         trace_count = self.trace_count
+
+        value = self.value
 
         field_dict: dict[str, Any] = {}
 
@@ -87,6 +99,7 @@ class TraceGroupDTO:
                 "appId": app_id,
                 "environment": environment,
                 "failed": failed,
+                "failedCount": failed_count,
                 "firstErrorType": first_error_type,
                 "firstSeen": first_seen,
                 "groupKey": group_key,
@@ -94,12 +107,15 @@ class TraceGroupDTO:
                 "maxDurationMs": max_duration_ms,
                 "minDurationMs": min_duration_ms,
                 "outcome": outcome,
+                "refusedCount": refused_count,
                 "representativeTraceId": representative_trace_id,
                 "rootSpanName": root_span_name,
                 "serviceName": service_name,
                 "traceCount": trace_count,
             }
         )
+        if value is not UNSET:
+            field_dict["value"] = value
 
         return field_dict
 
@@ -113,6 +129,8 @@ class TraceGroupDTO:
         environment = d.pop("environment")
 
         failed = d.pop("failed")
+
+        failed_count = d.pop("failedCount")
 
         first_error_type = d.pop("firstErrorType")
 
@@ -128,6 +146,8 @@ class TraceGroupDTO:
 
         outcome = d.pop("outcome")
 
+        refused_count = d.pop("refusedCount")
+
         representative_trace_id = d.pop("representativeTraceId")
 
         root_span_name = d.pop("rootSpanName")
@@ -136,11 +156,14 @@ class TraceGroupDTO:
 
         trace_count = d.pop("traceCount")
 
+        value = d.pop("value", UNSET)
+
         trace_group_dto = cls(
             activity_class=activity_class,
             app_id=app_id,
             environment=environment,
             failed=failed,
+            failed_count=failed_count,
             first_error_type=first_error_type,
             first_seen=first_seen,
             group_key=group_key,
@@ -148,10 +171,12 @@ class TraceGroupDTO:
             max_duration_ms=max_duration_ms,
             min_duration_ms=min_duration_ms,
             outcome=outcome,
+            refused_count=refused_count,
             representative_trace_id=representative_trace_id,
             root_span_name=root_span_name,
             service_name=service_name,
             trace_count=trace_count,
+            value=value,
         )
 
         return trace_group_dto

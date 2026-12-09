@@ -10,6 +10,7 @@ from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
     from ..models.case import Case
+    from ..models.cases_output_body_totals import CasesOutputBodyTotals
 
 
 T = TypeVar("T", bound="CasesOutputBody")
@@ -22,14 +23,18 @@ class CasesOutputBody:
         cases (list[Case] | None):
         schema (str | Unset): A URL to the JSON Schema for this object.
         next_cursor (str | Unset):
+        totals (CasesOutputBodyTotals | Unset): On the first page only: every matching case counted by result, before
+            the result filter
     """
 
     cases: list[Case] | None
     schema: str | Unset = UNSET
     next_cursor: str | Unset = UNSET
+    totals: CasesOutputBodyTotals | Unset = UNSET
 
     def to_dict(self) -> dict[str, Any]:
         from ..models.case import Case
+        from ..models.cases_output_body_totals import CasesOutputBodyTotals
 
         cases: list[dict[str, Any]] | None
         if isinstance(self.cases, list):
@@ -45,6 +50,10 @@ class CasesOutputBody:
 
         next_cursor = self.next_cursor
 
+        totals: dict[str, Any] | Unset = UNSET
+        if not isinstance(self.totals, Unset):
+            totals = self.totals.to_dict()
+
         field_dict: dict[str, Any] = {}
 
         field_dict.update(
@@ -56,12 +65,15 @@ class CasesOutputBody:
             field_dict["$schema"] = schema
         if next_cursor is not UNSET:
             field_dict["next_cursor"] = next_cursor
+        if totals is not UNSET:
+            field_dict["totals"] = totals
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         from ..models.case import Case
+        from ..models.cases_output_body_totals import CasesOutputBodyTotals
 
         d = dict(src_dict)
 
@@ -89,10 +101,18 @@ class CasesOutputBody:
 
         next_cursor = d.pop("next_cursor", UNSET)
 
+        _totals = d.pop("totals", UNSET)
+        totals: CasesOutputBodyTotals | Unset
+        if isinstance(_totals, Unset):
+            totals = UNSET
+        else:
+            totals = CasesOutputBodyTotals.from_dict(_totals)
+
         cases_output_body = cls(
             cases=cases,
             schema=schema,
             next_cursor=next_cursor,
+            totals=totals,
         )
 
         return cases_output_body

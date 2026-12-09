@@ -21,7 +21,6 @@ class Disposition:
         at (datetime.datetime):
         reason (str):
         state (str):
-        schema (str | Unset): A URL to the JSON Schema for this object.
         owner (str | Unset):
     """
 
@@ -29,7 +28,6 @@ class Disposition:
     at: datetime.datetime
     reason: str
     state: str
-    schema: str | Unset = UNSET
     owner: str | Unset = UNSET
 
     def to_dict(self) -> dict[str, Any]:
@@ -40,8 +38,6 @@ class Disposition:
         reason = self.reason
 
         state = self.state
-
-        schema = self.schema
 
         owner = self.owner
 
@@ -55,8 +51,6 @@ class Disposition:
                 "state": state,
             }
         )
-        if schema is not UNSET:
-            field_dict["$schema"] = schema
         if owner is not UNSET:
             field_dict["owner"] = owner
 
@@ -73,8 +67,6 @@ class Disposition:
 
         state = d.pop("state")
 
-        schema = d.pop("$schema", UNSET)
-
         owner = d.pop("owner", UNSET)
 
         disposition = cls(
@@ -82,7 +74,6 @@ class Disposition:
             at=at,
             reason=reason,
             state=state,
-            schema=schema,
             owner=owner,
         )
 

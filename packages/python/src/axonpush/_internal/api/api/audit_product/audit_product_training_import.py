@@ -7,14 +7,14 @@ import httpx
 from ... import errors
 from ...client import AuthenticatedClient, Client
 from ...models.error_model import ErrorModel
-from ...models.import_input_body import ImportInputBody
+from ...models.import_input_body_1 import ImportInputBody1
 from ...models.import_output_body import ImportOutputBody
 from ...types import UNSET, Response
 
 
 def _get_kwargs(
     *,
-    body: ImportInputBody,
+    body: ImportInputBody1,
 ) -> dict[str, Any]:
     headers: dict[str, Any] = {}
 
@@ -58,12 +58,12 @@ def _build_response(
 def sync_detailed(
     *,
     client: AuthenticatedClient | Client,
-    body: ImportInputBody,
+    body: ImportInputBody1,
 ) -> Response[ErrorModel | ImportOutputBody]:
     """Atomically import training completion CSV
 
     Args:
-        body (ImportInputBody):
+        body (ImportInputBody1):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -87,12 +87,12 @@ def sync_detailed(
 def sync(
     *,
     client: AuthenticatedClient | Client,
-    body: ImportInputBody,
+    body: ImportInputBody1,
 ) -> ErrorModel | ImportOutputBody | None:
     """Atomically import training completion CSV
 
     Args:
-        body (ImportInputBody):
+        body (ImportInputBody1):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -111,12 +111,12 @@ def sync(
 async def asyncio_detailed(
     *,
     client: AuthenticatedClient | Client,
-    body: ImportInputBody,
+    body: ImportInputBody1,
 ) -> Response[ErrorModel | ImportOutputBody]:
     """Atomically import training completion CSV
 
     Args:
-        body (ImportInputBody):
+        body (ImportInputBody1):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -138,12 +138,12 @@ async def asyncio_detailed(
 async def asyncio(
     *,
     client: AuthenticatedClient | Client,
-    body: ImportInputBody,
+    body: ImportInputBody1,
 ) -> ErrorModel | ImportOutputBody | None:
     """Atomically import training completion CSV
 
     Args:
-        body (ImportInputBody):
+        body (ImportInputBody1):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.

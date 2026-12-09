@@ -8,6 +8,7 @@ from ... import errors
 from ...client import AuthenticatedClient, Client
 from ...models.cases_output_body import CasesOutputBody
 from ...models.error_model import ErrorModel
+from ...models.workflows_cases_result import WorkflowsCasesResult
 from ...types import UNSET, Response, Unset
 
 
@@ -19,6 +20,8 @@ def _get_kwargs(
     cursor: str | Unset = UNSET,
     subject_type: str | Unset = UNSET,
     subject_id: str | Unset = UNSET,
+    case_id: str | Unset = UNSET,
+    result: WorkflowsCasesResult | Unset = UNSET,
 ) -> dict[str, Any]:
 
     params: dict[str, Any] = {}
@@ -32,6 +35,14 @@ def _get_kwargs(
     params["subject_type"] = subject_type
 
     params["subject_id"] = subject_id
+
+    params["case_id"] = case_id
+
+    json_result: str | Unset = UNSET
+    if not isinstance(result, Unset):
+        json_result = result.value
+
+    params["result"] = json_result
 
     params = {k: v for k, v in params.items() if v is not UNSET and v is not None}
 
@@ -79,6 +90,8 @@ def sync_detailed(
     cursor: str | Unset = UNSET,
     subject_type: str | Unset = UNSET,
     subject_id: str | Unset = UNSET,
+    case_id: str | Unset = UNSET,
+    result: WorkflowsCasesResult | Unset = UNSET,
 ) -> Response[CasesOutputBody | ErrorModel]:
     """List business cases; cursor pagination is scoped to workspace and environment
 
@@ -89,6 +102,9 @@ def sync_detailed(
         cursor (str | Unset):
         subject_type (str | Unset):
         subject_id (str | Unset):
+        case_id (str | Unset): The application's own case ID, as sent in facts
+        result (WorkflowsCasesResult | Unset): Only cases whose most urgent active requirement has
+            this state; none means nothing evaluated yet
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -105,6 +121,8 @@ def sync_detailed(
         cursor=cursor,
         subject_type=subject_type,
         subject_id=subject_id,
+        case_id=case_id,
+        result=result,
     )
 
     response = client.get_httpx_client().request(
@@ -123,6 +141,8 @@ def sync(
     cursor: str | Unset = UNSET,
     subject_type: str | Unset = UNSET,
     subject_id: str | Unset = UNSET,
+    case_id: str | Unset = UNSET,
+    result: WorkflowsCasesResult | Unset = UNSET,
 ) -> CasesOutputBody | ErrorModel | None:
     """List business cases; cursor pagination is scoped to workspace and environment
 
@@ -133,6 +153,9 @@ def sync(
         cursor (str | Unset):
         subject_type (str | Unset):
         subject_id (str | Unset):
+        case_id (str | Unset): The application's own case ID, as sent in facts
+        result (WorkflowsCasesResult | Unset): Only cases whose most urgent active requirement has
+            this state; none means nothing evaluated yet
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -150,6 +173,8 @@ def sync(
         cursor=cursor,
         subject_type=subject_type,
         subject_id=subject_id,
+        case_id=case_id,
+        result=result,
     ).parsed
 
 
@@ -162,6 +187,8 @@ async def asyncio_detailed(
     cursor: str | Unset = UNSET,
     subject_type: str | Unset = UNSET,
     subject_id: str | Unset = UNSET,
+    case_id: str | Unset = UNSET,
+    result: WorkflowsCasesResult | Unset = UNSET,
 ) -> Response[CasesOutputBody | ErrorModel]:
     """List business cases; cursor pagination is scoped to workspace and environment
 
@@ -172,6 +199,9 @@ async def asyncio_detailed(
         cursor (str | Unset):
         subject_type (str | Unset):
         subject_id (str | Unset):
+        case_id (str | Unset): The application's own case ID, as sent in facts
+        result (WorkflowsCasesResult | Unset): Only cases whose most urgent active requirement has
+            this state; none means nothing evaluated yet
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -188,6 +218,8 @@ async def asyncio_detailed(
         cursor=cursor,
         subject_type=subject_type,
         subject_id=subject_id,
+        case_id=case_id,
+        result=result,
     )
 
     response = await client.get_async_httpx_client().request(**kwargs)
@@ -204,6 +236,8 @@ async def asyncio(
     cursor: str | Unset = UNSET,
     subject_type: str | Unset = UNSET,
     subject_id: str | Unset = UNSET,
+    case_id: str | Unset = UNSET,
+    result: WorkflowsCasesResult | Unset = UNSET,
 ) -> CasesOutputBody | ErrorModel | None:
     """List business cases; cursor pagination is scoped to workspace and environment
 
@@ -214,6 +248,9 @@ async def asyncio(
         cursor (str | Unset):
         subject_type (str | Unset):
         subject_id (str | Unset):
+        case_id (str | Unset): The application's own case ID, as sent in facts
+        result (WorkflowsCasesResult | Unset): Only cases whose most urgent active requirement has
+            this state; none means nothing evaluated yet
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -232,5 +269,7 @@ async def asyncio(
             cursor=cursor,
             subject_type=subject_type,
             subject_id=subject_id,
+            case_id=case_id,
+            result=result,
         )
     ).parsed

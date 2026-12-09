@@ -17,7 +17,7 @@ from axonpush._internal.api.models import (
     DeleteOutputBody,
     ListOutputBody,
     OccurrencesOutputBody,
-    UpdateInputBody as UpdateInputBody,
+    UpdateInputBody1 as UpdateInputBody,
     CreateOutputBody,
 )
 

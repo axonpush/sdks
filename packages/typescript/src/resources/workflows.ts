@@ -46,7 +46,7 @@ import type {
   DeploymentPreviewInputBody,
   DiffInputBody1,
   DiffOutputBody1,
-  Disposition,
+  DispositionRequest,
   FactsInputBody,
   Proposal,
   RegisterSourceInputBody,
@@ -175,7 +175,7 @@ export class WorkflowsResource {
     });
   }
 
-  /** Close case ingestion and retain its history for 90 days; this does not verify completion. `POST /workspaces/{workspaceId}/workflows/cases/{caseKey}/close` */
+  /** Close case ingestion and retain its history for 90 days; this does not verify completion. Accepts workspaces:manage, or events:publish from the publisher bound to a source of the case's evidence. `POST /workspaces/{workspaceId}/workflows/cases/{caseKey}/close` */
   async close(
     workspaceId: string,
     caseKey: string,
@@ -189,7 +189,7 @@ export class WorkflowsResource {
     workspaceId: string,
     caseKey: string,
     obligationId: string,
-    body: Disposition,
+    body: DispositionRequest,
     query: WorkflowsDispositionData["query"] = {},
   ): Promise<StatusOutputBody | null> {
     return this.client.invoke(workflowsDisposition, {
@@ -275,7 +275,7 @@ export class WorkflowsResource {
     });
   }
 
-  /** Start here: workflow setup questions, the tool sequence from runtime connection to evaluated case, and a booking example; read-only. `GET /workspaces/{workspaceId}/workflows/describe` */
+  /** Start here: workflow setup questions, the tool sequence from runtime connection to evaluated case, and a refund example; read-only. `GET /workspaces/{workspaceId}/workflows/describe` */
   async describe(
     workspaceId: string,
     query: WorkflowsDescribeData["query"] = {},

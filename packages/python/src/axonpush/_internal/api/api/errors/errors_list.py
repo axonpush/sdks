@@ -7,6 +7,7 @@ import httpx
 from ... import errors
 from ...client import AuthenticatedClient, Client
 from ...models.error_model import ErrorModel
+from ...models.errors_list_category import ErrorsListCategory
 from ...models.errors_list_status import ErrorsListStatus
 from ...models.list_errors_output_body import ListErrorsOutputBody
 from ...types import UNSET, Response, Unset
@@ -14,6 +15,9 @@ from ...types import UNSET, Response, Unset
 
 def _get_kwargs(
     *,
+    environment_id: str | Unset = UNSET,
+    environment: str | Unset = UNSET,
+    category: ErrorsListCategory | Unset = UNSET,
     since: str | Unset = UNSET,
     until: str | Unset = UNSET,
     status: ErrorsListStatus | Unset = UNSET,
@@ -24,6 +28,16 @@ def _get_kwargs(
 ) -> dict[str, Any]:
 
     params: dict[str, Any] = {}
+
+    params["environmentId"] = environment_id
+
+    params["environment"] = environment
+
+    json_category: str | Unset = UNSET
+    if not isinstance(category, Unset):
+        json_category = category.value
+
+    params["category"] = json_category
 
     params["since"] = since
 
@@ -81,6 +95,9 @@ def _build_response(
 def sync_detailed(
     *,
     client: AuthenticatedClient | Client,
+    environment_id: str | Unset = UNSET,
+    environment: str | Unset = UNSET,
+    category: ErrorsListCategory | Unset = UNSET,
     since: str | Unset = UNSET,
     until: str | Unset = UNSET,
     status: ErrorsListStatus | Unset = UNSET,
@@ -92,6 +109,11 @@ def sync_detailed(
     """List error Issues (grouped by fingerprint) with triage state
 
     Args:
+        environment_id (str | Unset): Filter by environment id or slug
+        environment (str | Unset): Same as environmentId; environmentId wins when both are sent
+        category (ErrorsListCategory | Unset): application excludes synthetic HTTP 4xx issues;
+            http_client includes only those HTTP 4xx observations; omitted/all includes everything.
+            Applied before pagination.
         since (str | Unset): Window start (RFC3339); defaults to 24h before until
         until (str | Unset): Window end (RFC3339); defaults to now
         status (ErrorsListStatus | Unset): Triage status filter (default unresolved)
@@ -109,6 +131,9 @@ def sync_detailed(
     """
 
     kwargs = _get_kwargs(
+        environment_id=environment_id,
+        environment=environment,
+        category=category,
         since=since,
         until=until,
         status=status,
@@ -128,6 +153,9 @@ def sync_detailed(
 def sync(
     *,
     client: AuthenticatedClient | Client,
+    environment_id: str | Unset = UNSET,
+    environment: str | Unset = UNSET,
+    category: ErrorsListCategory | Unset = UNSET,
     since: str | Unset = UNSET,
     until: str | Unset = UNSET,
     status: ErrorsListStatus | Unset = UNSET,
@@ -139,6 +167,11 @@ def sync(
     """List error Issues (grouped by fingerprint) with triage state
 
     Args:
+        environment_id (str | Unset): Filter by environment id or slug
+        environment (str | Unset): Same as environmentId; environmentId wins when both are sent
+        category (ErrorsListCategory | Unset): application excludes synthetic HTTP 4xx issues;
+            http_client includes only those HTTP 4xx observations; omitted/all includes everything.
+            Applied before pagination.
         since (str | Unset): Window start (RFC3339); defaults to 24h before until
         until (str | Unset): Window end (RFC3339); defaults to now
         status (ErrorsListStatus | Unset): Triage status filter (default unresolved)
@@ -157,6 +190,9 @@ def sync(
 
     return sync_detailed(
         client=client,
+        environment_id=environment_id,
+        environment=environment,
+        category=category,
         since=since,
         until=until,
         status=status,
@@ -170,6 +206,9 @@ def sync(
 async def asyncio_detailed(
     *,
     client: AuthenticatedClient | Client,
+    environment_id: str | Unset = UNSET,
+    environment: str | Unset = UNSET,
+    category: ErrorsListCategory | Unset = UNSET,
     since: str | Unset = UNSET,
     until: str | Unset = UNSET,
     status: ErrorsListStatus | Unset = UNSET,
@@ -181,6 +220,11 @@ async def asyncio_detailed(
     """List error Issues (grouped by fingerprint) with triage state
 
     Args:
+        environment_id (str | Unset): Filter by environment id or slug
+        environment (str | Unset): Same as environmentId; environmentId wins when both are sent
+        category (ErrorsListCategory | Unset): application excludes synthetic HTTP 4xx issues;
+            http_client includes only those HTTP 4xx observations; omitted/all includes everything.
+            Applied before pagination.
         since (str | Unset): Window start (RFC3339); defaults to 24h before until
         until (str | Unset): Window end (RFC3339); defaults to now
         status (ErrorsListStatus | Unset): Triage status filter (default unresolved)
@@ -198,6 +242,9 @@ async def asyncio_detailed(
     """
 
     kwargs = _get_kwargs(
+        environment_id=environment_id,
+        environment=environment,
+        category=category,
         since=since,
         until=until,
         status=status,
@@ -215,6 +262,9 @@ async def asyncio_detailed(
 async def asyncio(
     *,
     client: AuthenticatedClient | Client,
+    environment_id: str | Unset = UNSET,
+    environment: str | Unset = UNSET,
+    category: ErrorsListCategory | Unset = UNSET,
     since: str | Unset = UNSET,
     until: str | Unset = UNSET,
     status: ErrorsListStatus | Unset = UNSET,
@@ -226,6 +276,11 @@ async def asyncio(
     """List error Issues (grouped by fingerprint) with triage state
 
     Args:
+        environment_id (str | Unset): Filter by environment id or slug
+        environment (str | Unset): Same as environmentId; environmentId wins when both are sent
+        category (ErrorsListCategory | Unset): application excludes synthetic HTTP 4xx issues;
+            http_client includes only those HTTP 4xx observations; omitted/all includes everything.
+            Applied before pagination.
         since (str | Unset): Window start (RFC3339); defaults to 24h before until
         until (str | Unset): Window end (RFC3339); defaults to now
         status (ErrorsListStatus | Unset): Triage status filter (default unresolved)
@@ -245,6 +300,9 @@ async def asyncio(
     return (
         await asyncio_detailed(
             client=client,
+            environment_id=environment_id,
+            environment=environment,
+            category=category,
             since=since,
             until=until,
             status=status,

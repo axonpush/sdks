@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Any, BinaryIO, Generator, TextIO, TypeVar, cas
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..models.get_trace_output_body_category import GetTraceOutputBodyCategory
 from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
@@ -24,6 +25,8 @@ class GetTraceOutputBody:
         trace_id (str):
         schema (str | Unset): A URL to the JSON Schema for this object.
         archived (bool | Unset): true when the spans were read from the archive (traces.getArchived)
+        category (GetTraceOutputBodyCategory | Unset): Classification of the spans on this page: agent when any is agent
+            work
         next_cursor (str | Unset):
     """
 
@@ -32,6 +35,7 @@ class GetTraceOutputBody:
     trace_id: str
     schema: str | Unset = UNSET
     archived: bool | Unset = UNSET
+    category: GetTraceOutputBodyCategory | Unset = UNSET
     next_cursor: str | Unset = UNSET
 
     def to_dict(self) -> dict[str, Any]:
@@ -55,6 +59,10 @@ class GetTraceOutputBody:
 
         archived = self.archived
 
+        category: str | Unset = UNSET
+        if not isinstance(self.category, Unset):
+            category = self.category.value
+
         next_cursor = self.next_cursor
 
         field_dict: dict[str, Any] = {}
@@ -70,6 +78,8 @@ class GetTraceOutputBody:
             field_dict["$schema"] = schema
         if archived is not UNSET:
             field_dict["archived"] = archived
+        if category is not UNSET:
+            field_dict["category"] = category
         if next_cursor is not UNSET:
             field_dict["nextCursor"] = next_cursor
 
@@ -108,6 +118,13 @@ class GetTraceOutputBody:
 
         archived = d.pop("archived", UNSET)
 
+        _category = d.pop("category", UNSET)
+        category: GetTraceOutputBodyCategory | Unset
+        if isinstance(_category, Unset):
+            category = UNSET
+        else:
+            category = GetTraceOutputBodyCategory(_category)
+
         next_cursor = d.pop("nextCursor", UNSET)
 
         get_trace_output_body = cls(
@@ -116,6 +133,7 @@ class GetTraceOutputBody:
             trace_id=trace_id,
             schema=schema,
             archived=archived,
+            category=category,
             next_cursor=next_cursor,
         )
 

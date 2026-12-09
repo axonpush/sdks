@@ -9,7 +9,8 @@ from attrs import field as _attrs_field
 from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
-    from ..models.alert_rule_dto import AlertRuleDTO
+    from ..models.price import Price
+    from ..models.registry_info import RegistryInfo
 
 
 T = TypeVar("T", bound="ListOutputBody")
@@ -19,25 +20,34 @@ T = TypeVar("T", bound="ListOutputBody")
 class ListOutputBody:
     """
     Attributes:
-        data (list[AlertRuleDTO] | None):
+        prices (list[Price] | None):
+        registry (RegistryInfo):
+        total (int):
         schema (str | Unset): A URL to the JSON Schema for this object.
     """
 
-    data: list[AlertRuleDTO] | None
+    prices: list[Price] | None
+    registry: RegistryInfo
+    total: int
     schema: str | Unset = UNSET
 
     def to_dict(self) -> dict[str, Any]:
-        from ..models.alert_rule_dto import AlertRuleDTO
+        from ..models.price import Price
+        from ..models.registry_info import RegistryInfo
 
-        data: list[dict[str, Any]] | None
-        if isinstance(self.data, list):
-            data = []
-            for data_type_0_item_data in self.data:
-                data_type_0_item = data_type_0_item_data.to_dict()
-                data.append(data_type_0_item)
+        prices: list[dict[str, Any]] | None
+        if isinstance(self.prices, list):
+            prices = []
+            for prices_type_0_item_data in self.prices:
+                prices_type_0_item = prices_type_0_item_data.to_dict()
+                prices.append(prices_type_0_item)
 
         else:
-            data = self.data
+            prices = self.prices
+
+        registry = self.registry.to_dict()
+
+        total = self.total
 
         schema = self.schema
 
@@ -45,7 +55,9 @@ class ListOutputBody:
 
         field_dict.update(
             {
-                "data": data,
+                "prices": prices,
+                "registry": registry,
+                "total": total,
             }
         )
         if schema is not UNSET:
@@ -55,34 +67,41 @@ class ListOutputBody:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.alert_rule_dto import AlertRuleDTO
+        from ..models.price import Price
+        from ..models.registry_info import RegistryInfo
 
         d = dict(src_dict)
 
-        def _parse_data(data: object) -> list[AlertRuleDTO] | None:
+        def _parse_prices(data: object) -> list[Price] | None:
             if data is None:
                 return data
             try:
                 if not isinstance(data, list):
                     raise TypeError()
-                data_type_0 = []
-                _data_type_0 = data
-                for data_type_0_item_data in _data_type_0:
-                    data_type_0_item = AlertRuleDTO.from_dict(data_type_0_item_data)
+                prices_type_0 = []
+                _prices_type_0 = data
+                for prices_type_0_item_data in _prices_type_0:
+                    prices_type_0_item = Price.from_dict(prices_type_0_item_data)
 
-                    data_type_0.append(data_type_0_item)
+                    prices_type_0.append(prices_type_0_item)
 
-                return data_type_0
+                return prices_type_0
             except (TypeError, ValueError, AttributeError, KeyError):
                 pass
-            return cast(list[AlertRuleDTO] | None, data)
+            return cast(list[Price] | None, data)
 
-        data = _parse_data(d.pop("data"))
+        prices = _parse_prices(d.pop("prices"))
+
+        registry = RegistryInfo.from_dict(d.pop("registry"))
+
+        total = d.pop("total")
 
         schema = d.pop("$schema", UNSET)
 
         list_output_body = cls(
-            data=data,
+            prices=prices,
+            registry=registry,
+            total=total,
             schema=schema,
         )
 

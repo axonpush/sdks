@@ -37,7 +37,7 @@ import type {
   LedgerPolicy,
   LedgerPolicyUpdate,
   ListJobsOutputBody,
-  ListOutputBody2,
+  ListOutputBody3,
   ProofOutputBody,
   RecoverJobInputBody,
   ReleaseHoldInputBody,
@@ -54,7 +54,7 @@ export class AuditResource {
   constructor(private readonly client: ResourceClient) {}
 
   /** List audit log entries. `GET /audit-logs` */
-  async list(query: AuditListData["query"] = {}): Promise<ListOutputBody2 | null> {
+  async list(query: AuditListData["query"] = {}): Promise<ListOutputBody3 | null> {
     return this.client.invoke(auditList, { query });
   }
 

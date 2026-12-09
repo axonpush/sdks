@@ -102,10 +102,10 @@ import type {
   ComplianceActionBody,
   ComplianceOverview,
   ComplianceRecord,
-  ImportInputBody,
+  ImportInputBody1,
   ImportOutputBody,
   ListOutputBody,
-  ListOutputBody3,
+  ListOutputBody4,
   NdaInputBody,
   ObligationsOutputBody,
   PatchInputBody,
@@ -137,7 +137,7 @@ export class AuditProductResource {
   /** List agents. `GET /audit/agents` */
   async agentsList(
     query: AuditProductAgentsListData["query"] = {},
-  ): Promise<ListOutputBody3 | null> {
+  ): Promise<ListOutputBody4 | null> {
     return this.client.invoke(auditProductAgentsList, { query });
   }
 
@@ -515,7 +515,7 @@ export class AuditProductResource {
   }
 
   /** Atomically import training completion CSV. `POST /audit/training/import` */
-  async trainingImport(body: ImportInputBody): Promise<ImportOutputBody | null> {
+  async trainingImport(body: ImportInputBody1): Promise<ImportOutputBody | null> {
     return this.client.invoke(auditProductTrainingImport, { body });
   }
 

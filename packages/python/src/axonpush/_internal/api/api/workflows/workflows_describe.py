@@ -65,7 +65,7 @@ def sync_detailed(
     environment: str | Unset = UNSET,
 ) -> Response[ErrorModel | WorkflowSetupGuide]:
     """Start here: workflow setup questions, the tool sequence from runtime connection to evaluated case,
-    and a booking example; read-only
+    and a refund example; read-only
 
      Choose the workspace and an explicit environment first. Read this guide before generating hooks,
     connecting a runtime or deploying a workflow. Ask the user only what the repository cannot answer.
@@ -102,7 +102,7 @@ def sync(
     environment: str | Unset = UNSET,
 ) -> ErrorModel | WorkflowSetupGuide | None:
     """Start here: workflow setup questions, the tool sequence from runtime connection to evaluated case,
-    and a booking example; read-only
+    and a refund example; read-only
 
      Choose the workspace and an explicit environment first. Read this guide before generating hooks,
     connecting a runtime or deploying a workflow. Ask the user only what the repository cannot answer.
@@ -134,7 +134,7 @@ async def asyncio_detailed(
     environment: str | Unset = UNSET,
 ) -> Response[ErrorModel | WorkflowSetupGuide]:
     """Start here: workflow setup questions, the tool sequence from runtime connection to evaluated case,
-    and a booking example; read-only
+    and a refund example; read-only
 
      Choose the workspace and an explicit environment first. Read this guide before generating hooks,
     connecting a runtime or deploying a workflow. Ask the user only what the repository cannot answer.
@@ -169,7 +169,7 @@ async def asyncio(
     environment: str | Unset = UNSET,
 ) -> ErrorModel | WorkflowSetupGuide | None:
     """Start here: workflow setup questions, the tool sequence from runtime connection to evaluated case,
-    and a booking example; read-only
+    and a refund example; read-only
 
      Choose the workspace and an explicit environment first. Read this guide before generating hooks,
     connecting a runtime or deploying a workflow. Ask the user only what the repository cannot answer.

@@ -12,6 +12,7 @@ from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
     from ..models.activity_observation import ActivityObservation
+    from ..models.activity_record_names import ActivityRecordNames
 
 
 T = TypeVar("T", bound="ActivityRecord")
@@ -24,8 +25,9 @@ class ActivityRecord:
         observation (ActivityObservation):
         projected_at (datetime.datetime | None):
         received_at (datetime.datetime):
-        label (str | Unset): Plain-language title from the matching event rule's label
+        label (str | Unset): Plain-language title from the matching event rule's label, with placeholders filled in
         masked (list[str] | None | Unset):
+        names (ActivityRecordNames | Unset): Display names of the records this observation references, keyed by type:id
     """
 
     observation: ActivityObservation
@@ -33,9 +35,11 @@ class ActivityRecord:
     received_at: datetime.datetime
     label: str | Unset = UNSET
     masked: list[str] | None | Unset = UNSET
+    names: ActivityRecordNames | Unset = UNSET
 
     def to_dict(self) -> dict[str, Any]:
         from ..models.activity_observation import ActivityObservation
+        from ..models.activity_record_names import ActivityRecordNames
 
         observation = self.observation.to_dict()
 
@@ -58,6 +62,10 @@ class ActivityRecord:
         else:
             masked = self.masked
 
+        names: dict[str, Any] | Unset = UNSET
+        if not isinstance(self.names, Unset):
+            names = self.names.to_dict()
+
         field_dict: dict[str, Any] = {}
 
         field_dict.update(
@@ -71,12 +79,15 @@ class ActivityRecord:
             field_dict["label"] = label
         if masked is not UNSET:
             field_dict["masked"] = masked
+        if names is not UNSET:
+            field_dict["names"] = names
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         from ..models.activity_observation import ActivityObservation
+        from ..models.activity_record_names import ActivityRecordNames
 
         d = dict(src_dict)
         observation = ActivityObservation.from_dict(d.pop("observation"))
@@ -117,12 +128,20 @@ class ActivityRecord:
 
         masked = _parse_masked(d.pop("masked", UNSET))
 
+        _names = d.pop("names", UNSET)
+        names: ActivityRecordNames | Unset
+        if isinstance(_names, Unset):
+            names = UNSET
+        else:
+            names = ActivityRecordNames.from_dict(_names)
+
         activity_record = cls(
             observation=observation,
             projected_at=projected_at,
             received_at=received_at,
             label=label,
             masked=masked,
+            names=names,
         )
 
         return activity_record

@@ -6,7 +6,7 @@ import httpx
 
 from ... import errors
 from ...client import AuthenticatedClient, Client
-from ...models.disposition import Disposition
+from ...models.disposition_request import DispositionRequest
 from ...models.error_model import ErrorModel
 from ...models.status_output_body import StatusOutputBody
 from ...types import UNSET, Response, Unset
@@ -17,7 +17,7 @@ def _get_kwargs(
     case_key: str,
     obligation_id: str,
     *,
-    body: Disposition,
+    body: DispositionRequest,
     environment: str | Unset = UNSET,
 ) -> dict[str, Any]:
     headers: dict[str, Any] = {}
@@ -76,7 +76,7 @@ def sync_detailed(
     obligation_id: str,
     *,
     client: AuthenticatedClient | Client,
-    body: Disposition,
+    body: DispositionRequest,
     environment: str | Unset = UNSET,
 ) -> Response[ErrorModel | StatusOutputBody]:
     """Record an audited human disposition; acknowledgement does not verify completion
@@ -86,7 +86,7 @@ def sync_detailed(
         case_key (str):
         obligation_id (str):
         environment (str | Unset):
-        body (Disposition):
+        body (DispositionRequest):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -117,7 +117,7 @@ def sync(
     obligation_id: str,
     *,
     client: AuthenticatedClient | Client,
-    body: Disposition,
+    body: DispositionRequest,
     environment: str | Unset = UNSET,
 ) -> ErrorModel | StatusOutputBody | None:
     """Record an audited human disposition; acknowledgement does not verify completion
@@ -127,7 +127,7 @@ def sync(
         case_key (str):
         obligation_id (str):
         environment (str | Unset):
-        body (Disposition):
+        body (DispositionRequest):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -153,7 +153,7 @@ async def asyncio_detailed(
     obligation_id: str,
     *,
     client: AuthenticatedClient | Client,
-    body: Disposition,
+    body: DispositionRequest,
     environment: str | Unset = UNSET,
 ) -> Response[ErrorModel | StatusOutputBody]:
     """Record an audited human disposition; acknowledgement does not verify completion
@@ -163,7 +163,7 @@ async def asyncio_detailed(
         case_key (str):
         obligation_id (str):
         environment (str | Unset):
-        body (Disposition):
+        body (DispositionRequest):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -192,7 +192,7 @@ async def asyncio(
     obligation_id: str,
     *,
     client: AuthenticatedClient | Client,
-    body: Disposition,
+    body: DispositionRequest,
     environment: str | Unset = UNSET,
 ) -> ErrorModel | StatusOutputBody | None:
     """Record an audited human disposition; acknowledgement does not verify completion
@@ -202,7 +202,7 @@ async def asyncio(
         case_key (str):
         obligation_id (str):
         environment (str | Unset):
-        body (Disposition):
+        body (DispositionRequest):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.

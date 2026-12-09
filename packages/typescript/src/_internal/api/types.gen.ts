@@ -336,14 +336,22 @@ export type ActivityAttribute = {
      */
     failure?: Array<string> | null;
     /**
+     * Bookkeeping shown only under technical details, for an attribute that also holds another role
+     */
+    internal?: boolean;
+    /**
      * Stable attribute key sent in observation attributes and stored on entities
      */
     key: string;
     label?: string;
     /**
-     * For text: maximum length, default 200
+     * For text: maximum length in bytes, default 200; above 1000 needs multiline
      */
     maxLength?: number;
+    /**
+     * For text: line breaks are allowed, for message bodies and other content
+     */
+    multiline?: boolean;
     /**
      * For a ref: the value is a list of up to 20 identifiers
      */
@@ -353,13 +361,13 @@ export type ActivityAttribute = {
      */
     pending?: Array<string> | null;
     /**
-     * Personal data: masked unless the caller is an owner/admin or holds profiles:read
+     * Personal data: visible to members of the organisation, masked for API keys without profiles:read
      */
     personal?: boolean;
     /**
-     * Product meaning that generic views, analytics and alerts read through. expected_duration is in seconds.
+     * Product meaning that generic views, analytics and alerts read through. expected_duration is in seconds. internal marks bookkeeping shown only under technical details; several attributes may hold it.
      */
-    role?: 'outcome' | 'state' | 'actor_side' | 'client' | 'client_confidence' | 'duration' | 'expected_duration' | 'wait_reason' | 'next_actor' | 'evidence' | 'display_name' | 'display_subtitle' | 'avatar' | 'last_action' | 'connection' | 'noise';
+    role?: 'outcome' | 'state' | 'actor_side' | 'client' | 'client_confidence' | 'duration' | 'expected_duration' | 'wait_reason' | 'next_actor' | 'evidence' | 'display_name' | 'display_subtitle' | 'avatar' | 'last_action' | 'connection' | 'noise' | 'internal';
     /**
      * A scoping key: access grants may restrict members and API keys to records carrying listed values of this attribute (for example a company ref)
      */
@@ -663,6 +671,10 @@ export type ActivityEntityDefinition = {
     fields?: Array<string> | null;
     label?: string;
     /**
+     * Field or profile keys that are personal on this entity even when the attribute is not, e.g. a person's display name
+     */
+    personal?: Array<string> | null;
+    /**
      * Attribute keys settable through identify
      */
     profile?: Array<string> | null;
@@ -698,7 +710,7 @@ export type ActivityEventRule = {
      */
     erase?: boolean;
     /**
-     * Plain-language title shown for this event in timelines, e.g. Requested guidance on a compensation proposal
+     * Plain-language title shown for this event in timelines, e.g. Requested guidance on a compensation proposal. {key} inserts an attribute's value; {senderName} inserts the name of the record the sender ref attribute (senderId, senderAgentId) points at
      */
     label?: string;
     /**
@@ -1038,13 +1050,25 @@ export type ActivityReceipt = {
 
 export type ActivityRecord = {
     /**
-     * Plain-language title from the matching event rule's label
+     * Plain-language title from the matching event rule's label, with placeholders filled in
      */
     label?: string;
     masked?: Array<string> | null;
+    /**
+     * Display names of the records this observation references, keyed by type:id
+     */
+    names?: {
+        [key: string]: ActivityRefName;
+    };
     observation: ActivityObservation;
     projectedAt: string | null;
     receivedAt: string;
+};
+
+export type ActivityRefName = {
+    email?: string;
+    name?: string;
+    subtitle?: string;
 };
 
 export type ActivityRevision = {
@@ -1323,14 +1347,174 @@ export type ActivityWorkspaceSpec = {
     views?: Array<ActivityView> | null;
 };
 
+export type AddDatasetItemsInputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    items: Array<NewItem> | null;
+    note?: string;
+};
+
+export type AddItemsInputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    /**
+     * round_robin spreads the items over the queue's assignees
+     */
+    assign?: 'none' | 'round_robin';
+    items: Array<QueueTarget> | null;
+};
+
+export type AddItemsOutputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    added: number;
+    /**
+     * Items already in the queue
+     */
+    skipped: number;
+};
+
+export type AgentDto = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    agent: string;
+    firstSeen?: string;
+    lastSeen?: string;
+    models: Array<NamedCountDto> | null;
+    tools: Array<NamedCountDto> | null;
+    totals: RunStatsDto;
+    /**
+     * Distinct end users in the agent's runs
+     */
+    users: number;
+    /**
+     * Most recently seen first, at most 20
+     */
+    versions: Array<AgentVersionDto> | null;
+};
+
+export type AgentEdge = {
+    count: number;
+    from: string;
+    kinds: Array<string> | null;
+    to: string;
+};
+
+export type AgentReleaseDiff = {
+    agentName: string;
+    baseline?: AgentReleaseProfile;
+    changes: Array<ComponentChange> | null;
+    current?: AgentReleaseProfile;
+    status: 'added' | 'removed' | 'changed' | 'unchanged';
+};
+
+export type AgentReleaseProfile = {
+    /**
+     * Omitted when no run carried a cost
+     */
+    avgCostUsd?: number;
+    avgTokens: number;
+    /**
+     * 0..1
+     */
+    failureRate: number;
+    failures: number;
+    models: Array<ComponentUse> | null;
+    p50Ms: number;
+    p95Ms: number;
+    /**
+     * name@version
+     */
+    prompts: Array<ComponentUse> | null;
+    providers: Array<ComponentUse> | null;
+    runs: number;
+    tools: Array<ComponentUse> | null;
+    versions: Array<ComponentUse> | null;
+};
+
+export type AgentStatsDto = {
+    agent: string;
+    costPerRun: number;
+    costUsd: number;
+    failed: number;
+    /**
+     * failed / runs, 0..1
+     */
+    failureRate: number;
+    lastSeen: string;
+    p50Ms: number;
+    p95Ms: number;
+    points: Array<LatencyPointDto> | null;
+    /**
+     * rejected / runs, 0..1
+     */
+    refusalRate: number;
+    rejected: number;
+    runs: number;
+    tokens: number;
+};
+
+export type AgentVersionDto = {
+    costPerRun: number;
+    costUsd: number;
+    failed: number;
+    /**
+     * failed / runs, 0..1
+     */
+    failureRate: number;
+    firstSeen: string;
+    lastSeen: string;
+    models: Array<string> | null;
+    p50Ms: number;
+    p95Ms: number;
+    /**
+     * rejected / runs, 0..1
+     */
+    refusalRate: number;
+    rejected: number;
+    runs: number;
+    tokens: number;
+    tools: Array<string> | null;
+    version: string;
+};
+
+export type AgentsDto = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    agents: Array<AgentStatsDto> | null;
+    bucketMs: number;
+};
+
 export type AlertOccurrenceDto = {
+    /**
+     * Anomaly mode: the median of the rule's history
+     */
+    baseline?: number;
     firedAt: string;
+    /**
+     * The level the rule moved to; ok is a recovery
+     */
+    level: 'ok' | 'warning' | 'critical' | 'no_data';
     message?: string;
     metric: string;
     occurrenceId: string;
     state: string;
     threshold: number;
     value: number;
+    /**
+     * Anomaly mode: robust deviations from the baseline
+     */
+    zscore?: number;
 };
 
 export type AlertRuleDto = {
@@ -1338,6 +1522,7 @@ export type AlertRuleDto = {
      * A URL to the JSON Schema for this object.
      */
     readonly $schema?: string;
+    agentName?: string;
     alertRuleId: string;
     appId?: string;
     createdAt: string;
@@ -1346,14 +1531,27 @@ export type AlertRuleDto = {
     enabled: boolean;
     environmentId?: string;
     metric: string;
+    /**
+     * threshold compares the value; anomaly compares its robust z-score against the rule's own last 24 hours
+     */
+    mode: 'threshold' | 'anomaly';
     model?: string;
     name: string;
+    /**
+     * What an empty window means: recover (ok), keep the last state, or alert
+     */
+    noDataPolicy: 'ok' | 'keep' | 'alert';
     operator: string;
     orgId: string;
     release?: string;
+    scoreName?: string;
     service?: string;
+    state: 'ok' | 'warning' | 'critical' | 'no_data';
+    stateChangedAt?: string;
     threshold: number;
+    toolName?: string;
     updatedAt: string;
+    warningThreshold?: number;
 };
 
 export type AnalyticsCapability = {
@@ -1435,6 +1633,41 @@ export type AuditCapability = {
     formats: Array<string> | null;
 };
 
+export type BackfillBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    /**
+     * nextCursor from the previous call
+     */
+    cursor?: string;
+    /**
+     * Window start (RFC3339); defaults to 30 days ago
+     */
+    since?: string;
+    /**
+     * Window end (RFC3339); defaults to now
+     */
+    until?: string;
+};
+
+export type BackfillResult = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    done: boolean;
+    nextCursor?: string;
+    scanned: number;
+    unchanged: number;
+    /**
+     * Model calls whose model has no price yet
+     */
+    unpriced: number;
+    updated: number;
+};
+
 export type BatchInputBody = {
     /**
      * A URL to the JSON Schema for this object.
@@ -1508,6 +1741,63 @@ export type Bundle = {
     source_hash: string;
 };
 
+export type CacheDto = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    bucket: 'hour' | 'day';
+    cacheReadTokens: number;
+    cacheWriteTokens: number;
+    cachedCalls: number;
+    calls: number;
+    hitRatio: number;
+    inputTokens: number;
+    models: Array<CacheModelDto> | null;
+    reuseRatio?: number;
+    /**
+     * Savings over models with a known price
+     */
+    savingsUsd: number;
+    series: Array<CachePointDto> | null;
+    since: string;
+    /**
+     * Models with cache reads whose savings could not be priced
+     */
+    unpricedModels: number;
+    until: string;
+};
+
+export type CacheModelDto = {
+    cacheReadTokens: number;
+    cacheWriteTokens: number;
+    cachedCalls: number;
+    calls: number;
+    costUsd: number;
+    /**
+     * Share of prompt tokens read from cache (0-1)
+     */
+    hitRatio: number;
+    inputTokens: number;
+    model: string;
+    provider: string;
+    /**
+     * Cache reads per cache write token; absent when nothing was written
+     */
+    reuseRatio?: number;
+    /**
+     * What cache reads saved against full input price; absent when the price is unknown
+     */
+    savingsUsd?: number;
+};
+
+export type CachePointDto = {
+    cacheReadTokens: number;
+    hitRatio: number;
+    inputTokens: number;
+    start: string;
+};
+
 export type CapabilitiesOutputBody = {
     /**
      * A URL to the JSON Schema for this object.
@@ -1551,6 +1841,83 @@ export type CasesOutputBody = {
     readonly $schema?: string;
     cases: Array<Case> | null;
     next_cursor?: string;
+    /**
+     * On the first page only: every matching case counted by result, before the result filter
+     */
+    totals?: {
+        [key: string]: number;
+    };
+};
+
+export type CausalityEdge = {
+    /**
+     * The earlier trace: the cause
+     */
+    from: string;
+    /**
+     * The span in the cause that the link points to
+     */
+    fromSpanId?: string;
+    /**
+     * caused_by, reply_to, job_origin, inbound_client or link
+     */
+    kind: string;
+    /**
+     * The later trace: the effect
+     */
+    to: string;
+    /**
+     * The span in the effect that holds the link
+     */
+    toSpanId?: string;
+};
+
+export type CausalityNode = {
+    agentName?: string;
+    /**
+     * Links between this trace and the one asked about
+     */
+    hops: number;
+    /**
+     * The trace asked about
+     */
+    root: boolean;
+    startedAt: string;
+    status: 'ok' | 'error';
+    title: string;
+    traceId: string;
+    userId?: string;
+};
+
+export type CausalityOutputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    /**
+     * Which agent's work caused which agent's, with counts
+     */
+    agentEdges: Array<AgentEdge> | null;
+    edges: Array<CausalityEdge> | null;
+    /**
+     * Traces in start order
+     */
+    nodes: Array<CausalityNode> | null;
+    traceId: string;
+    /**
+     * true when the chain has more than 60 traces
+     */
+    truncated: boolean;
+};
+
+export type ChangeOutputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    added: number;
+    skipped?: number;
+    version: number;
 };
 
 export type ChangesOutputBody = {
@@ -1575,6 +1942,31 @@ export type ChannelDto = {
     name: string;
     orgId: string;
     updatedAt?: string;
+};
+
+export type ChatMessage = {
+    content: string;
+    /**
+     * system, user, assistant or tool
+     */
+    role: 'system' | 'user' | 'assistant' | 'tool';
+    toolCallId?: string;
+    toolCalls?: Array<ChatToolCall> | null;
+};
+
+export type ChatTool = {
+    description?: string;
+    name: string;
+    /**
+     * JSON schema of the arguments
+     */
+    parameters?: unknown;
+};
+
+export type ChatToolCall = {
+    arguments: string;
+    id?: string;
+    name: string;
 };
 
 export type CheckoutInputBody = {
@@ -1621,6 +2013,77 @@ export type ClaimedKey = {
      * SENTRY_DSN minted alongside the key by workspaces.connect
      */
     sentryDsn?: string;
+};
+
+export type CodeConfig = {
+    expression: string;
+};
+
+export type Column = {
+    name: string;
+    type: string;
+};
+
+export type CommentAnchor = {
+    end: number;
+    /**
+     * Which text: input, output or an attribute key
+     */
+    field: string;
+    /**
+     * The selected text, so the anchor can be found again or marked detached
+     */
+    quote: string;
+    start: number;
+};
+
+export type CommentDto = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    anchor?: CommentAnchor;
+    authorId: string;
+    body: string;
+    createdAt: string;
+    id: string;
+    resolved: boolean;
+    sessionId?: string;
+    spanId?: string;
+    traceId?: string;
+    updatedAt: string;
+};
+
+export type CommentsOutputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    comments: Array<CommentDto> | null;
+};
+
+export type CompareOutputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    deltas: {
+        [key: string]: {
+            [key: string]: number;
+        };
+    };
+    experiments: Array<ExperimentDto> | null;
+    rows: Array<CompareRow> | null;
+    scoreNames: Array<string> | null;
+};
+
+export type CompareRow = {
+    expectedOutput?: unknown;
+    input?: unknown;
+    itemId: string;
+    results: {
+        [key: string]: ExperimentResultDto;
+    };
 };
 
 export type ComplianceActionBody = {
@@ -1757,6 +2220,25 @@ export type ComplianceSource = {
     url: string;
 };
 
+export type ComponentChange = {
+    added: Array<string> | null;
+    kind: 'version' | 'model' | 'provider' | 'prompt' | 'tool';
+    removed: Array<string> | null;
+};
+
+export type ComponentUse = {
+    uses: number;
+    value: string;
+};
+
+export type ConfigsOutputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    configs: Array<ScoreConfigDto> | null;
+};
+
 export type ConnectInputBody = {
     /**
      * A URL to the JSON Schema for this object.
@@ -1806,6 +2288,36 @@ export type ConnectionsOutputBody = {
     connections: Array<Connection> | null;
 };
 
+export type ContentMatch = {
+    eventId: string;
+    /**
+     * message, content or log_body
+     */
+    kind: string;
+    /**
+     * Personal data in the snippet was masked
+     */
+    masked?: boolean;
+    model?: string;
+    name: string;
+    occurredAt: string;
+    /**
+     * Text around the first match; personal data is masked for readers without content:read-pii
+     */
+    snippet: string;
+    spanId: string;
+    toolName?: string;
+    traceId: string;
+};
+
+export type ContentSearchOutputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    matches: Array<ContentMatch> | null;
+};
+
 export type Contract = {
     actions?: {
         [key: string]: ActionSpec;
@@ -1827,6 +2339,51 @@ export type Controls = {
     analytics: AnalyticsCapability;
     auditTrail: AuditCapability;
     dataAccess: DataAccessCapability;
+};
+
+export type ConversationDto = {
+    agents: Array<string> | null;
+    clientName: string;
+    conversationId: string;
+    costUsd: number;
+    errorCount: number;
+    firstSeen: string;
+    lastSeen: string;
+    rejectedCount: number;
+    /**
+     * The first ask, else the first tool called
+     */
+    title: string;
+    tools: Array<string> | null;
+    totalTokens: number;
+    traceCount: number;
+    userId: string;
+    userName: string;
+};
+
+export type ConversationDetailDto = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    agents: Array<string> | null;
+    clientName: string;
+    conversationId: string;
+    costUsd: number;
+    errorCount: number;
+    firstSeen: string;
+    lastSeen: string;
+    rejectedCount: number;
+    /**
+     * The first ask, else the first tool called
+     */
+    title: string;
+    tools: Array<string> | null;
+    totalTokens: number;
+    traceCount: number;
+    traces: Array<TraceSummaryDto> | null;
+    userId: string;
+    userName: string;
 };
 
 export type Coverage = {
@@ -1856,6 +2413,55 @@ export type CreateChannelInputBody = {
      * Channel name
      */
     name: string;
+};
+
+export type CreateCommentInputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    anchor?: CommentAnchor;
+    body: string;
+    sessionId?: string;
+    spanId?: string;
+    traceId?: string;
+};
+
+export type CreateCredentialInputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    /**
+     * Stored encrypted and never returned. May be empty for keyless OpenAI-compatible servers.
+     */
+    apiKey: string;
+    /**
+     * Required for openai_compatible; optional proxy for the others
+     */
+    baseUrl?: string;
+    defaultModel?: string;
+    /**
+     * Set to use this key for topic clustering; OpenAI and OpenAI-compatible only
+     */
+    embeddingModel?: string;
+    name: string;
+    provider: 'openai' | 'anthropic' | 'openai_compatible';
+};
+
+export type CreateDestinationInputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    huggingFace?: DatasetExportHuggingFaceConfig;
+    kind: 's3' | 'huggingface';
+    name: string;
+    s3?: DatasetExportS3Config;
+    /**
+     * The S3 secret access key or the Hugging Face token; stored encrypted and never returned
+     */
+    secret: string;
 };
 
 export type CreateEndpointInputBody = {
@@ -1960,27 +2566,52 @@ export type CreateInputBody2 = {
      * A URL to the JSON Schema for this object.
      */
     readonly $schema?: string;
+    /**
+     * Scope to one agent
+     */
+    agentName?: string;
     appId?: string;
+    /**
+     * Remove the warning threshold (update only)
+     */
+    clearWarning?: boolean;
     destination: string;
     destinationType: 'email' | 'webhook';
     enabled?: boolean;
     environmentId?: string;
-    metric: 'error_count' | 'error_rate' | 'latency_ms' | 'cost_usd' | 'lifecycle_open' | 'monitor_failed' | 'crash_free_rate';
+    metric: 'error_count' | 'error_rate' | 'latency_ms' | 'cost_usd' | 'lifecycle_open' | 'monitor_failed' | 'crash_free_rate' | 'tokens' | 'tool_failure_rate' | 'refusal_rate' | 'score';
+    mode?: 'threshold' | 'anomaly';
     model?: string;
     /**
      * Alert rule display name
      */
     name: string;
+    noDataPolicy?: 'ok' | 'keep' | 'alert';
     operator: 'gt' | 'gte' | 'lt' | 'lte';
     /**
      * Release scope; for crash_free_rate, the release whose sessions are measured (empty = all releases)
      */
     release?: string;
     /**
+     * The score the score metric averages
+     */
+    scoreName?: string;
+    /**
      * Service name; the workflow stage for lifecycle_open; the monitor slug for monitor_failed
      */
     service?: string;
+    /**
+     * The critical threshold; rates (error_rate, tool_failure_rate, refusal_rate, crash_free_rate) are percentages from 0 to 100; in anomaly mode, the number of robust standard deviations
+     */
     threshold: number;
+    /**
+     * Scope to one tool
+     */
+    toolName?: string;
+    /**
+     * Fires a warning first; must be reached before threshold
+     */
+    warningThreshold?: number;
 };
 
 export type CreateInputBody3 = {
@@ -2074,6 +2705,7 @@ export type CreateOutputBody = {
      * A URL to the JSON Schema for this object.
      */
     readonly $schema?: string;
+    agentName?: string;
     alertRuleId: string;
     appId?: string;
     createdAt: string;
@@ -2082,14 +2714,27 @@ export type CreateOutputBody = {
     enabled: boolean;
     environmentId?: string;
     metric: string;
+    /**
+     * threshold compares the value; anomaly compares its robust z-score against the rule's own last 24 hours
+     */
+    mode: 'threshold' | 'anomaly';
     model?: string;
     name: string;
+    /**
+     * What an empty window means: recover (ok), keep the last state, or alert
+     */
+    noDataPolicy: 'ok' | 'keep' | 'alert';
     operator: string;
     orgId: string;
     release?: string;
+    scoreName?: string;
     service?: string;
+    state: 'ok' | 'warning' | 'critical' | 'no_data';
+    stateChangedAt?: string;
     threshold: number;
+    toolName?: string;
     updatedAt: string;
+    warningThreshold?: number;
     /**
      * Signs webhook deliveries (X-AxonPush-Timestamp, X-AxonPush-Signature-V2); only returned on create and rotate
      */
@@ -2111,6 +2756,114 @@ export type CreateOutputBody2 = {
     readonly $schema?: string;
     ok: boolean;
     requestId: string;
+};
+
+export type CreatePromptInputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    description?: string;
+    /**
+     * Labels to point at the first version
+     */
+    labels?: Array<string> | null;
+    /**
+     * Letters, digits, dot, underscore, hyphen and slash
+     */
+    name: string;
+    tags?: Array<string> | null;
+    version: PromptVersionBody;
+};
+
+export type CreateReplayInputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    /**
+     * Defaults to the credential matching the step's provider, else the first configured
+     */
+    credentialId?: string;
+    /**
+     * Replaces the step's input messages
+     */
+    messages?: Array<ReplayMessage> | null;
+    /**
+     * Defaults to the step's model
+     */
+    model?: string;
+    params?: ReplayParams;
+    /**
+     * Replaces the step's system instructions
+     */
+    system?: string;
+    /**
+     * Replaces the tools offered
+     */
+    tools?: Array<ReplayTool>;
+};
+
+export type CreateSavedQueryInputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    description?: string;
+    name: string;
+    shared?: boolean;
+    sql: string;
+};
+
+export type CreateSavedViewInputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    name: string;
+    query: string;
+    scope?: 'traces';
+    shared?: boolean;
+};
+
+export type CreateScoreInputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    comment?: string;
+    /**
+     * Score configuration the value must fit; its name is used
+     */
+    configId?: string;
+    /**
+     * Defaults from the value: number numeric, boolean boolean, string categorical. correction holds a rewritten output as a string.
+     */
+    dataType?: 'numeric' | 'categorical' | 'boolean' | 'text' | 'correction';
+    /**
+     * Required unless configId is set
+     */
+    name?: string;
+    /**
+     * Conversation or session the score is about
+     */
+    sessionId?: string;
+    /**
+     * Defaults to annotation for dashboard users and api for API keys
+     */
+    source?: 'api' | 'annotation';
+    /**
+     * Span within the trace
+     */
+    spanId?: string;
+    /**
+     * Trace the score is about; required unless sessionId is set
+     */
+    traceId?: string;
+    /**
+     * A number, boolean or string
+     */
+    value: unknown;
 };
 
 export type CreateTokenInputBody = {
@@ -2153,6 +2906,36 @@ export type CreateTokenOutputBody = {
     tokenId: string;
 };
 
+export type CreateVersionInputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    commitMessage?: string;
+    /**
+     * Anything else the application reads, e.g. tools or a response format
+     */
+    config?: {
+        [key: string]: unknown;
+    };
+    /**
+     * The model credential the playground and experiments use
+     */
+    credentialId?: string;
+    /**
+     * Labels to move to the new version
+     */
+    labels?: Array<string> | null;
+    messages?: Array<ChatMessage> | null;
+    model?: string;
+    params?: ModelParams;
+    text?: string;
+    /**
+     * chat is a list of messages; text is a single template
+     */
+    type: 'chat' | 'text';
+};
+
 export type CreatedKey = {
     /**
      * A URL to the JSON Schema for this object.
@@ -2177,12 +2960,570 @@ export type CreatedOrganizationDto = {
     slug: string;
 };
 
+export type CredentialsOutputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    available: boolean;
+    credentials: Array<LlmCredentialDto> | null;
+};
+
 export type DataAccessCapability = {
     aggregateRetentionDays: number;
     description: string;
     identifiableRetentionDays: number;
     refusedForScoped: Array<string> | null;
     scopedGrants: boolean;
+};
+
+export type DatasetBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    description?: string;
+    metadata?: {
+        [key: string]: unknown;
+    };
+    name: string;
+};
+
+export type DatasetDto = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    createdAt: string;
+    description: string;
+    id: string;
+    itemCount: number;
+    metadata: {
+        [key: string]: unknown;
+    };
+    name: string;
+    updatedAt: string;
+    version: number;
+};
+
+export type DatasetExportBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    deid: DeidProfile;
+    description?: string;
+    destinationIds?: Array<string> | null;
+    format: 'openai_chat' | 'anthropic_messages' | 'sharegpt' | 'huggingface' | 'trajectory' | 'otlp_json' | 'parquet';
+    gates: DatasetExportGates;
+    lawfulBasis: DatasetExportLawfulBasisInput;
+    licence: DatasetExportLicenceInput;
+    /**
+     * Stop after this many records; default 100000
+     */
+    maxRecords?: number;
+    name: string;
+    schedule: DatasetExportSchedule;
+    source: DatasetExportSource;
+};
+
+export type DatasetExportCounts = {
+    bytes: number;
+    candidates: number;
+    excluded: {
+        [key: string]: number;
+    };
+    files: number;
+    records: number;
+};
+
+export type DatasetExportDto = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    createdAt: string;
+    createdBy?: string;
+    /**
+     * Incremental runs take activity after this time
+     */
+    cursorAt?: string;
+    deid: DeidProfile;
+    description: string;
+    destinationIds: Array<string> | null;
+    format: string;
+    gates: DatasetExportGates;
+    id: string;
+    lastRun?: DatasetExportRunDto;
+    lawfulBasis: DatasetLawfulBasis;
+    licence: DatasetLicence;
+    maxRecords: number;
+    name: string;
+    nextRunAt?: string;
+    schedule: DatasetExportSchedule;
+    source: DatasetExportSource;
+    updatedAt: string;
+    /**
+     * Latest version number issued
+     */
+    version: number;
+};
+
+export type DatasetExportDeliveryDto = {
+    attempts: number;
+    createdAt: string;
+    destinationId: string;
+    destinationName: string;
+    error?: string;
+    finishedAt?: string;
+    id: string;
+    kind: string;
+    location?: string;
+    nextAttemptAt?: string;
+    status: 'pending' | 'running' | 'delivered' | 'failed';
+};
+
+export type DatasetExportDestinationDto = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    createdAt: string;
+    huggingFace?: DatasetExportHuggingFaceConfig;
+    id: string;
+    kind: 's3' | 'huggingface';
+    lastTestError?: string;
+    lastTestOk?: boolean;
+    lastTestedAt?: string;
+    name: string;
+    s3?: DatasetExportS3Config;
+    /**
+     * Last four characters of the secret key or token
+     */
+    secretHint: string;
+    updatedAt: string;
+};
+
+export type DatasetExportDestinationTest = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    latencyMs: number;
+    message: string;
+    ok: boolean;
+};
+
+export type DatasetExportDownloadUrl = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    expiresAt: string;
+    file: string;
+    url: string;
+};
+
+export type DatasetExportErasure = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    /**
+     * Deliveries queued again so destinations receive the rewritten files
+     */
+    deliveries: number;
+    /**
+     * Queued or running runs, which leave the subject out
+     */
+    pendingRuns: number;
+    /**
+     * Records removed from those files
+     */
+    records: number;
+    /**
+     * Written runs whose files were rewritten without the subject
+     */
+    runs: number;
+};
+
+export type DatasetExportEstimate = {
+    bytes: number;
+    candidates: number;
+    candidatesCapped: boolean;
+    passed: number;
+    records: number;
+    scanned: number;
+};
+
+export type DatasetExportExclusion = {
+    reason: string;
+    sourceId: string;
+    traceId?: string;
+};
+
+export type DatasetExportFileDto = {
+    bytes: number;
+    contentType: string;
+    name: string;
+    records: number;
+    sha256: string;
+};
+
+export type DatasetExportGates = {
+    /**
+     * Drop records whose content matches one already exported
+     */
+    dedupe: boolean;
+    excludeFailed: boolean;
+    excludeRefused: boolean;
+    humanReviewedOnly: boolean;
+    minScores?: Array<DatasetExportScoreGate> | null;
+};
+
+export type DatasetExportHuggingFaceConfig = {
+    /**
+     * Defaults to main
+     */
+    branch?: string;
+    /**
+     * Create the repository as private when it does not exist
+     */
+    private: boolean;
+    /**
+     * owner/name
+     */
+    repo: string;
+};
+
+export type DatasetExportLawfulBasisInput = {
+    basis: 'consent' | 'contract' | 'legitimate_interests' | 'legal_obligation' | 'public_task' | 'vital_interests' | 'no_personal_data';
+    /**
+     * The caller confirms the statement is true; recorded with who and when
+     */
+    confirmed: boolean;
+    /**
+     * How the basis applies, e.g. where consent was collected
+     */
+    statement: string;
+};
+
+export type DatasetExportLicenceInput = {
+    id: 'cc-by-4.0' | 'cc-by-sa-4.0' | 'cc-by-nc-4.0' | 'cc-by-nc-sa-4.0' | 'cc0-1.0' | 'odc-by' | 'odbl' | 'cdla-permissive-2.0' | 'cdla-sharing-1.0' | 'apache-2.0' | 'mit' | 'proprietary' | 'custom';
+    /**
+     * Required for custom
+     */
+    name?: string;
+    /**
+     * Licence terms; required for proprietary and custom
+     */
+    text?: string;
+};
+
+export type DatasetExportOptions = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    deidCategories: Array<DeidCategoryInfo> | null;
+    formats: Array<DatasetFormatInfo> | null;
+    lawfulBases: Array<LawfulBasisInfo> | null;
+    licences: Array<DatasetLicenceInfo> | null;
+    /**
+     * Configured model credentials for the optional model pass
+     */
+    modelProviders: number;
+    /**
+     * Destination credentials can be stored
+     */
+    sealing: boolean;
+    /**
+     * Object storage is configured, so runs can be written
+     */
+    storage: boolean;
+};
+
+export type DatasetExportPreview = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    /**
+     * Why a run would fail, e.g. personal data without de-identification
+     */
+    blocked?: string;
+    /**
+     * How long the preview took, to estimate the next one
+     */
+    durationMs: number;
+    estimate: DatasetExportEstimate;
+    /**
+     * The first 20 candidates left out
+     */
+    excluded: Array<DatasetExportExclusion> | null;
+    /**
+     * Every scanned candidate left out, by reason
+     */
+    excludedCounts: {
+        [key: string]: number;
+    };
+    llm: DeidModelSummary;
+    records: Array<DatasetExportPreviewRecord> | null;
+    replaced: {
+        [key: string]: number;
+    };
+    warnings: Array<string> | null;
+};
+
+export type DatasetExportPreviewBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    deid: DeidProfile;
+    /**
+     * Use this export's pseudonym salt, so pseudonyms match its runs
+     */
+    exportId?: string;
+    format: 'openai_chat' | 'anthropic_messages' | 'sharegpt' | 'huggingface' | 'trajectory' | 'otlp_json' | 'parquet';
+    gates: DatasetExportGates;
+    /**
+     * Records to show; default 5
+     */
+    limit?: number;
+    maxRecords?: number;
+    schedule: DatasetExportSchedule;
+    source: DatasetExportSource;
+};
+
+export type DatasetExportPreviewPlan = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    candidates: number;
+    candidatesCapped: boolean;
+    /**
+     * Candidates the preview reads at most
+     */
+    sample: number;
+};
+
+export type DatasetExportPreviewRecord = {
+    bytes: number;
+    record: unknown;
+    sourceId: string;
+    traceId?: string;
+};
+
+export type DatasetExportRunDto = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    bytes: number;
+    counts: DatasetExportCounts;
+    createdAt: string;
+    createdBy?: string;
+    error?: string;
+    exportId: string;
+    finishedAt?: string;
+    id: string;
+    recordCount: number;
+    /**
+     * Values de-identified, by category
+     */
+    replaced: {
+        [key: string]: number;
+    };
+    sourceTimeRange: DatasetExportTimeRange;
+    startedAt?: string;
+    /**
+     * delivering: written, deliveries outstanding; delivery_failed: a destination gave up, see error
+     */
+    status: 'queued' | 'running' | 'delivering' | 'completed' | 'delivery_failed' | 'failed' | 'cancelled';
+    trigger: 'manual' | 'schedule';
+    version: number;
+    warnings: Array<string> | null;
+};
+
+export type DatasetExportRunDetailDto = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    bytes: number;
+    counts: DatasetExportCounts;
+    createdAt: string;
+    createdBy?: string;
+    deliveries: Array<DatasetExportDeliveryDto> | null;
+    error?: string;
+    exportId: string;
+    files: Array<DatasetExportFileDto> | null;
+    finishedAt?: string;
+    id: string;
+    manifest?: unknown;
+    recordCount: number;
+    /**
+     * Values de-identified, by category
+     */
+    replaced: {
+        [key: string]: number;
+    };
+    sourceTimeRange: DatasetExportTimeRange;
+    startedAt?: string;
+    /**
+     * delivering: written, deliveries outstanding; delivery_failed: a destination gave up, see error
+     */
+    status: 'queued' | 'running' | 'delivering' | 'completed' | 'delivery_failed' | 'failed' | 'cancelled';
+    trigger: 'manual' | 'schedule';
+    version: number;
+    warnings: Array<string> | null;
+};
+
+export type DatasetExportS3Config = {
+    accessKeyId: string;
+    bucket: string;
+    /**
+     * For S3-compatible stores (R2, MinIO, RustFS); empty means AWS
+     */
+    endpoint?: string;
+    forcePathStyle?: boolean;
+    prefix?: string;
+    /**
+     * Defaults to us-east-1
+     */
+    region?: string;
+};
+
+export type DatasetExportSchedule = {
+    cadence: 'none' | 'hourly' | 'daily' | 'weekly';
+    /**
+     * Each run takes only activity after the previous run
+     */
+    incremental: boolean;
+};
+
+export type DatasetExportScoreGate = {
+    configId?: string;
+    min: number;
+    /**
+     * Score name, when not using a configuration
+     */
+    name?: string;
+};
+
+export type DatasetExportSource = {
+    agents?: Array<string> | null;
+    apps?: Array<string> | null;
+    clients?: Array<string> | null;
+    datasetId?: string;
+    /**
+     * 0 reads the latest version at run time
+     */
+    datasetVersion?: number;
+    environments?: Array<string> | null;
+    kind: 'traces' | 'dataset' | 'queue';
+    models?: Array<string> | null;
+    /**
+     * ok, failed or refused
+     */
+    outcomes?: Array<string> | null;
+    queueId?: string;
+    /**
+     * RFC 3339; activity from this time
+     */
+    since?: string;
+    tools?: Array<string> | null;
+    /**
+     * Exactly these traces, from a selection
+     */
+    traceIds?: Array<string> | null;
+    /**
+     * RFC 3339; activity before this time
+     */
+    until?: string;
+};
+
+export type DatasetExportTimeRange = {
+    from?: string;
+    to?: string;
+};
+
+export type DatasetFormatInfo = {
+    description: string;
+    extension: string;
+    id: string;
+    label: string;
+    schema: string;
+};
+
+export type DatasetItemDto = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    createdAt: string;
+    expectedOutput?: unknown;
+    id: string;
+    input: unknown;
+    metadata: {
+        [key: string]: unknown;
+    };
+    sourceSpanId?: string;
+    sourceTraceId?: string;
+    /**
+     * Dataset version this revision of the item first appeared in
+     */
+    version: number;
+};
+
+export type DatasetItemsOutputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    items: Array<DatasetItemDto> | null;
+    total: number;
+    version: number;
+};
+
+export type DatasetLawfulBasis = {
+    basis: string;
+    confirmedAt: string;
+    confirmedBy: string;
+    statement: string;
+};
+
+export type DatasetLicence = {
+    id: string;
+    name: string;
+    text?: string;
+    url?: string;
+};
+
+export type DatasetLicenceInfo = {
+    huggingFace: string;
+    id: string;
+    name: string;
+    textRequired: boolean;
+    url?: string;
+};
+
+export type DatasetVersionDto = {
+    createdAt: string;
+    createdBy?: string;
+    itemCount: number;
+    note: string;
+    version: number;
+};
+
+export type DatasetsOutputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    datasets: Array<DatasetDto> | null;
 };
 
 export type DecisionDto = {
@@ -2224,6 +3565,61 @@ export type DefinitionListBody = {
     definitions: Array<Definition> | null;
 };
 
+export type DeidCategoryInfo = {
+    defaultAction: string;
+    description: string;
+    id: string;
+    label: string;
+};
+
+export type DeidModelPass = {
+    /**
+     * A model provider credential; empty uses the first one configured
+     */
+    credentialId?: string;
+    enabled: boolean;
+    model?: string;
+};
+
+export type DeidModelSummary = {
+    /**
+     * Share of the text the model checked, 0 to 1
+     */
+    coverage?: number;
+    model?: string;
+    reason?: string;
+    /**
+     * off, applied, partial or skipped
+     */
+    status: string;
+};
+
+export type DeidPattern = {
+    action: 'remove' | 'pseudonymise';
+    name: string;
+    pattern: string;
+};
+
+export type DeidProfile = {
+    /**
+     * Category to keep, remove or pseudonymise; missing categories use their default
+     */
+    actions?: {
+        [key: string]: string;
+    };
+    /**
+     * Company names to always treat as companies
+     */
+    companies?: Array<string> | null;
+    enabled: boolean;
+    llm: DeidModelPass;
+    /**
+     * People's names to always treat as names
+     */
+    names?: Array<string> | null;
+    patterns?: Array<DeidPattern> | null;
+};
+
 export type DeleteMonitorOutputBody = {
     /**
      * A URL to the JSON Schema for this object.
@@ -2233,6 +3629,22 @@ export type DeleteMonitorOutputBody = {
 };
 
 export type DeleteOutputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    deleted: boolean;
+};
+
+export type DeleteSavedQueryOutputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    deleted: boolean;
+};
+
+export type DeletedOutputBody = {
     /**
      * A URL to the JSON Schema for this object.
      */
@@ -2258,7 +3670,11 @@ export type DeploymentApplyInputBody = {
      */
     readonly $schema?: string;
     expected_active_version_id?: string;
-    runtime_id: string;
+    /**
+     * For facts-only contracts, use a key_id from preview instead of runtime_id.
+     */
+    publisher_key_id?: string;
+    runtime_id?: string;
     source: string;
 };
 
@@ -2286,6 +3702,11 @@ export type DeploymentPreview = {
     compatible_runtime_ids: Array<string> | null;
     current_semantic_hash?: string;
     current_version_id?: string;
+    next_step: string;
+    /**
+     * Existing publishing keys usable by this facts-only contract. Choose the application's configured publisher by name.
+     */
+    publishers?: Array<DeploymentPublisher> | null;
     required_handlers: Array<string> | null;
     required_sources: Array<string> | null;
     semantic_changed: boolean;
@@ -2303,6 +3724,11 @@ export type DeploymentPreviewInputBody = {
      */
     readonly $schema?: string;
     source: string;
+};
+
+export type DeploymentPublisher = {
+    key_id: string;
+    name: string;
 };
 
 export type DeploymentRuntime = {
@@ -2336,6 +3762,32 @@ export type DestinationDto = {
     serviceName?: string;
     signals: Array<string> | null;
     updatedAt?: string;
+};
+
+export type DestinationsOutputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    /**
+     * False when this server cannot seal credentials
+     */
+    available: boolean;
+    destinations: Array<DatasetExportDestinationDto> | null;
+};
+
+export type DetectorSetting = {
+    action: 'keep' | 'mask_read' | 'mask_write';
+    description: string;
+    example: string;
+    label: string;
+    name: string;
+};
+
+export type Diagnostic = {
+    end: number;
+    message: string;
+    start: number;
 };
 
 export type DiffAttributeDto = {
@@ -2469,16 +3921,108 @@ export type DimensionsOutputBody = {
     dimensions: Array<DimensionDto> | null;
 };
 
-export type Disposition = {
+export type DirectoryDetail = {
     /**
      * A URL to the JSON Schema for this object.
      */
     readonly $schema?: string;
+    attributes: {
+        [key: string]: unknown;
+    };
+    avatar: string | null;
+    email: string | null;
+    firstSeen: string | null;
+    href: string | null;
+    id: string;
+    lastSeen: string | null;
+    name: string | null;
+    related: Array<DirectoryRelated> | null;
+    subtitle: string | null;
+    type: string;
+};
+
+export type DirectoryEntry = {
+    avatar: string | null;
+    email: string | null;
+    href: string | null;
+    id: string;
+    name: string | null;
+    subtitle: string | null;
+    type: string;
+};
+
+export type DirectoryRef = {
+    id: string;
+    type: 'user' | 'company' | 'agent' | 'thread' | 'application' | 'mandate' | 'journey' | 'operation' | 'delivery' | 'app' | 'channel' | 'environment' | 'member' | 'apiKey' | 'workspace' | 'workflow' | 'org';
+};
+
+export type DirectoryRelated = {
+    id: string;
+    name: string | null;
+    type: string;
+};
+
+export type DirectoryResolveInputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    /**
+     * Records to name, at most 500
+     */
+    refs: Array<DirectoryRef> | null;
+};
+
+export type DirectoryResolveOutputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    entries: Array<DirectoryEntry> | null;
+};
+
+export type Disposition = {
     actor: string;
     at: string;
     owner?: string;
     reason: string;
     state: string;
+};
+
+export type DispositionRequest = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    /**
+     * Ignored: the server records the authenticated caller
+     *
+     * @deprecated
+     */
+    actor?: string;
+    /**
+     * Ignored: the server records when it stored the disposition
+     *
+     * @deprecated
+     */
+    at?: string;
+    owner?: string;
+    reason: string;
+    /**
+     * waived and cancelled take the obligation out of the counts; the verdict itself never changes
+     */
+    state: 'open' | 'acknowledged' | 'assigned' | 'resolved' | 'dismissed' | 'waived' | 'cancelled';
+};
+
+export type DownloadUrlInputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    /**
+     * A file name from the run, e.g. manifest.json
+     */
+    file: string;
 };
 
 export type EndpointDto = {
@@ -2620,6 +4164,137 @@ export type ErrorModel = {
     type?: string;
 };
 
+export type EvaluationResult = {
+    dataType?: string;
+    inputTokens: number;
+    label?: string;
+    latencyMs: number;
+    outputTokens: number;
+    prompt?: Array<ChatMessage> | null;
+    reasoning?: string;
+    skipped: boolean;
+    value?: number;
+};
+
+export type EvaluatorBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    code?: CodeConfig;
+    description?: string;
+    enabled: boolean;
+    filters: EvaluatorFilters;
+    judge?: JudgeConfig;
+    kind: 'llm_judge' | 'code';
+    /**
+     * What one evaluation looks at
+     */
+    level: 'span' | 'trace' | 'conversation';
+    lookbackMinutes?: number;
+    name: string;
+    /**
+     * Share of matching targets to evaluate
+     */
+    samplingRate: number;
+    /**
+     * Cron expression for schedule triggers, e.g. 0 * * * *
+     */
+    schedule?: string;
+    scoreConfigId?: string;
+    scoreName: string;
+    /**
+     * ingest evaluates new targets as they arrive; schedule sweeps a lookback window on a cron schedule
+     */
+    trigger: 'ingest' | 'schedule';
+};
+
+export type EvaluatorDto = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    code?: CodeConfig;
+    createdAt: string;
+    description?: string;
+    enabled: boolean;
+    filters: EvaluatorFilters;
+    id: string;
+    judge?: JudgeConfig;
+    kind: 'llm_judge' | 'code';
+    lastError?: string;
+    lastRunAt?: string;
+    /**
+     * What one evaluation looks at
+     */
+    level: 'span' | 'trace' | 'conversation';
+    lookbackMinutes?: number;
+    name: string;
+    nextRunAt?: string;
+    runsFailed: number;
+    runsOk: number;
+    /**
+     * Share of matching targets to evaluate
+     */
+    samplingRate: number;
+    /**
+     * Cron expression for schedule triggers, e.g. 0 * * * *
+     */
+    schedule?: string;
+    scoreConfigId?: string;
+    scoreName: string;
+    /**
+     * ingest evaluates new targets as they arrive; schedule sweeps a lookback window on a cron schedule
+     */
+    trigger: 'ingest' | 'schedule';
+    updatedAt: string;
+};
+
+export type EvaluatorFilters = {
+    agents?: Array<string> | null;
+    /**
+     * Environment ids
+     */
+    environments?: Array<string> | null;
+    errorsOnly?: boolean;
+    /**
+     * Semantic kinds, e.g. llm, tool, agent
+     */
+    kinds?: Array<string> | null;
+    models?: Array<string> | null;
+    /**
+     * Span operation names
+     */
+    names?: Array<string> | null;
+    services?: Array<string> | null;
+    where?: string;
+};
+
+export type EvaluatorRunDto = {
+    createdAt: string;
+    error?: string;
+    inputTokens: number;
+    label?: string;
+    latencyMs: number;
+    outputTokens: number;
+    reasoning?: string;
+    scoreId?: string;
+    sessionId?: string;
+    spanId?: string;
+    status: 'ok' | 'failed' | 'skipped';
+    targetKey: string;
+    traceId?: string;
+    value?: number;
+};
+
+export type EvaluatorsOutputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    evaluators: Array<EvaluatorDto> | null;
+};
+
 export type EventBody = {
     /**
      * A URL to the JSON Schema for this object.
@@ -2687,12 +4362,20 @@ export type EventDto = {
     createdAt: string;
     durationMs?: number;
     environmentId?: string;
+    /**
+     * Errors page issue this failed event belongs to
+     */
+    errorFingerprint?: string;
     errorMessage?: string;
     errorType?: string;
     eventId: string;
     eventType: string;
     finishReason?: string;
     inputTokens?: number;
+    /**
+     * Log body, up to 4096 bytes; set on search results for log events when the caller can read content
+     */
+    message?: string;
     metadata?: unknown;
     occurredAt: string;
     operationName?: string;
@@ -2707,6 +4390,7 @@ export type EventDto = {
     payloadSpilled: boolean;
     providerName?: string;
     reasoningTokens?: number;
+    redaction?: Redaction;
     requestModel?: string;
     resourceAttributes?: unknown;
     responseModel?: string;
@@ -2718,9 +4402,27 @@ export type EventDto = {
     status?: string;
     toolName?: string;
     totalTokens?: number;
+    /**
+     * Whether this span is agent or application work; omitted on rows stored before classification
+     */
+    traceCategory?: 'agent' | 'application';
     traceId?: string;
     ttftMs?: number;
     userId?: string;
+};
+
+export type EventFieldDto = {
+    name: string;
+    samples: Array<unknown> | null;
+    type: string;
+};
+
+export type EventFieldsOutputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    fields: Array<EventFieldDto> | null;
 };
 
 export type EventOutputBody = {
@@ -2732,6 +4434,59 @@ export type EventOutputBody = {
     status: string;
 };
 
+export type EventQueryCheckInputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    query: string;
+};
+
+export type EventQueryCheckOutputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    errors: Array<Diagnostic> | null;
+    ok: boolean;
+};
+
+export type EventQueryInputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    /**
+     * Maximum rows (default 1000, maximum 10000)
+     */
+    limit?: number;
+    /**
+     * SQL query
+     */
+    query: string;
+    /**
+     * Required window start (RFC3339)
+     */
+    since: string;
+    /**
+     * Required window end (RFC3339)
+     */
+    until: string;
+};
+
+export type EventQueryOutputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    columns: Array<Column> | null;
+    events?: Array<EventDto> | null;
+    kind: 'events' | 'table' | 'timeseries';
+    rows: Array<Array<unknown> | null> | null;
+    stats: StatsStruct;
+    warnings: Array<string> | null;
+};
+
 export type ExceptionDto = {
     message?: string;
     /**
@@ -2739,6 +4494,106 @@ export type ExceptionDto = {
      */
     stack: Array<StackFrameDto> | null;
     type?: string;
+};
+
+export type ExperimentBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    /**
+     * An earlier experiment to compare against
+     */
+    baselineId?: string;
+    datasetId: string;
+    /**
+     * 0 runs the latest version
+     */
+    datasetVersion?: number;
+    description?: string;
+    evaluatorIds?: Array<string> | null;
+    name: string;
+    target: ExperimentTarget;
+};
+
+export type ExperimentDto = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    baselineId?: string;
+    createdAt: string;
+    createdBy?: string;
+    datasetId: string;
+    datasetVersion: number;
+    description: string;
+    /**
+     * Items finished, failed ones included
+     */
+    done: number;
+    error?: string;
+    evaluatorIds: Array<string> | null;
+    /**
+     * Items that failed; counted in done too
+     */
+    failed: number;
+    finishedAt?: string;
+    id: string;
+    name: string;
+    startedAt?: string;
+    status: 'queued' | 'running' | 'completed' | 'failed' | 'cancelled';
+    summary: ExperimentSummary;
+    target: ExperimentTarget;
+    total: number;
+};
+
+export type ExperimentResultDto = {
+    error?: string;
+    expectedOutput?: unknown;
+    input?: unknown;
+    inputTokens: number;
+    itemId: string;
+    latencyMs: number;
+    output?: unknown;
+    outputTokens: number;
+    scores: Array<ResultScore> | null;
+    status: 'ok' | 'failed';
+};
+
+export type ExperimentSummary = {
+    inputTokens: number;
+    latencyMs: LatencySummary;
+    outputTokens: number;
+    scores: {
+        [key: string]: ScoreSummary;
+    };
+};
+
+export type ExperimentTarget = {
+    credentialId?: string;
+    readonly headerNames?: Array<string> | null;
+    /**
+     * Write-only, e.g. an Authorization header
+     */
+    headers?: {
+        [key: string]: string;
+    };
+    kind: 'prompt' | 'webhook';
+    messages?: Array<ChatMessage> | null;
+    model?: string;
+    params?: ModelParams;
+    promptLabel?: string;
+    promptName?: string;
+    promptVersion?: number;
+    url?: string;
+};
+
+export type ExperimentsOutputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    experiments: Array<ExperimentDto> | null;
 };
 
 export type ExportDeliveryDto = {
@@ -2750,6 +4605,22 @@ export type ExportDeliveryDto = {
     signal: string;
     status: string;
     statusCode?: number;
+};
+
+export type ExportRunsOutputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    runs: Array<DatasetExportRunDto> | null;
+};
+
+export type ExportsOutputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    exports: Array<DatasetExportDto> | null;
 };
 
 export type Fact = {
@@ -2835,6 +4706,17 @@ export type FetchStatusOutputBody = {
     state: 'queued' | 'running' | 'ready' | 'failed' | 'gone';
 };
 
+export type FromSpansInputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    expectedFromOutput?: boolean;
+    note?: string;
+    spans: Array<SpanRef> | null;
+    useCorrections?: boolean;
+};
+
 export type GetOrgOutputBody = {
     /**
      * A URL to the JSON Schema for this object.
@@ -2862,6 +4744,10 @@ export type GetTraceOutputBody = {
      * true when the spans were read from the archive (traces.getArchived)
      */
     archived?: boolean;
+    /**
+     * Classification of the spans on this page: agent when any is agent work
+     */
+    category?: 'agent' | 'application';
     hasMore: boolean;
     nextCursor?: string;
     spans: Array<EventDto> | null;
@@ -2912,6 +4798,31 @@ export type GrantUpdateInputBody = {
      */
     readonly $schema?: string;
     values: Array<string> | null;
+};
+
+export type HandoffEdgeDto = {
+    count: number;
+    /**
+     * Handoffs whose receiving span failed
+     */
+    failed: number;
+    from: string;
+    runs: number;
+    to: string;
+};
+
+export type HandoffNodeDto = {
+    agent: string;
+    runs: number;
+};
+
+export type HandoffsOutputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    edges: Array<HandoffEdgeDto> | null;
+    nodes: Array<HandoffNodeDto> | null;
 };
 
 export type HealthOutputBody = {
@@ -3005,6 +4916,25 @@ export type ImportInputBody = {
      * A URL to the JSON Schema for this object.
      */
     readonly $schema?: string;
+    content: string;
+    /**
+     * Column or key holding the expected output; default expected_output, then expected
+     */
+    expectedColumn?: string;
+    format: 'csv' | 'json' | 'jsonl';
+    /**
+     * Column or key holding the input; default input. Empty with columns set takes the whole row.
+     */
+    inputColumn?: string;
+    metadataColumns?: Array<string> | null;
+    note?: string;
+};
+
+export type ImportInputBody1 = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
     csv: string;
 };
 
@@ -3061,6 +4991,52 @@ export type Input = {
     subjects?: {
         [key: string]: string;
     };
+};
+
+export type InsightCountsDto = {
+    acknowledged: number;
+    ignored: number;
+    open: number;
+    resolved: number;
+};
+
+export type InsightDto = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    baselineValue: number;
+    currentValue: number;
+    environmentId: string;
+    evidence: {
+        [key: string]: unknown;
+    };
+    filter: TraceFilterDto;
+    firstDetectedAt: string;
+    impactTokens: number;
+    impactUsd: number;
+    insightId: string;
+    kind: 'tool_failures' | 'refusals' | 'cost_regression' | 'latency_regression' | 'retry_loop' | 'wasted_spend';
+    lastDetectedAt: string;
+    openedAt: string;
+    reopenCount: number;
+    resolvedAt?: string;
+    severity: 'warning' | 'critical';
+    status: 'open' | 'acknowledged' | 'ignored' | 'resolved';
+    subject: string;
+    /**
+     * tool, model, agent or runs
+     */
+    subjectType: string;
+    summary: string;
+    title: string;
+    traceIds: Array<string> | null;
+    /**
+     * ratio, usd, tokens, ms or count
+     */
+    unit: string;
+    windowEnd: string;
+    windowStart: string;
 };
 
 export type InvitationDto = {
@@ -3120,9 +5096,79 @@ export type IssueTriageDto = {
     status: string;
 };
 
+export type ItemsOutputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    items: Array<QueueItemDto> | null;
+};
+
+export type JudgeConfig = {
+    credentialId: string;
+    messages: Array<ChatMessage> | null;
+    model?: string;
+    output: JudgeOutput;
+    params?: ModelParams;
+    /**
+     * Template variable to expression, e.g. {"answer": "output"}. Unmapped variables read the field of the same name.
+     */
+    variables?: {
+        [key: string]: string;
+    };
+};
+
+export type JudgeOutput = {
+    categories?: Array<string> | null;
+    dataType: 'numeric' | 'boolean' | 'categorical';
+    max?: number;
+    min?: number;
+};
+
+export type JudgeTemplate = {
+    description: string;
+    id: string;
+    level: string;
+    messages: Array<ChatMessage> | null;
+    name: string;
+    output: JudgeOutput;
+    scoreName: string;
+};
+
 export type KeyCount = {
     count: number;
     key: string;
+};
+
+export type LlmCredentialDto = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    baseUrl?: string;
+    createdAt: string;
+    defaultModel?: string;
+    /**
+     * Used for topic clustering; empty means this key is not used for embeddings
+     */
+    embeddingModel?: string;
+    id: string;
+    /**
+     * Last four characters of the key
+     */
+    keyHint: string;
+    lastUsedAt?: string;
+    name: string;
+    provider: 'openai' | 'anthropic' | 'openai_compatible';
+    updatedAt: string;
+};
+
+export type LabelInputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    version: number;
 };
 
 export type LatencyPercentilesDto = {
@@ -3138,6 +5184,25 @@ export type LatencyPercentilesDto = {
     p95TtftMs: number;
     p99DurationMs: number;
     p99TtftMs: number;
+};
+
+export type LatencyPointDto = {
+    p50Ms: number;
+    p95Ms: number;
+    runs: number;
+    start: string;
+};
+
+export type LatencySummary = {
+    mean: number;
+    p50: number;
+    p95: number;
+};
+
+export type LawfulBasisInfo = {
+    description: string;
+    id: string;
+    label: string;
 };
 
 export type LedgerHold = {
@@ -3311,6 +5376,15 @@ export type ListChannelsOutputBody = {
     channels: Array<ChannelDto> | null;
 };
 
+export type ListConversationsOutputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    conversations: Array<ConversationDto> | null;
+    totalConversations: number;
+};
+
 export type ListDeliveriesOutputBody = {
     /**
      * A URL to the JSON Schema for this object.
@@ -3365,6 +5439,19 @@ export type ListFeedbackOutputBody = {
      */
     readonly $schema?: string;
     items: Array<FeedbackDto> | null;
+};
+
+export type ListInsightsOutputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    /**
+     * When insights were last checked
+     */
+    checkedAt?: string;
+    counts: InsightCountsDto;
+    data: Array<InsightDto> | null;
 };
 
 export type ListInvitationsOutputBody = {
@@ -3434,7 +5521,9 @@ export type ListOutputBody = {
      * A URL to the JSON Schema for this object.
      */
     readonly $schema?: string;
-    data: Array<AlertRuleDto> | null;
+    prices: Array<Price> | null;
+    registry: RegistryInfo;
+    total: number;
 };
 
 export type ListOutputBody1 = {
@@ -3442,7 +5531,7 @@ export type ListOutputBody1 = {
      * A URL to the JSON Schema for this object.
      */
     readonly $schema?: string;
-    data: Array<DestinationDto> | null;
+    data: Array<AlertRuleDto> | null;
 };
 
 export type ListOutputBody2 = {
@@ -3450,10 +5539,18 @@ export type ListOutputBody2 = {
      * A URL to the JSON Schema for this object.
      */
     readonly $schema?: string;
-    data: Array<LogDto> | null;
+    data: Array<DestinationDto> | null;
 };
 
 export type ListOutputBody3 = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    data: Array<LogDto> | null;
+};
+
+export type ListOutputBody4 = {
     /**
      * A URL to the JSON Schema for this object.
      */
@@ -3468,6 +5565,30 @@ export type ListReleasesOutputBody = {
      */
     readonly $schema?: string;
     releases: Array<ReleaseDto> | null;
+};
+
+export type ListReplaysOutputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    replays: Array<ReplayDto> | null;
+};
+
+export type ListSavedViewsOutputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    views: Array<SavedViewDto> | null;
+};
+
+export type ListSpansOutputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    spans: Array<SpanRowDto> | null;
 };
 
 export type ListTokensOutputBody = {
@@ -3591,6 +5712,42 @@ export type MetricPointDto = {
     value: number;
 };
 
+export type MetricRollupDto = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    groupBy?: string;
+    interval: string;
+    name: string;
+    series: Array<MetricRollupSeriesDto> | null;
+    /**
+     * true when the window held more samples than one rollup reads
+     */
+    truncated?: boolean;
+    /**
+     * counter | gauge | distribution
+     */
+    type: string;
+    unit: string;
+};
+
+export type MetricRollupPointDto = {
+    bucket: string;
+    count: number;
+    max?: number;
+    mean?: number;
+    min?: number;
+    p50?: number;
+    p95?: number;
+    sum: number;
+};
+
+export type MetricRollupSeriesDto = {
+    group: string;
+    points: Array<MetricRollupPointDto> | null;
+};
+
 export type MetricSeriesDto = {
     group: string;
     points: Array<MetricPointDto> | null;
@@ -3606,6 +5763,62 @@ export type MetricSeriesResultDto = {
     interval: string;
     name: string;
     series: Array<MetricSeriesDto> | null;
+};
+
+export type ModelParams = {
+    maxTokens?: number;
+    stop?: Array<string> | null;
+    temperature?: number;
+    topP?: number;
+};
+
+export type ModelResponse = {
+    cacheReadTokens?: number;
+    cacheWriteTokens?: number;
+    content: string;
+    finishReason?: string;
+    inputTokens: number;
+    latencyMs: number;
+    model: string;
+    outputTokens: number;
+    toolCalls?: Array<ChatToolCall> | null;
+};
+
+export type ModelStatsDto = {
+    /**
+     * 0..1
+     */
+    cacheHitRate: number;
+    cacheReadTokens: number;
+    cacheWriteTokens: number;
+    calls: number;
+    /**
+     * Cost per bucket, oldest first
+     */
+    cost: Array<number> | null;
+    costUsd: number;
+    inputTokens: number;
+    model: string;
+    outputTokens: number;
+    provider?: string;
+};
+
+export type ModelsDto = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    bucketMs: number;
+    /**
+     * Across every model, 0..1
+     */
+    cacheHitRate: number;
+    costUsd: number;
+    models: Array<ModelStatsDto> | null;
+    /**
+     * Bucket starts shared by every model's cost series
+     */
+    starts: Array<string> | null;
 };
 
 export type MonitorCheckInDto = {
@@ -3677,6 +5890,11 @@ export type MonitorScheduleDto = {
     value?: string;
 };
 
+export type NamedCountDto = {
+    name: string;
+    runs: number;
+};
+
 export type NdaInputBody = {
     /**
      * A URL to the JSON Schema for this object.
@@ -3684,6 +5902,55 @@ export type NdaInputBody = {
     readonly $schema?: string;
     accepted: boolean;
     termsHash: string;
+};
+
+export type NewErrorDto = {
+    agent?: string;
+    count: number;
+    errorType: string;
+    firstSeen: string;
+    lastSeen: string;
+    message: string;
+    sampleTraceId: string;
+    tool?: string;
+};
+
+export type NewErrorsOutputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    errors: Array<NewErrorDto> | null;
+};
+
+export type NewItem = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    expectedOutput?: unknown;
+    /**
+     * Any JSON value: text, an object of variables or chat messages
+     */
+    input: unknown;
+    metadata?: {
+        [key: string]: unknown;
+    };
+    sourceSpanId?: string;
+    sourceTraceId?: string;
+};
+
+export type NextOutputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    /**
+     * Absent when nothing is left for the caller
+     */
+    item?: QueueItemDto;
+    priorScores: Array<ScoreDto> | null;
+    progress: QueueProgress;
 };
 
 export type Object = {
@@ -3870,6 +6137,64 @@ export type OverageCapOutputBody = {
     capUsd: number | null;
 };
 
+export type Override = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    id: string;
+    modelPattern: string;
+    note?: string;
+    price: Price;
+    provider?: string;
+    updatedAt: string;
+    updatedBy?: string;
+};
+
+export type OverrideBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    /**
+     * USD per million cache read tokens; defaults to the input price
+     */
+    cacheReadPerMTok?: number;
+    /**
+     * USD per million cache write tokens; defaults to the input price
+     */
+    cacheWritePerMTok?: number;
+    /**
+     * USD per million input tokens
+     */
+    inputPerMTok?: number;
+    /**
+     * A model id, or a prefix ending in * (for example anthropic/claude-*)
+     */
+    modelPattern: string;
+    note?: string;
+    /**
+     * USD per million output tokens
+     */
+    outputPerMTok?: number;
+    /**
+     * Only price calls from this provider
+     */
+    provider?: string;
+    /**
+     * Rates that apply once the prompt is larger than aboveTokens
+     */
+    tiers?: Array<Tier> | null;
+};
+
+export type OverridesOutputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    overrides: Array<Override> | null;
+};
+
 export type OverviewBody = {
     /**
      * A URL to the JSON Schema for this object.
@@ -3916,6 +6241,14 @@ export type OverviewTimeseriesDto = {
     points: Array<TimeseriesPointDto> | null;
 };
 
+export type ParseQueryInputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    text: string;
+};
+
 export type PatchErrorInputBody = {
     /**
      * A URL to the JSON Schema for this object.
@@ -3959,6 +6292,41 @@ export type PatchInputBody = {
     version: number;
 };
 
+export type PlainQuery = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    /**
+     * Filter bar expression: key:value tokens plus free text
+     */
+    q: string;
+    /**
+     * Time preset id (5m, 15m, 30m, 1h, 6h, 24h, 7d, 30d)
+     */
+    range?: string;
+    /**
+     * Explicit window start (RFC3339) when no preset fits
+     */
+    since?: string;
+    sort?: 'last_seen_desc' | 'last_seen_asc' | 'duration_desc' | 'cost_desc' | 'tokens_desc';
+    /**
+     * rules alone, or model when the organisation's model mapped words the rules could not
+     */
+    source: 'rules' | 'model';
+    terms: Array<PlainTerm> | null;
+    /**
+     * Words that did not map onto a filter
+     */
+    unparsed?: string;
+    until?: string;
+};
+
+export type PlainTerm = {
+    filter: string;
+    phrase: string;
+};
+
 export type PlanDto = {
     archiveDays: number;
     cadences?: Array<string> | null;
@@ -3993,6 +6361,88 @@ export type PlansOutputBody = {
     plans: Array<PlanDto> | null;
 };
 
+export type PlaygroundRequest = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    credentialId: string;
+    /**
+     * Ask for a JSON object where the provider supports it
+     */
+    jsonMode?: boolean;
+    messages: Array<ChatMessage> | null;
+    /**
+     * Defaults to the credential's model
+     */
+    model?: string;
+    params?: ModelParams;
+    tools?: Array<ChatTool> | null;
+    /**
+     * Values for {{variables}} in the messages
+     */
+    variables?: {
+        [key: string]: unknown;
+    };
+};
+
+export type PlaygroundRunOutputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    /**
+     * The messages sent, with variables filled
+     */
+    messages: Array<ChatMessage> | null;
+    response: ModelResponse;
+};
+
+export type PlaygroundSeed = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    latencyMs?: number;
+    messages: Array<ChatMessage> | null;
+    model?: string;
+    /**
+     * What the span answered, to compare re-runs against
+     */
+    output?: string;
+    params: ModelParams;
+    /**
+     * The registry prompt the span recorded, if any
+     */
+    prompt?: PromptRef;
+    provider?: string;
+    spanId: string;
+    tools: Array<ChatTool> | null;
+    traceId: string;
+};
+
+export type PolicyBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    /**
+     * Admins read personal data unmasked; the owner always does
+     */
+    adminsReadPii: boolean;
+    /**
+     * Whether the caller reads personal data unmasked
+     */
+    canReadPii: boolean;
+    /**
+     * Whether the caller may change adminsReadPii (the owner only)
+     */
+    canSetReaders: boolean;
+    detectors: Array<DetectorSetting> | null;
+    updatedAt?: string;
+    updatedBy?: string;
+};
+
 export type PolicyCheckInputBody = {
     /**
      * A URL to the JSON Schema for this object.
@@ -4025,6 +6475,167 @@ export type Predicate = {
 export type Presentation = {
     stages?: Array<Stage> | null;
     title: string;
+};
+
+export type PreviewInputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    /**
+     * Detectors to apply; all when omitted
+     */
+    detectors?: Array<string> | null;
+    text: string;
+};
+
+export type PreviewOutputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    detectors: {
+        [key: string]: number;
+    };
+    masked: string;
+};
+
+export type Price = {
+    cacheReadPerMTok?: number;
+    cacheWritePerMTok?: number;
+    inputPerMTok?: number;
+    mode?: string;
+    model: string;
+    outputPerMTok?: number;
+    provider?: string;
+    tiers?: Array<Tier> | null;
+};
+
+export type PromptDto = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    createdAt: string;
+    description: string;
+    id: string;
+    labels: {
+        [key: string]: number;
+    };
+    latestVersion: number;
+    name: string;
+    tags: Array<string> | null;
+    updatedAt: string;
+};
+
+export type PromptDetailOutputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    prompt: PromptDto;
+    versions: Array<PromptVersionDto> | null;
+};
+
+export type PromptRef = {
+    name: string;
+    version?: string;
+};
+
+export type PromptSpan = {
+    durationMs?: number;
+    model: string;
+    name: string;
+    occurredAt: string;
+    spanId: string;
+    status: string;
+    traceId: string;
+    version: string;
+};
+
+export type PromptSpansOutputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    spans: Array<PromptSpan> | null;
+};
+
+export type PromptUsage = {
+    avgDurationMs: number;
+    costUsd: number;
+    errors: number;
+    inputTokens: number;
+    lastSeenAt: string;
+    outputTokens: number;
+    spans: number;
+    /**
+     * The span's gen_ai.prompt.version; empty when spans did not record one
+     */
+    version: string;
+};
+
+export type PromptVersionBody = {
+    commitMessage?: string;
+    /**
+     * Anything else the application reads, e.g. tools or a response format
+     */
+    config?: {
+        [key: string]: unknown;
+    };
+    /**
+     * The model credential the playground and experiments use
+     */
+    credentialId?: string;
+    messages?: Array<ChatMessage> | null;
+    model?: string;
+    params?: ModelParams;
+    text?: string;
+    /**
+     * chat is a list of messages; text is a single template
+     */
+    type: 'chat' | 'text';
+};
+
+export type PromptVersionDto = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    commitMessage?: string;
+    /**
+     * Anything else the application reads, e.g. tools or a response format
+     */
+    config?: {
+        [key: string]: unknown;
+    };
+    createdAt: string;
+    createdBy?: string;
+    /**
+     * The model credential the playground and experiments use
+     */
+    credentialId?: string;
+    labels: Array<string> | null;
+    messages?: Array<ChatMessage> | null;
+    model?: string;
+    name: string;
+    params?: ModelParams;
+    promptId: string;
+    text?: string;
+    /**
+     * chat is a list of messages; text is a single template
+     */
+    type: 'chat' | 'text';
+    variables: Array<string> | null;
+    version: number;
+};
+
+export type PromptsOutputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    prompts: Array<PromptDto> | null;
 };
 
 export type ProofOutputBody = {
@@ -4084,6 +6695,130 @@ export type PublicWriteOutputBody = {
     state: string;
 };
 
+export type QueryColumnDto = {
+    description: string;
+    name: string;
+    type: string;
+};
+
+export type QueryExampleDto = {
+    sql: string;
+    title: string;
+};
+
+export type QueryFunctionDto = {
+    aggregate: boolean;
+    description: string;
+    name: string;
+    signature: string;
+};
+
+export type QuerySchemaOutputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    examples: Array<QueryExampleDto> | null;
+    functions: Array<QueryFunctionDto> | null;
+    notes: Array<string> | null;
+    tables: Array<QueryTableDto> | null;
+};
+
+export type QueryTableDto = {
+    columns: Array<QueryColumnDto> | null;
+    description: string;
+    name: string;
+};
+
+export type QueueBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    assignees?: Array<string> | null;
+    blind?: boolean;
+    configIds: Array<string> | null;
+    description?: string;
+    name: string;
+    requiredReviews?: number;
+};
+
+export type QueueDto = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    /**
+     * User ids who may review; empty means every member
+     */
+    assignees: Array<string> | null;
+    /**
+     * Reviewers do not see other people's scores while reviewing
+     */
+    blind: boolean;
+    configIds: Array<string> | null;
+    /**
+     * The score configurations, on single-queue reads
+     */
+    configs?: Array<ScoreConfigDto> | null;
+    createdAt: string;
+    description: string;
+    id: string;
+    name: string;
+    progress: QueueProgress;
+    /**
+     * Reviews an item needs before it counts as completed
+     */
+    requiredReviews: number;
+    updatedAt: string;
+};
+
+export type QueueItemDto = {
+    assigneeId?: string;
+    completedAt?: string;
+    createdAt: string;
+    id: string;
+    lockedBy?: string;
+    objectType: 'trace' | 'span' | 'session';
+    queueId: string;
+    reviewCount: number;
+    sessionId?: string;
+    spanId?: string;
+    status: 'pending' | 'completed';
+    traceId?: string;
+};
+
+export type QueueProgress = {
+    completed: number;
+    mineRemaining: number;
+    mineReviewed: number;
+    pending: number;
+    total: number;
+};
+
+export type QueueTarget = {
+    sessionId?: string;
+    spanId?: string;
+    traceId?: string;
+};
+
+export type QueuesOutputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    queues: Array<QueueDto> | null;
+};
+
+export type RecordedOutput = {
+    durationMs?: number;
+    finishReason?: string;
+    inputTokens?: number;
+    message?: ReplayMessage;
+    model?: string;
+    outputTokens?: number;
+};
+
 export type RecoverJobInputBody = {
     /**
      * A URL to the JSON Schema for this object.
@@ -4091,6 +6826,27 @@ export type RecoverJobInputBody = {
     readonly $schema?: string;
     confirmWorkerStopped: boolean;
     reason: string;
+};
+
+export type Redaction = {
+    /**
+     * How many values each detector masked
+     */
+    detectors: {
+        [key: string]: number;
+    };
+    /**
+     * write: masked before storage; read: masked for this reader; both
+     */
+    stage: 'write' | 'read' | 'both';
+};
+
+export type RedeliverOutputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    deliveries: Array<DatasetExportDeliveryDto> | null;
 };
 
 export type ReferenceOutputBody = {
@@ -4102,6 +6858,24 @@ export type ReferenceOutputBody = {
     items: Array<ComplianceReference> | null;
     nextCursor?: string;
     searchWindow?: string;
+};
+
+export type RefusalReasonDto = {
+    agents: Array<string> | null;
+    count: number;
+    lastSeen: string;
+    reason: string;
+    sampleTraceId: string;
+    tools: Array<string> | null;
+};
+
+export type RefusalsOutputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    reasons: Array<RefusalReasonDto> | null;
+    total: number;
 };
 
 export type RegisterSourceInputBody = {
@@ -4116,12 +6890,85 @@ export type RegisterSourceInputBody = {
     source: string;
 };
 
+export type RegistryInfo = {
+    attemptedAt?: string;
+    /**
+     * The last sync failure, when the latest attempt failed
+     */
+    lastError?: string;
+    modelCount: number;
+    source: string;
+    /**
+     * When the registry was last synced; empty while the vendored snapshot is served
+     */
+    syncedAt?: string;
+    version: string;
+};
+
+export type RelatedOutputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    causedBy: Array<RelatedTrace> | null;
+    ledTo: Array<RelatedTrace> | null;
+};
+
+export type RelatedTrace = {
+    agentName?: string;
+    /**
+     * nova.link.kind (caused_by, reply_to, job_origin, inbound_client) or link
+     */
+    linkKind: string;
+    /**
+     * The span in this trace the link starts from (causedBy) or points to (ledTo)
+     */
+    localSpanId?: string;
+    /**
+     * The linked span in the related trace
+     */
+    spanId?: string;
+    startedAt: string;
+    status: 'ok' | 'error';
+    /**
+     * The related trace's root span name
+     */
+    title: string;
+    traceId: string;
+    userId?: string;
+};
+
+export type ReleaseAgentsOutputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    agents: Array<AgentReleaseDiff> | null;
+    /**
+     * Empty when there is no earlier release to compare with
+     */
+    baseline?: string;
+    release: string;
+    /**
+     * Releases with agent work in the window, newest first, for choosing a baseline
+     */
+    releases: Array<string> | null;
+};
+
 export type ReleaseDto = {
     abnormalSessions: number;
     /**
      * Share of all sessions in the window
      */
     adoptionPct?: number;
+    /**
+     * Traces with agent work carrying this release in the window
+     */
+    agentRuns: number;
+    /**
+     * Distinct agents seen on this release in the window
+     */
+    agents: number;
     crashFreeSessionsPct?: number;
     crashFreeUsersPct?: number;
     crashedSessions: number;
@@ -4152,6 +6999,14 @@ export type ReleaseDetailDto = {
      * Share of all sessions in the window
      */
     adoptionPct?: number;
+    /**
+     * Traces with agent work carrying this release in the window
+     */
+    agentRuns: number;
+    /**
+     * Distinct agents seen on this release in the window
+     */
+    agents: number;
     crashFreeSessionsPct?: number;
     crashFreeUsersPct?: number;
     crashedSessions: number;
@@ -4203,6 +7058,45 @@ export type ReplaceInputBody = {
     version: number;
 };
 
+export type ReplayComparison = {
+    finishChanged: boolean;
+    inputTokenDelta: number;
+    latencyDeltaMs: number;
+    outputTokenDelta: number;
+    textChanged: boolean;
+    toolCallsChanged: boolean;
+};
+
+export type ReplayCompletion = {
+    finishReason?: string;
+    latencyMs: number;
+    message: ReplayMessage;
+    model?: string;
+    usage: ReplayUsage;
+};
+
+export type ReplayDto = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    comparison?: ReplayComparison;
+    createdAt: string;
+    createdBy: string;
+    credentialId: string;
+    error?: string;
+    id: string;
+    model: string;
+    original: RecordedOutput;
+    provider: string;
+    request: ReplayRequest;
+    result?: ReplayCompletion;
+    sourceEventId: string;
+    spanId: string;
+    status: 'ok' | 'error';
+    traceId: string;
+};
+
 export type ReplayInputBody = {
     /**
      * A URL to the JSON Schema for this object.
@@ -4211,6 +7105,67 @@ export type ReplayInputBody = {
     apply: boolean;
     now: string;
     version_id: string;
+};
+
+export type ReplayMessage = {
+    content: string;
+    role: 'user' | 'assistant' | 'tool';
+    toolCallId?: string;
+    toolCalls?: Array<ReplayToolCall> | null;
+};
+
+export type ReplayParams = {
+    maxTokens?: number;
+    temperature?: number;
+    topP?: number;
+};
+
+export type ReplayRequest = {
+    messages: Array<ReplayMessage> | null;
+    model: string;
+    params: ReplayParams;
+    system?: string;
+    tools?: Array<ReplayTool> | null;
+};
+
+export type ReplaySource = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    eventId: string;
+    original: RecordedOutput;
+    /**
+     * The provider the span recorded, such as anthropic or openai
+     */
+    provider?: string;
+    /**
+     * Why the step cannot be replayed, when replayable is false
+     */
+    reason?: string;
+    replayable: boolean;
+    request: ReplayRequest;
+    spanId: string;
+    traceId: string;
+};
+
+export type ReplayTool = {
+    description?: string;
+    name: string;
+    parameters?: unknown;
+};
+
+export type ReplayToolCall = {
+    arguments?: unknown;
+    id?: string;
+    name: string;
+};
+
+export type ReplayUsage = {
+    cacheReadTokens?: number;
+    cacheWriteTokens?: number;
+    inputTokens: number;
+    outputTokens: number;
 };
 
 export type Requirement = {
@@ -4226,6 +7181,27 @@ export type Requirement = {
     within: string;
 };
 
+export type Resolution = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    /**
+     * Registry keys tried, most specific first
+     */
+    candidates: Array<string> | null;
+    /**
+     * Cost of the given usage at the resolved price
+     */
+    costUsd?: number;
+    model: string;
+    override?: Override;
+    price?: Price;
+    provider?: string;
+    source: 'override' | 'registry' | 'unknown';
+    version?: string;
+};
+
 export type Result = {
     /**
      * A URL to the JSON Schema for this object.
@@ -4235,6 +7211,51 @@ export type Result = {
     evaluated_at: string;
     obligations: Array<Obligation> | null;
     semantic_hash: string;
+};
+
+export type ResultScore = {
+    comment?: string;
+    evaluatorId: string;
+    label?: string;
+    name: string;
+    value?: number;
+};
+
+export type ResultsOutputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    results: Array<ExperimentResultDto> | null;
+    total: number;
+};
+
+export type ReviewInputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    outcome: 'completed' | 'skipped';
+    scores?: Array<ReviewScore> | null;
+};
+
+export type ReviewOutputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    item: QueueItemDto;
+    progress: QueueProgress;
+    scores: Array<ScoreDto> | null;
+};
+
+export type ReviewScore = {
+    comment?: string;
+    configId: string;
+    /**
+     * A number, boolean or string fitting the configuration
+     */
+    value: unknown;
 };
 
 export type ReviewUnless = {
@@ -4261,6 +7282,219 @@ export type RotateSecretOutputBody = {
      * The new signing secret; the previous one stops working immediately
      */
     webhookSecret: string;
+};
+
+export type RunBucketDto = {
+    costPerRun: number;
+    costUsd: number;
+    failed: number;
+    /**
+     * failed / runs, 0..1
+     */
+    failureRate: number;
+    p50Ms: number;
+    p95Ms: number;
+    /**
+     * rejected / runs, 0..1
+     */
+    refusalRate: number;
+    rejected: number;
+    runs: number;
+    start: string;
+    tokens: number;
+};
+
+export type RunResult = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    checkedAt: string;
+    detected: number;
+    resolved: number;
+};
+
+export type RunStatsDto = {
+    costPerRun: number;
+    costUsd: number;
+    failed: number;
+    /**
+     * failed / runs, 0..1
+     */
+    failureRate: number;
+    p50Ms: number;
+    p95Ms: number;
+    /**
+     * rejected / runs, 0..1
+     */
+    refusalRate: number;
+    rejected: number;
+    runs: number;
+    tokens: number;
+};
+
+export type RunTopicsInputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    source: 'asks' | 'failures';
+};
+
+export type RunsDto = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    bucketMs: number;
+    buckets: Array<RunBucketDto> | null;
+    totals: RunStatsDto;
+};
+
+export type RunsOutputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    runs: Array<EvaluatorRunDto> | null;
+};
+
+export type SavedQueriesOutputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    queries: Array<SavedQueryDto> | null;
+};
+
+export type SavedQueryDto = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    createdAt: string;
+    createdBy: string;
+    description: string;
+    id: string;
+    /**
+     * The caller wrote it and may change or delete it
+     */
+    mine: boolean;
+    name: string;
+    /**
+     * Visible to everyone in the organisation
+     */
+    shared: boolean;
+    sql: string;
+    updatedAt: string;
+};
+
+export type SavedViewDto = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    /**
+     * Whether the caller may rename, share or delete it
+     */
+    canEdit: boolean;
+    createdAt: string;
+    createdBy: string;
+    id: string;
+    name: string;
+    /**
+     * The list URL search string
+     */
+    query: string;
+    scope: 'traces';
+    shared: boolean;
+    updatedAt: string;
+};
+
+export type ScoreCategory = {
+    label: string;
+    /**
+     * Numeric value recorded with the label, for averaging
+     */
+    value: number;
+};
+
+export type ScoreConfigBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    categories?: Array<ScoreCategory> | null;
+    dataType: 'numeric' | 'categorical' | 'boolean' | 'text';
+    description?: string;
+    maxValue?: number;
+    minValue?: number;
+    name: string;
+};
+
+export type ScoreConfigDto = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    archived: boolean;
+    categories: Array<ScoreCategory> | null;
+    createdAt: string;
+    dataType: 'numeric' | 'categorical' | 'boolean' | 'text';
+    description: string;
+    id: string;
+    maxValue?: number;
+    minValue?: number;
+    name: string;
+    updatedAt: string;
+};
+
+export type ScoreDto = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    authorId?: string;
+    comment?: string;
+    configId?: string;
+    createdAt: string;
+    dataType: 'numeric' | 'categorical' | 'boolean' | 'text' | 'correction';
+    datasetItemId?: string;
+    evaluatorId?: string;
+    experimentId?: string;
+    id: string;
+    name: string;
+    queueId?: string;
+    responseId?: string;
+    sessionId?: string;
+    source: 'api' | 'eval' | 'annotation';
+    spanId?: string;
+    /**
+     * Category, label, text or corrected output
+     */
+    stringValue?: string;
+    traceId?: string;
+    updatedAt?: string;
+    /**
+     * Numeric value; 1 or 0 for booleans
+     */
+    value?: number;
+};
+
+export type ScoreSummary = {
+    count: number;
+    labels?: {
+        [key: string]: number;
+    };
+    mean: number;
+};
+
+export type ScoresOutputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    scores: Array<ScoreDto> | null;
 };
 
 export type SearchEventsOutputBody = {
@@ -4521,6 +7755,123 @@ export type SourcesOutputBody = {
     sources: Array<SourceBinding> | null;
 };
 
+export type SpanFieldChange = {
+    after?: string;
+    before?: string;
+    /**
+     * A column such as status, or attributes.<key>
+     */
+    field: string;
+};
+
+export type SpanRef = {
+    spanId?: string;
+    traceId: string;
+};
+
+export type SpanRowDto = {
+    agentName: string;
+    clientName: string;
+    conversationId: string;
+    costUsd: number;
+    durationMs: number;
+    inputPreview: string;
+    kind: string;
+    model: string;
+    name: string;
+    occurredAt: string;
+    outputPreview: string;
+    provider: string;
+    rejected: boolean;
+    spanId: string;
+    status: string;
+    tokens: number;
+    toolName: string;
+    traceId: string;
+    userId: string;
+};
+
+export type SpanVersionDto = {
+    /**
+     * What differs from the previous version; empty for version 1
+     */
+    changes: Array<SpanFieldChange> | null;
+    eventId: string;
+    latest: boolean;
+    occurredAt: string;
+    receivedAt: string;
+    span: EventDto;
+    /**
+     * 1 for the first version received
+     */
+    version: number;
+};
+
+export type SpanVersionsOutputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    spanId: string;
+    traceId: string;
+    /**
+     * true when more than 50 versions exist; the oldest 50 are returned
+     */
+    truncated: boolean;
+    versions: Array<SpanVersionDto> | null;
+};
+
+export type SpendDto = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    bucket: 'hour' | 'day';
+    byAgent: Array<SpendRowDto> | null;
+    byModel: Array<SpendRowDto> | null;
+    calls: number;
+    costUsd: number;
+    failedRuns: number;
+    reasons: Array<SpendReasonDto> | null;
+    refusedRuns: number;
+    runs: number;
+    series: Array<SpendPointDto> | null;
+    since: string;
+    tokens: number;
+    /**
+     * Model calls with no known price; their spend is missing from the totals
+     */
+    uncostedCalls: number;
+    until: string;
+    wastedCostUsd: number;
+    wastedTokens: number;
+};
+
+export type SpendPointDto = {
+    costUsd: number;
+    start: string;
+    tokens: number;
+    wastedCostUsd: number;
+    wastedTokens: number;
+};
+
+export type SpendReasonDto = {
+    calls: number;
+    costUsd: number;
+    reason: 'failed_run' | 'refused_run' | 'failed_call';
+    tokens: number;
+};
+
+export type SpendRowDto = {
+    calls: number;
+    costUsd: number;
+    key: string;
+    tokens: number;
+    wastedCalls: number;
+    wastedCostUsd: number;
+    wastedTokens: number;
+};
+
 export type StackFrameDto = {
     /**
      * 1-based source column when captured; omitted when unknown
@@ -4542,6 +7893,11 @@ export type Stage = {
     id: string;
     label: string;
     requirements: Array<string> | null;
+};
+
+export type StatsStruct = {
+    elapsedMs: number;
+    truncated: boolean;
 };
 
 export type StatusOutputBody = {
@@ -4618,13 +7974,60 @@ export type TasksOutputBody = {
     nextCursor?: string;
 };
 
-export type TelemetryPolicyOutputBody = {
+export type TemplatesOutputBody = {
     /**
      * A URL to the JSON Schema for this object.
      */
     readonly $schema?: string;
-    policy: unknown;
-    version: number;
+    templates: Array<JudgeTemplate> | null;
+};
+
+export type TestCredentialInputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    /**
+     * Defaults to the credential's default model
+     */
+    model?: string;
+};
+
+export type TestCredentialOutputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    error?: string;
+    latencyMs: number;
+    model: string;
+    ok: boolean;
+};
+
+export type TestEvaluatorInputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    evaluator: EvaluatorBody;
+    sessionId?: string;
+    spanId?: string;
+    traceId?: string;
+    variables?: {
+        [key: string]: unknown;
+    };
+};
+
+export type TestEvaluatorOutputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    error?: string;
+    fields: {
+        [key: string]: unknown;
+    };
+    result: EvaluationResult;
 };
 
 export type TestOutputBody = {
@@ -4634,6 +8037,14 @@ export type TestOutputBody = {
     readonly $schema?: string;
     deliveryId: string;
     signal: string;
+};
+
+export type Tier = {
+    aboveTokens: number;
+    cacheReadPerMTok?: number;
+    cacheWritePerMTok?: number;
+    inputPerMTok?: number;
+    outputPerMTok?: number;
 };
 
 export type TimeseriesOutputBody = {
@@ -4661,11 +8072,108 @@ export type TimeseriesPointDto = {
     traceCount: number;
 };
 
+export type ToolStatsDto = {
+    calls: number;
+    /**
+     * failures / calls, 0..1
+     */
+    failureRate: number;
+    failures: number;
+    lastError?: string;
+    lastErrorAt?: string;
+    lastErrorTraceId?: string;
+    p50Ms: number;
+    p95Ms: number;
+    rejected: number;
+    tool: string;
+    /**
+     * Failures per bucket, oldest first
+     */
+    trend: Array<number> | null;
+};
+
+export type ToolsDto = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    bucketMs: number;
+    tools: Array<ToolStatsDto> | null;
+};
+
+export type TopicDto = {
+    costUsd: number;
+    failedCount: number;
+    isNew: boolean;
+    isOutlier: boolean;
+    keywords: Array<string> | null;
+    label: string;
+    p50DurationMs: number;
+    refusedCount: number;
+    /**
+     * Share of the run's asks or failures (0-1)
+     */
+    share: number;
+    size: number;
+    tokens: number;
+    topicId: string;
+    traceIds: Array<string> | null;
+};
+
+export type TopicRunDto = {
+    createdAt: string;
+    docCount: number;
+    /**
+     * Why embeddings were configured but not used
+     */
+    fallbackReason?: string;
+    method: 'ngram' | 'embedding';
+    model?: string;
+    runId: string;
+    source: 'asks' | 'failures';
+    windowEnd: string;
+    windowStart: string;
+};
+
+export type TopicsOutputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    /**
+     * Labels drawn from what people asked are hidden from callers who cannot read content
+     */
+    contentRestricted: boolean;
+    run: TopicRunDto;
+    topics: Array<TopicDto> | null;
+};
+
+export type TraceCategoryCountsBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    agent: number;
+    all: number;
+    application: number;
+};
+
+export type TraceFilterDto = {
+    environment?: string;
+    from: string;
+    /**
+     * Trace list filter-bar expression
+     */
+    q: string;
+    to: string;
+};
+
 export type TraceGroupDto = {
     activityClass: string;
     appId: string;
     environment: string;
     failed: boolean;
+    failedCount: number;
     firstErrorType: string;
     firstSeen: string;
     groupKey: string;
@@ -4673,10 +8181,15 @@ export type TraceGroupDto = {
     maxDurationMs: number;
     minDurationMs: number;
     outcome: string;
+    refusedCount: number;
     representativeTraceId: string;
     rootSpanName: string;
     serviceName: string;
     traceCount: number;
+    /**
+     * The agent, client or user shared by the group's traces
+     */
+    value?: string;
 };
 
 export type TraceGroupMembersOutputBody = {
@@ -4693,17 +8206,66 @@ export type TraceGroupsBody = {
      * A URL to the JSON Schema for this object.
      */
     readonly $schema?: string;
+    by: 'operation_result' | 'agent' | 'client' | 'user';
     failedTraces: number;
     finishedTraces: number;
     groups: Array<TraceGroupDto> | null;
+    /**
+     * Groups with a recorded agent, client or user, excluding the unrecorded one; every group for operation and result
+     */
+    namedGroups: number;
     since: string;
     totalGroups: number;
+    /**
+     * Distinct traces in the window
+     */
     totalTraces: number;
     until: string;
 };
 
+export type TraceHistogramBucketDto = {
+    failed: number;
+    ok: number;
+    rejected: number;
+    start: string;
+};
+
+export type TraceHistogramOutputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    bucketMs: number;
+    buckets: Array<TraceHistogramBucketDto> | null;
+};
+
+export type TraceScoresOutputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    scores: Array<ScoreDto> | null;
+};
+
 export type TraceSummaryDto = {
     activityClass: string;
+    agentId?: string;
+    agentName?: string;
+    /**
+     * Every agent with a span in the trace, by name else id
+     */
+    agents: Array<string> | null;
+    /**
+     * agent when any span is agent work (GenAI, model, agent or MCP tool, or nova.trace.category=agent); otherwise application
+     */
+    category: 'agent' | 'application';
+    clientName: string;
+    clientVersion: string;
+    /**
+     * organization.id of the root span
+     */
+    companyId?: string;
+    conversationId: string;
     costUsd: number;
     customer: string;
     durationMs: number;
@@ -4711,10 +8273,27 @@ export type TraceSummaryDto = {
     environment: string;
     errorCount: number;
     firstErrorType: string;
+    /**
+     * Up to 200 characters of the root tool arguments or the first model input; empty without content access
+     */
+    inputPreview: string;
+    modelCallCount: number;
     models: Array<string> | null;
     outcome: string;
+    /**
+     * Up to 200 characters of the root tool result or the last model output; empty without content access
+     */
+    outputPreview: string;
     providers: Array<string> | null;
+    /**
+     * Refused requests: nova.outcome=rejected, a model refusal or content filter stop, or a SERVER span answering 4xx
+     */
+    rejectedCount: number;
     release: string;
+    /**
+     * Semantic kind of the root span
+     */
+    rootKind: string;
     rootSpanName: string;
     serviceName: string;
     sessionId: string;
@@ -4724,8 +8303,21 @@ export type TraceSummaryDto = {
     source: string;
     spanCount: number;
     startedAt: string;
+    /**
+     * Human title: the tool, agent, model call or MCP method the trace is about; never an id or transport route
+     */
+    title: string;
+    toolCallCount: number;
+    /**
+     * Distinct tool names in first-call order, at most 8
+     */
+    tools: Array<string> | null;
     totalTokens: number;
     traceId: string;
+    /**
+     * End user of the root span
+     */
+    userId?: string;
     workflow: string;
 };
 
@@ -4802,6 +8394,59 @@ export type UpdateChannelInputBody = {
     name: string;
 };
 
+export type UpdateCommentInputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    body?: string;
+    resolved?: boolean;
+};
+
+export type UpdateConfigInputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    archived?: boolean;
+    description?: string;
+};
+
+export type UpdateCredentialInputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    apiKey?: string;
+    baseUrl?: string;
+    defaultModel?: string;
+    embeddingModel?: string;
+    name?: string;
+};
+
+export type UpdateDatasetInputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    description?: string;
+    metadata?: {
+        [key: string]: unknown;
+    };
+    name?: string;
+};
+
+export type UpdateDestinationInputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    huggingFace?: DatasetExportHuggingFaceConfig;
+    name?: string;
+    s3?: DatasetExportS3Config;
+    secret?: string;
+};
+
 export type UpdateEnvironmentInputBody = {
     /**
      * A URL to the JSON Schema for this object.
@@ -4817,16 +8462,52 @@ export type UpdateInputBody = {
      * A URL to the JSON Schema for this object.
      */
     readonly $schema?: string;
-    destination?: string;
-    destinationType?: 'email' | 'webhook';
-    enabled?: boolean;
-    metric?: 'error_count' | 'error_rate' | 'latency_ms' | 'cost_usd' | 'lifecycle_open' | 'monitor_failed' | 'crash_free_rate';
-    name?: string;
-    operator?: 'gt' | 'gte' | 'lt' | 'lte';
-    threshold?: number;
+    adminsReadPii: boolean;
+    /**
+     * Action per detector; detectors left out are kept
+     */
+    detectors: {
+        [key: string]: string;
+    };
 };
 
 export type UpdateInputBody1 = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    /**
+     * Scope to one agent
+     */
+    agentName?: string;
+    /**
+     * Remove the warning threshold (update only)
+     */
+    clearWarning?: boolean;
+    destination?: string;
+    destinationType?: 'email' | 'webhook';
+    enabled?: boolean;
+    metric?: 'error_count' | 'error_rate' | 'latency_ms' | 'cost_usd' | 'lifecycle_open' | 'monitor_failed' | 'crash_free_rate' | 'tokens' | 'tool_failure_rate' | 'refusal_rate' | 'score';
+    mode?: 'threshold' | 'anomaly';
+    name?: string;
+    noDataPolicy?: 'ok' | 'keep' | 'alert';
+    operator?: 'gt' | 'gte' | 'lt' | 'lte';
+    /**
+     * The score the score metric averages
+     */
+    scoreName?: string;
+    threshold?: number;
+    /**
+     * Scope to one tool
+     */
+    toolName?: string;
+    /**
+     * Fires a warning first; must be reached before threshold
+     */
+    warningThreshold?: number;
+};
+
+export type UpdateInputBody2 = {
     /**
      * A URL to the JSON Schema for this object.
      */
@@ -4843,6 +8524,14 @@ export type UpdateInputBody1 = {
     name?: string;
     serviceName?: string;
     signals?: Array<string>;
+};
+
+export type UpdateInsightInputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    status: 'open' | 'acknowledged' | 'ignored' | 'resolved';
 };
 
 export type UpdateMemberRoleInputBody = {
@@ -4882,6 +8571,48 @@ export type UpdateProfileInputBody = {
     lastName?: string;
 };
 
+export type UpdatePromptInputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    description?: string;
+    tags?: Array<string> | null;
+};
+
+export type UpdateSavedQueryInputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    description?: string;
+    name?: string;
+    shared?: boolean;
+    sql?: string;
+};
+
+export type UpdateSavedViewInputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    name?: string;
+    query?: string;
+    shared?: boolean;
+};
+
+export type UpdateScoreInputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    comment?: string;
+    /**
+     * A new number, boolean or string of the same type
+     */
+    value?: unknown;
+};
+
 export type UsageDto = {
     /**
      * A URL to the JSON Schema for this object.
@@ -4906,6 +8637,15 @@ export type UsageDto = {
     trialEndsAt: string | null;
     used: number;
     workflowCases?: WorkflowCaseUsage;
+};
+
+export type UsageOutputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    since: string;
+    versions: Array<PromptUsage> | null;
 };
 
 export type UserDto = {
@@ -4974,6 +8714,14 @@ export type VerifyResult = {
     ok: boolean;
 };
 
+export type VersionsOutputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    versions: Array<DatasetVersionDto> | null;
+};
+
 export type ViewsOutputBody = {
     /**
      * A URL to the JSON Schema for this object.
@@ -5006,8 +8754,15 @@ export type WorkflowDeployment = {
      * A URL to the JSON Schema for this object.
      */
     readonly $schema?: string;
+    /**
+     * Every case currently stored for this workflow
+     */
+    case_count: number;
     environment: string;
     problems: Array<string> | null;
+    /**
+     * Every stored case of this workflow, counted by result
+     */
     recent_results: DeploymentCounts;
     required_sources: Array<DeploymentSource> | null;
     runtime?: DeploymentRuntime;
@@ -5048,6 +8803,12 @@ export type WorkspaceEntitiesOutputBody = {
      */
     dropped?: Array<string> | null;
     entities: Array<ActivityEntity> | null;
+    /**
+     * Display names of the entities, their links and ref fields, keyed by type:id
+     */
+    names?: {
+        [key: string]: ActivityRefName;
+    };
     nextCursor?: string;
 };
 
@@ -5483,7 +9244,51 @@ export type ActivityWorkspaceSpecWritable = {
     views?: Array<ActivityView> | null;
 };
 
+export type AddDatasetItemsInputBodyWritable = {
+    items: Array<NewItemWritable> | null;
+    note?: string;
+};
+
+export type AddItemsInputBodyWritable = {
+    /**
+     * round_robin spreads the items over the queue's assignees
+     */
+    assign?: 'none' | 'round_robin';
+    items: Array<QueueTarget> | null;
+};
+
+export type AddItemsOutputBodyWritable = {
+    added: number;
+    /**
+     * Items already in the queue
+     */
+    skipped: number;
+};
+
+export type AgentDtoWritable = {
+    agent: string;
+    firstSeen?: string;
+    lastSeen?: string;
+    models: Array<NamedCountDto> | null;
+    tools: Array<NamedCountDto> | null;
+    totals: RunStatsDto;
+    /**
+     * Distinct end users in the agent's runs
+     */
+    users: number;
+    /**
+     * Most recently seen first, at most 20
+     */
+    versions: Array<AgentVersionDto> | null;
+};
+
+export type AgentsDtoWritable = {
+    agents: Array<AgentStatsDto> | null;
+    bucketMs: number;
+};
+
 export type AlertRuleDtoWritable = {
+    agentName?: string;
     alertRuleId: string;
     appId?: string;
     createdAt: string;
@@ -5492,14 +9297,27 @@ export type AlertRuleDtoWritable = {
     enabled: boolean;
     environmentId?: string;
     metric: string;
+    /**
+     * threshold compares the value; anomaly compares its robust z-score against the rule's own last 24 hours
+     */
+    mode: 'threshold' | 'anomaly';
     model?: string;
     name: string;
+    /**
+     * What an empty window means: recover (ok), keep the last state, or alert
+     */
+    noDataPolicy: 'ok' | 'keep' | 'alert';
     operator: string;
     orgId: string;
     release?: string;
+    scoreName?: string;
     service?: string;
+    state: 'ok' | 'warning' | 'critical' | 'no_data';
+    stateChangedAt?: string;
     threshold: number;
+    toolName?: string;
     updatedAt: string;
+    warningThreshold?: number;
 };
 
 export type AnalyticsOverviewOutputBodyWritable = {
@@ -5531,6 +9349,33 @@ export type ArchiveFetchOutputBodyWritable = {
     state: 'queued' | 'running' | 'ready' | 'failed' | 'gone';
 };
 
+export type BackfillBodyWritable = {
+    /**
+     * nextCursor from the previous call
+     */
+    cursor?: string;
+    /**
+     * Window start (RFC3339); defaults to 30 days ago
+     */
+    since?: string;
+    /**
+     * Window end (RFC3339); defaults to now
+     */
+    until?: string;
+};
+
+export type BackfillResultWritable = {
+    done: boolean;
+    nextCursor?: string;
+    scanned: number;
+    unchanged: number;
+    /**
+     * Model calls whose model has no price yet
+     */
+    unpriced: number;
+    updated: number;
+};
+
 export type BatchInputBodyWritable = {
     events: Array<EventBodyWritable> | null;
 };
@@ -5551,6 +9396,29 @@ export type BundleWritable = {
     source_hash: string;
 };
 
+export type CacheDtoWritable = {
+    bucket: 'hour' | 'day';
+    cacheReadTokens: number;
+    cacheWriteTokens: number;
+    cachedCalls: number;
+    calls: number;
+    hitRatio: number;
+    inputTokens: number;
+    models: Array<CacheModelDto> | null;
+    reuseRatio?: number;
+    /**
+     * Savings over models with a known price
+     */
+    savingsUsd: number;
+    series: Array<CachePointDto> | null;
+    since: string;
+    /**
+     * Models with cache reads whose savings could not be priced
+     */
+    unpricedModels: number;
+    until: string;
+};
+
 export type CapabilitiesOutputBodyWritable = {
     apiKeyScopes: Array<ApiKeyScope> | null;
     controls: Controls;
@@ -5561,7 +9429,7 @@ export type CapabilitiesOutputBodyWritable = {
 
 export type CaseWritable = {
     dispositions: {
-        [key: string]: DispositionWritable;
+        [key: string]: Disposition;
     };
     input: Input;
     key: string;
@@ -5575,6 +9443,35 @@ export type CaseWritable = {
 export type CasesOutputBodyWritable = {
     cases: Array<CaseWritable> | null;
     next_cursor?: string;
+    /**
+     * On the first page only: every matching case counted by result, before the result filter
+     */
+    totals?: {
+        [key: string]: number;
+    };
+};
+
+export type CausalityOutputBodyWritable = {
+    /**
+     * Which agent's work caused which agent's, with counts
+     */
+    agentEdges: Array<AgentEdge> | null;
+    edges: Array<CausalityEdge> | null;
+    /**
+     * Traces in start order
+     */
+    nodes: Array<CausalityNode> | null;
+    traceId: string;
+    /**
+     * true when the chain has more than 60 traces
+     */
+    truncated: boolean;
+};
+
+export type ChangeOutputBodyWritable = {
+    added: number;
+    skipped?: number;
+    version: number;
 };
 
 export type ChangesOutputBodyWritable = {
@@ -5623,6 +9520,34 @@ export type ClaimedKeyWritable = {
     sentryDsn?: string;
 };
 
+export type CommentDtoWritable = {
+    anchor?: CommentAnchor;
+    authorId: string;
+    body: string;
+    createdAt: string;
+    id: string;
+    resolved: boolean;
+    sessionId?: string;
+    spanId?: string;
+    traceId?: string;
+    updatedAt: string;
+};
+
+export type CommentsOutputBodyWritable = {
+    comments: Array<CommentDtoWritable> | null;
+};
+
+export type CompareOutputBodyWritable = {
+    deltas: {
+        [key: string]: {
+            [key: string]: number;
+        };
+    };
+    experiments: Array<ExperimentDtoWritable> | null;
+    rows: Array<CompareRow> | null;
+    scoreNames: Array<string> | null;
+};
+
 export type ComplianceActionBodyWritable = {
     identityVerified?: boolean;
     reason?: string;
@@ -5658,6 +9583,10 @@ export type ComplianceRecordWritable = {
     version: number;
 };
 
+export type ConfigsOutputBodyWritable = {
+    configs: Array<ScoreConfigDtoWritable> | null;
+};
+
 export type ConnectInputBodyWritable = {
     /**
      * Environment slug or id; defaults to the organisation's default, else production
@@ -5689,6 +9618,31 @@ export type ConnectionsOutputBodyWritable = {
     connections: Array<Connection> | null;
 };
 
+export type ContentSearchOutputBodyWritable = {
+    matches: Array<ContentMatch> | null;
+};
+
+export type ConversationDetailDtoWritable = {
+    agents: Array<string> | null;
+    clientName: string;
+    conversationId: string;
+    costUsd: number;
+    errorCount: number;
+    firstSeen: string;
+    lastSeen: string;
+    rejectedCount: number;
+    /**
+     * The first ask, else the first tool called
+     */
+    title: string;
+    tools: Array<string> | null;
+    totalTokens: number;
+    traceCount: number;
+    traces: Array<TraceSummaryDto> | null;
+    userId: string;
+    userName: string;
+};
+
 export type CreateAppInputBodyWritable = {
     /**
      * App display name
@@ -5701,6 +9655,43 @@ export type CreateChannelInputBodyWritable = {
      * Channel name
      */
     name: string;
+};
+
+export type CreateCommentInputBodyWritable = {
+    anchor?: CommentAnchor;
+    body: string;
+    sessionId?: string;
+    spanId?: string;
+    traceId?: string;
+};
+
+export type CreateCredentialInputBodyWritable = {
+    /**
+     * Stored encrypted and never returned. May be empty for keyless OpenAI-compatible servers.
+     */
+    apiKey: string;
+    /**
+     * Required for openai_compatible; optional proxy for the others
+     */
+    baseUrl?: string;
+    defaultModel?: string;
+    /**
+     * Set to use this key for topic clustering; OpenAI and OpenAI-compatible only
+     */
+    embeddingModel?: string;
+    name: string;
+    provider: 'openai' | 'anthropic' | 'openai_compatible';
+};
+
+export type CreateDestinationInputBodyWritable = {
+    huggingFace?: DatasetExportHuggingFaceConfig;
+    kind: 's3' | 'huggingface';
+    name: string;
+    s3?: DatasetExportS3Config;
+    /**
+     * The S3 secret access key or the Hugging Face token; stored encrypted and never returned
+     */
+    secret: string;
 };
 
 export type CreateEndpointInputBodyWritable = {
@@ -5777,27 +9768,52 @@ export type CreateInputBody1Writable = {
 };
 
 export type CreateInputBody2Writable = {
+    /**
+     * Scope to one agent
+     */
+    agentName?: string;
     appId?: string;
+    /**
+     * Remove the warning threshold (update only)
+     */
+    clearWarning?: boolean;
     destination: string;
     destinationType: 'email' | 'webhook';
     enabled?: boolean;
     environmentId?: string;
-    metric: 'error_count' | 'error_rate' | 'latency_ms' | 'cost_usd' | 'lifecycle_open' | 'monitor_failed' | 'crash_free_rate';
+    metric: 'error_count' | 'error_rate' | 'latency_ms' | 'cost_usd' | 'lifecycle_open' | 'monitor_failed' | 'crash_free_rate' | 'tokens' | 'tool_failure_rate' | 'refusal_rate' | 'score';
+    mode?: 'threshold' | 'anomaly';
     model?: string;
     /**
      * Alert rule display name
      */
     name: string;
+    noDataPolicy?: 'ok' | 'keep' | 'alert';
     operator: 'gt' | 'gte' | 'lt' | 'lte';
     /**
      * Release scope; for crash_free_rate, the release whose sessions are measured (empty = all releases)
      */
     release?: string;
     /**
+     * The score the score metric averages
+     */
+    scoreName?: string;
+    /**
      * Service name; the workflow stage for lifecycle_open; the monitor slug for monitor_failed
      */
     service?: string;
+    /**
+     * The critical threshold; rates (error_rate, tool_failure_rate, refusal_rate, crash_free_rate) are percentages from 0 to 100; in anomaly mode, the number of robust standard deviations
+     */
     threshold: number;
+    /**
+     * Scope to one tool
+     */
+    toolName?: string;
+    /**
+     * Fires a warning first; must be reached before threshold
+     */
+    warningThreshold?: number;
 };
 
 export type CreateInputBody3Writable = {
@@ -5863,6 +9879,7 @@ export type CreateOrganizationOutputBodyWritable = {
 };
 
 export type CreateOutputBodyWritable = {
+    agentName?: string;
     alertRuleId: string;
     appId?: string;
     createdAt: string;
@@ -5871,14 +9888,27 @@ export type CreateOutputBodyWritable = {
     enabled: boolean;
     environmentId?: string;
     metric: string;
+    /**
+     * threshold compares the value; anomaly compares its robust z-score against the rule's own last 24 hours
+     */
+    mode: 'threshold' | 'anomaly';
     model?: string;
     name: string;
+    /**
+     * What an empty window means: recover (ok), keep the last state, or alert
+     */
+    noDataPolicy: 'ok' | 'keep' | 'alert';
     operator: string;
     orgId: string;
     release?: string;
+    scoreName?: string;
     service?: string;
+    state: 'ok' | 'warning' | 'critical' | 'no_data';
+    stateChangedAt?: string;
     threshold: number;
+    toolName?: string;
     updatedAt: string;
+    warningThreshold?: number;
     /**
      * Signs webhook deliveries (X-AxonPush-Timestamp, X-AxonPush-Signature-V2); only returned on create and rotate
      */
@@ -5892,6 +9922,94 @@ export type CreateOutputBody1Writable = {
 export type CreateOutputBody2Writable = {
     ok: boolean;
     requestId: string;
+};
+
+export type CreatePromptInputBodyWritable = {
+    description?: string;
+    /**
+     * Labels to point at the first version
+     */
+    labels?: Array<string> | null;
+    /**
+     * Letters, digits, dot, underscore, hyphen and slash
+     */
+    name: string;
+    tags?: Array<string> | null;
+    version: PromptVersionBody;
+};
+
+export type CreateReplayInputBodyWritable = {
+    /**
+     * Defaults to the credential matching the step's provider, else the first configured
+     */
+    credentialId?: string;
+    /**
+     * Replaces the step's input messages
+     */
+    messages?: Array<ReplayMessage> | null;
+    /**
+     * Defaults to the step's model
+     */
+    model?: string;
+    params?: ReplayParams;
+    /**
+     * Replaces the step's system instructions
+     */
+    system?: string;
+    /**
+     * Replaces the tools offered
+     */
+    tools?: Array<ReplayTool>;
+};
+
+export type CreateSavedQueryInputBodyWritable = {
+    description?: string;
+    name: string;
+    shared?: boolean;
+    sql: string;
+};
+
+export type CreateSavedViewInputBodyWritable = {
+    name: string;
+    query: string;
+    scope?: 'traces';
+    shared?: boolean;
+};
+
+export type CreateScoreInputBodyWritable = {
+    comment?: string;
+    /**
+     * Score configuration the value must fit; its name is used
+     */
+    configId?: string;
+    /**
+     * Defaults from the value: number numeric, boolean boolean, string categorical. correction holds a rewritten output as a string.
+     */
+    dataType?: 'numeric' | 'categorical' | 'boolean' | 'text' | 'correction';
+    /**
+     * Required unless configId is set
+     */
+    name?: string;
+    /**
+     * Conversation or session the score is about
+     */
+    sessionId?: string;
+    /**
+     * Defaults to annotation for dashboard users and api for API keys
+     */
+    source?: 'api' | 'annotation';
+    /**
+     * Span within the trace
+     */
+    spanId?: string;
+    /**
+     * Trace the score is about; required unless sessionId is set
+     */
+    traceId?: string;
+    /**
+     * A number, boolean or string
+     */
+    value: unknown;
 };
 
 export type CreateTokenInputBodyWritable = {
@@ -5926,6 +10044,32 @@ export type CreateTokenOutputBodyWritable = {
     tokenId: string;
 };
 
+export type CreateVersionInputBodyWritable = {
+    commitMessage?: string;
+    /**
+     * Anything else the application reads, e.g. tools or a response format
+     */
+    config?: {
+        [key: string]: unknown;
+    };
+    /**
+     * The model credential the playground and experiments use
+     */
+    credentialId?: string;
+    /**
+     * Labels to move to the new version
+     */
+    labels?: Array<string> | null;
+    messages?: Array<ChatMessage> | null;
+    model?: string;
+    params?: ModelParams;
+    text?: string;
+    /**
+     * chat is a list of messages; text is a single template
+     */
+    type: 'chat' | 'text';
+};
+
 export type CreatedKeyWritable = {
     /**
      * For agents: the user opens this link to reveal the key once
@@ -5938,6 +10082,281 @@ export type CreatedKeyWritable = {
     key?: string;
     name: string;
     scopes: Array<string> | null;
+};
+
+export type CredentialsOutputBodyWritable = {
+    available: boolean;
+    credentials: Array<LlmCredentialDtoWritable> | null;
+};
+
+export type DatasetBodyWritable = {
+    description?: string;
+    metadata?: {
+        [key: string]: unknown;
+    };
+    name: string;
+};
+
+export type DatasetDtoWritable = {
+    createdAt: string;
+    description: string;
+    id: string;
+    itemCount: number;
+    metadata: {
+        [key: string]: unknown;
+    };
+    name: string;
+    updatedAt: string;
+    version: number;
+};
+
+export type DatasetExportBodyWritable = {
+    deid: DeidProfile;
+    description?: string;
+    destinationIds?: Array<string> | null;
+    format: 'openai_chat' | 'anthropic_messages' | 'sharegpt' | 'huggingface' | 'trajectory' | 'otlp_json' | 'parquet';
+    gates: DatasetExportGates;
+    lawfulBasis: DatasetExportLawfulBasisInput;
+    licence: DatasetExportLicenceInput;
+    /**
+     * Stop after this many records; default 100000
+     */
+    maxRecords?: number;
+    name: string;
+    schedule: DatasetExportSchedule;
+    source: DatasetExportSource;
+};
+
+export type DatasetExportDtoWritable = {
+    createdAt: string;
+    createdBy?: string;
+    /**
+     * Incremental runs take activity after this time
+     */
+    cursorAt?: string;
+    deid: DeidProfile;
+    description: string;
+    destinationIds: Array<string> | null;
+    format: string;
+    gates: DatasetExportGates;
+    id: string;
+    lastRun?: DatasetExportRunDtoWritable;
+    lawfulBasis: DatasetLawfulBasis;
+    licence: DatasetLicence;
+    maxRecords: number;
+    name: string;
+    nextRunAt?: string;
+    schedule: DatasetExportSchedule;
+    source: DatasetExportSource;
+    updatedAt: string;
+    /**
+     * Latest version number issued
+     */
+    version: number;
+};
+
+export type DatasetExportDestinationDtoWritable = {
+    createdAt: string;
+    huggingFace?: DatasetExportHuggingFaceConfig;
+    id: string;
+    kind: 's3' | 'huggingface';
+    lastTestError?: string;
+    lastTestOk?: boolean;
+    lastTestedAt?: string;
+    name: string;
+    s3?: DatasetExportS3Config;
+    /**
+     * Last four characters of the secret key or token
+     */
+    secretHint: string;
+    updatedAt: string;
+};
+
+export type DatasetExportDestinationTestWritable = {
+    latencyMs: number;
+    message: string;
+    ok: boolean;
+};
+
+export type DatasetExportDownloadUrlWritable = {
+    expiresAt: string;
+    file: string;
+    url: string;
+};
+
+export type DatasetExportErasureWritable = {
+    /**
+     * Deliveries queued again so destinations receive the rewritten files
+     */
+    deliveries: number;
+    /**
+     * Queued or running runs, which leave the subject out
+     */
+    pendingRuns: number;
+    /**
+     * Records removed from those files
+     */
+    records: number;
+    /**
+     * Written runs whose files were rewritten without the subject
+     */
+    runs: number;
+};
+
+export type DatasetExportOptionsWritable = {
+    deidCategories: Array<DeidCategoryInfo> | null;
+    formats: Array<DatasetFormatInfo> | null;
+    lawfulBases: Array<LawfulBasisInfo> | null;
+    licences: Array<DatasetLicenceInfo> | null;
+    /**
+     * Configured model credentials for the optional model pass
+     */
+    modelProviders: number;
+    /**
+     * Destination credentials can be stored
+     */
+    sealing: boolean;
+    /**
+     * Object storage is configured, so runs can be written
+     */
+    storage: boolean;
+};
+
+export type DatasetExportPreviewWritable = {
+    /**
+     * Why a run would fail, e.g. personal data without de-identification
+     */
+    blocked?: string;
+    /**
+     * How long the preview took, to estimate the next one
+     */
+    durationMs: number;
+    estimate: DatasetExportEstimate;
+    /**
+     * The first 20 candidates left out
+     */
+    excluded: Array<DatasetExportExclusion> | null;
+    /**
+     * Every scanned candidate left out, by reason
+     */
+    excludedCounts: {
+        [key: string]: number;
+    };
+    llm: DeidModelSummary;
+    records: Array<DatasetExportPreviewRecord> | null;
+    replaced: {
+        [key: string]: number;
+    };
+    warnings: Array<string> | null;
+};
+
+export type DatasetExportPreviewBodyWritable = {
+    deid: DeidProfile;
+    /**
+     * Use this export's pseudonym salt, so pseudonyms match its runs
+     */
+    exportId?: string;
+    format: 'openai_chat' | 'anthropic_messages' | 'sharegpt' | 'huggingface' | 'trajectory' | 'otlp_json' | 'parquet';
+    gates: DatasetExportGates;
+    /**
+     * Records to show; default 5
+     */
+    limit?: number;
+    maxRecords?: number;
+    schedule: DatasetExportSchedule;
+    source: DatasetExportSource;
+};
+
+export type DatasetExportPreviewPlanWritable = {
+    candidates: number;
+    candidatesCapped: boolean;
+    /**
+     * Candidates the preview reads at most
+     */
+    sample: number;
+};
+
+export type DatasetExportRunDtoWritable = {
+    bytes: number;
+    counts: DatasetExportCounts;
+    createdAt: string;
+    createdBy?: string;
+    error?: string;
+    exportId: string;
+    finishedAt?: string;
+    id: string;
+    recordCount: number;
+    /**
+     * Values de-identified, by category
+     */
+    replaced: {
+        [key: string]: number;
+    };
+    sourceTimeRange: DatasetExportTimeRange;
+    startedAt?: string;
+    /**
+     * delivering: written, deliveries outstanding; delivery_failed: a destination gave up, see error
+     */
+    status: 'queued' | 'running' | 'delivering' | 'completed' | 'delivery_failed' | 'failed' | 'cancelled';
+    trigger: 'manual' | 'schedule';
+    version: number;
+    warnings: Array<string> | null;
+};
+
+export type DatasetExportRunDetailDtoWritable = {
+    bytes: number;
+    counts: DatasetExportCounts;
+    createdAt: string;
+    createdBy?: string;
+    deliveries: Array<DatasetExportDeliveryDto> | null;
+    error?: string;
+    exportId: string;
+    files: Array<DatasetExportFileDto> | null;
+    finishedAt?: string;
+    id: string;
+    manifest?: unknown;
+    recordCount: number;
+    /**
+     * Values de-identified, by category
+     */
+    replaced: {
+        [key: string]: number;
+    };
+    sourceTimeRange: DatasetExportTimeRange;
+    startedAt?: string;
+    /**
+     * delivering: written, deliveries outstanding; delivery_failed: a destination gave up, see error
+     */
+    status: 'queued' | 'running' | 'delivering' | 'completed' | 'delivery_failed' | 'failed' | 'cancelled';
+    trigger: 'manual' | 'schedule';
+    version: number;
+    warnings: Array<string> | null;
+};
+
+export type DatasetItemDtoWritable = {
+    createdAt: string;
+    expectedOutput?: unknown;
+    id: string;
+    input: unknown;
+    metadata: {
+        [key: string]: unknown;
+    };
+    sourceSpanId?: string;
+    sourceTraceId?: string;
+    /**
+     * Dataset version this revision of the item first appeared in
+     */
+    version: number;
+};
+
+export type DatasetItemsOutputBodyWritable = {
+    items: Array<DatasetItemDtoWritable> | null;
+    total: number;
+    version: number;
+};
+
+export type DatasetsOutputBodyWritable = {
+    datasets: Array<DatasetDtoWritable> | null;
 };
 
 export type DefinitionWritable = {
@@ -5958,9 +10377,21 @@ export type DeleteOutputBodyWritable = {
     deleted: boolean;
 };
 
+export type DeleteSavedQueryOutputBodyWritable = {
+    deleted: boolean;
+};
+
+export type DeletedOutputBodyWritable = {
+    deleted: boolean;
+};
+
 export type DeploymentApplyInputBodyWritable = {
     expected_active_version_id?: string;
-    runtime_id: string;
+    /**
+     * For facts-only contracts, use a key_id from preview instead of runtime_id.
+     */
+    publisher_key_id?: string;
+    runtime_id?: string;
     source: string;
 };
 
@@ -5972,6 +10403,11 @@ export type DeploymentPreviewWritable = {
     compatible_runtime_ids: Array<string> | null;
     current_semantic_hash?: string;
     current_version_id?: string;
+    next_step: string;
+    /**
+     * Existing publishing keys usable by this facts-only contract. Choose the application's configured publisher by name.
+     */
+    publishers?: Array<DeploymentPublisher> | null;
     required_handlers: Array<string> | null;
     required_sources: Array<string> | null;
     semantic_changed: boolean;
@@ -6000,6 +10436,14 @@ export type DestinationDtoWritable = {
     serviceName?: string;
     signals: Array<string> | null;
     updatedAt?: string;
+};
+
+export type DestinationsOutputBodyWritable = {
+    /**
+     * False when this server cannot seal credentials
+     */
+    available: boolean;
+    destinations: Array<DatasetExportDestinationDtoWritable> | null;
 };
 
 export type DiffInputBodyWritable = {
@@ -6046,12 +10490,59 @@ export type DimensionsOutputBodyWritable = {
     dimensions: Array<DimensionDto> | null;
 };
 
-export type DispositionWritable = {
-    actor: string;
-    at: string;
+export type DirectoryDetailWritable = {
+    attributes: {
+        [key: string]: unknown;
+    };
+    avatar: string | null;
+    email: string | null;
+    firstSeen: string | null;
+    href: string | null;
+    id: string;
+    lastSeen: string | null;
+    name: string | null;
+    related: Array<DirectoryRelated> | null;
+    subtitle: string | null;
+    type: string;
+};
+
+export type DirectoryResolveInputBodyWritable = {
+    /**
+     * Records to name, at most 500
+     */
+    refs: Array<DirectoryRef> | null;
+};
+
+export type DirectoryResolveOutputBodyWritable = {
+    entries: Array<DirectoryEntry> | null;
+};
+
+export type DispositionRequestWritable = {
+    /**
+     * Ignored: the server records the authenticated caller
+     *
+     * @deprecated
+     */
+    actor?: string;
+    /**
+     * Ignored: the server records when it stored the disposition
+     *
+     * @deprecated
+     */
+    at?: string;
     owner?: string;
     reason: string;
-    state: string;
+    /**
+     * waived and cancelled take the obligation out of the counts; the verdict itself never changes
+     */
+    state: 'open' | 'acknowledged' | 'assigned' | 'resolved' | 'dismissed' | 'waived' | 'cancelled';
+};
+
+export type DownloadUrlInputBodyWritable = {
+    /**
+     * A file name from the run, e.g. manifest.json
+     */
+    file: string;
 };
 
 export type EnvironmentDtoWritable = {
@@ -6109,6 +10600,76 @@ export type ErrorModelWritable = {
      * A URI reference to human-readable documentation for the error.
      */
     type?: string;
+};
+
+export type EvaluatorBodyWritable = {
+    code?: CodeConfig;
+    description?: string;
+    enabled: boolean;
+    filters: EvaluatorFilters;
+    judge?: JudgeConfig;
+    kind: 'llm_judge' | 'code';
+    /**
+     * What one evaluation looks at
+     */
+    level: 'span' | 'trace' | 'conversation';
+    lookbackMinutes?: number;
+    name: string;
+    /**
+     * Share of matching targets to evaluate
+     */
+    samplingRate: number;
+    /**
+     * Cron expression for schedule triggers, e.g. 0 * * * *
+     */
+    schedule?: string;
+    scoreConfigId?: string;
+    scoreName: string;
+    /**
+     * ingest evaluates new targets as they arrive; schedule sweeps a lookback window on a cron schedule
+     */
+    trigger: 'ingest' | 'schedule';
+};
+
+export type EvaluatorDtoWritable = {
+    code?: CodeConfig;
+    createdAt: string;
+    description?: string;
+    enabled: boolean;
+    filters: EvaluatorFilters;
+    id: string;
+    judge?: JudgeConfig;
+    kind: 'llm_judge' | 'code';
+    lastError?: string;
+    lastRunAt?: string;
+    /**
+     * What one evaluation looks at
+     */
+    level: 'span' | 'trace' | 'conversation';
+    lookbackMinutes?: number;
+    name: string;
+    nextRunAt?: string;
+    runsFailed: number;
+    runsOk: number;
+    /**
+     * Share of matching targets to evaluate
+     */
+    samplingRate: number;
+    /**
+     * Cron expression for schedule triggers, e.g. 0 * * * *
+     */
+    schedule?: string;
+    scoreConfigId?: string;
+    scoreName: string;
+    /**
+     * ingest evaluates new targets as they arrive; schedule sweeps a lookback window on a cron schedule
+     */
+    trigger: 'ingest' | 'schedule';
+    updatedAt: string;
+};
+
+export type EvaluatorsOutputBodyWritable = {
+    evaluators: Array<EvaluatorDtoWritable> | null;
 };
 
 export type EventBodyWritable = {
@@ -6170,12 +10731,20 @@ export type EventDtoWritable = {
     createdAt: string;
     durationMs?: number;
     environmentId?: string;
+    /**
+     * Errors page issue this failed event belongs to
+     */
+    errorFingerprint?: string;
     errorMessage?: string;
     errorType?: string;
     eventId: string;
     eventType: string;
     finishReason?: string;
     inputTokens?: number;
+    /**
+     * Log body, up to 4096 bytes; set on search results for log events when the caller can read content
+     */
+    message?: string;
     metadata?: unknown;
     occurredAt: string;
     operationName?: string;
@@ -6190,6 +10759,7 @@ export type EventDtoWritable = {
     payloadSpilled: boolean;
     providerName?: string;
     reasoningTokens?: number;
+    redaction?: Redaction;
     requestModel?: string;
     resourceAttributes?: unknown;
     responseModel?: string;
@@ -6201,14 +10771,132 @@ export type EventDtoWritable = {
     status?: string;
     toolName?: string;
     totalTokens?: number;
+    /**
+     * Whether this span is agent or application work; omitted on rows stored before classification
+     */
+    traceCategory?: 'agent' | 'application';
     traceId?: string;
     ttftMs?: number;
     userId?: string;
 };
 
+export type EventFieldsOutputBodyWritable = {
+    fields: Array<EventFieldDto> | null;
+};
+
 export type EventOutputBodyWritable = {
     eventId: string;
     status: string;
+};
+
+export type EventQueryCheckInputBodyWritable = {
+    query: string;
+};
+
+export type EventQueryCheckOutputBodyWritable = {
+    errors: Array<Diagnostic> | null;
+    ok: boolean;
+};
+
+export type EventQueryInputBodyWritable = {
+    /**
+     * Maximum rows (default 1000, maximum 10000)
+     */
+    limit?: number;
+    /**
+     * SQL query
+     */
+    query: string;
+    /**
+     * Required window start (RFC3339)
+     */
+    since: string;
+    /**
+     * Required window end (RFC3339)
+     */
+    until: string;
+};
+
+export type EventQueryOutputBodyWritable = {
+    columns: Array<Column> | null;
+    events?: Array<EventDtoWritable> | null;
+    kind: 'events' | 'table' | 'timeseries';
+    rows: Array<Array<unknown> | null> | null;
+    stats: StatsStruct;
+    warnings: Array<string> | null;
+};
+
+export type ExperimentBodyWritable = {
+    /**
+     * An earlier experiment to compare against
+     */
+    baselineId?: string;
+    datasetId: string;
+    /**
+     * 0 runs the latest version
+     */
+    datasetVersion?: number;
+    description?: string;
+    evaluatorIds?: Array<string> | null;
+    name: string;
+    target: ExperimentTargetWritable;
+};
+
+export type ExperimentDtoWritable = {
+    baselineId?: string;
+    createdAt: string;
+    createdBy?: string;
+    datasetId: string;
+    datasetVersion: number;
+    description: string;
+    /**
+     * Items finished, failed ones included
+     */
+    done: number;
+    error?: string;
+    evaluatorIds: Array<string> | null;
+    /**
+     * Items that failed; counted in done too
+     */
+    failed: number;
+    finishedAt?: string;
+    id: string;
+    name: string;
+    startedAt?: string;
+    status: 'queued' | 'running' | 'completed' | 'failed' | 'cancelled';
+    summary: ExperimentSummary;
+    target: ExperimentTargetWritable;
+    total: number;
+};
+
+export type ExperimentTargetWritable = {
+    credentialId?: string;
+    /**
+     * Write-only, e.g. an Authorization header
+     */
+    headers?: {
+        [key: string]: string;
+    };
+    kind: 'prompt' | 'webhook';
+    messages?: Array<ChatMessage> | null;
+    model?: string;
+    params?: ModelParams;
+    promptLabel?: string;
+    promptName?: string;
+    promptVersion?: number;
+    url?: string;
+};
+
+export type ExperimentsOutputBodyWritable = {
+    experiments: Array<ExperimentDtoWritable> | null;
+};
+
+export type ExportRunsOutputBodyWritable = {
+    runs: Array<DatasetExportRunDtoWritable> | null;
+};
+
+export type ExportsOutputBodyWritable = {
+    exports: Array<DatasetExportDtoWritable> | null;
 };
 
 export type FactsInputBodyWritable = {
@@ -6243,6 +10931,13 @@ export type FetchStatusOutputBodyWritable = {
     state: 'queued' | 'running' | 'ready' | 'failed' | 'gone';
 };
 
+export type FromSpansInputBodyWritable = {
+    expectedFromOutput?: boolean;
+    note?: string;
+    spans: Array<SpanRef> | null;
+    useCorrections?: boolean;
+};
+
 export type GetOrgOutputBodyWritable = {
     invitations: Array<OrgInvitationDto> | null;
     members: Array<OrgMemberDto> | null;
@@ -6258,6 +10953,10 @@ export type GetTraceOutputBodyWritable = {
      * true when the spans were read from the archive (traces.getArchived)
      */
     archived?: boolean;
+    /**
+     * Classification of the spans on this page: agent when any is agent work
+     */
+    category?: 'agent' | 'application';
     hasMore: boolean;
     nextCursor?: string;
     spans: Array<EventDtoWritable> | null;
@@ -6292,6 +10991,11 @@ export type GrantListOutputBodyWritable = {
 
 export type GrantUpdateInputBodyWritable = {
     values: Array<string> | null;
+};
+
+export type HandoffsOutputBodyWritable = {
+    edges: Array<HandoffEdgeDto> | null;
+    nodes: Array<HandoffNodeDto> | null;
 };
 
 export type HealthOutputBodyWritable = {
@@ -6350,6 +11054,21 @@ export type IdentifyOutputBodyWritable = {
 };
 
 export type ImportInputBodyWritable = {
+    content: string;
+    /**
+     * Column or key holding the expected output; default expected_output, then expected
+     */
+    expectedColumn?: string;
+    format: 'csv' | 'json' | 'jsonl';
+    /**
+     * Column or key holding the input; default input. Empty with columns set takes the whole row.
+     */
+    inputColumn?: string;
+    metadataColumns?: Array<string> | null;
+    note?: string;
+};
+
+export type ImportInputBody1Writable = {
     csv: string;
 };
 
@@ -6360,6 +11079,41 @@ export type ImportOutputBodyWritable = {
 
 export type IngestionStatusOutputBodyWritable = {
     everIngested: boolean;
+};
+
+export type InsightDtoWritable = {
+    baselineValue: number;
+    currentValue: number;
+    environmentId: string;
+    evidence: {
+        [key: string]: unknown;
+    };
+    filter: TraceFilterDto;
+    firstDetectedAt: string;
+    impactTokens: number;
+    impactUsd: number;
+    insightId: string;
+    kind: 'tool_failures' | 'refusals' | 'cost_regression' | 'latency_regression' | 'retry_loop' | 'wasted_spend';
+    lastDetectedAt: string;
+    openedAt: string;
+    reopenCount: number;
+    resolvedAt?: string;
+    severity: 'warning' | 'critical';
+    status: 'open' | 'acknowledged' | 'ignored' | 'resolved';
+    subject: string;
+    /**
+     * tool, model, agent or runs
+     */
+    subjectType: string;
+    summary: string;
+    title: string;
+    traceIds: Array<string> | null;
+    /**
+     * ratio, usd, tokens, ms or count
+     */
+    unit: string;
+    windowEnd: string;
+    windowStart: string;
 };
 
 export type InvitationDtoWritable = {
@@ -6400,6 +11154,33 @@ export type IssueTriageDtoWritable = {
     resolvedInRelease?: string;
     snoozeUntil?: string;
     status: string;
+};
+
+export type ItemsOutputBodyWritable = {
+    items: Array<QueueItemDto> | null;
+};
+
+export type LlmCredentialDtoWritable = {
+    baseUrl?: string;
+    createdAt: string;
+    defaultModel?: string;
+    /**
+     * Used for topic clustering; empty means this key is not used for embeddings
+     */
+    embeddingModel?: string;
+    id: string;
+    /**
+     * Last four characters of the key
+     */
+    keyHint: string;
+    lastUsedAt?: string;
+    name: string;
+    provider: 'openai' | 'anthropic' | 'openai_compatible';
+    updatedAt: string;
+};
+
+export type LabelInputBodyWritable = {
+    version: number;
 };
 
 export type LatencyPercentilesDtoWritable = {
@@ -6497,6 +11278,11 @@ export type ListChannelsOutputBodyWritable = {
     channels: Array<ChannelDtoWritable> | null;
 };
 
+export type ListConversationsOutputBodyWritable = {
+    conversations: Array<ConversationDto> | null;
+    totalConversations: number;
+};
+
 export type ListDeliveriesOutputBodyWritable = {
     data: Array<DeliveryDto> | null;
 };
@@ -6523,6 +11309,15 @@ export type ListErrorsOutputBodyWritable = {
 
 export type ListFeedbackOutputBodyWritable = {
     items: Array<FeedbackDto> | null;
+};
+
+export type ListInsightsOutputBodyWritable = {
+    /**
+     * When insights were last checked
+     */
+    checkedAt?: string;
+    counts: InsightCountsDto;
+    data: Array<InsightDtoWritable> | null;
 };
 
 export type ListInvitationsOutputBodyWritable = {
@@ -6560,24 +11355,42 @@ export type ListOutcomesOutputBodyWritable = {
 };
 
 export type ListOutputBodyWritable = {
-    data: Array<AlertRuleDtoWritable> | null;
+    prices: Array<Price> | null;
+    registry: RegistryInfo;
+    total: number;
 };
 
 export type ListOutputBody1Writable = {
-    data: Array<DestinationDtoWritable> | null;
+    data: Array<AlertRuleDtoWritable> | null;
 };
 
 export type ListOutputBody2Writable = {
-    data: Array<LogDto> | null;
+    data: Array<DestinationDtoWritable> | null;
 };
 
 export type ListOutputBody3Writable = {
+    data: Array<LogDto> | null;
+};
+
+export type ListOutputBody4Writable = {
     items: Array<ComplianceRecordWritable> | null;
     nextCursor?: string;
 };
 
 export type ListReleasesOutputBodyWritable = {
     releases: Array<ReleaseDto> | null;
+};
+
+export type ListReplaysOutputBodyWritable = {
+    replays: Array<ReplayDtoWritable> | null;
+};
+
+export type ListSavedViewsOutputBodyWritable = {
+    views: Array<SavedViewDtoWritable> | null;
+};
+
+export type ListSpansOutputBodyWritable = {
+    spans: Array<SpanRowDto> | null;
 };
 
 export type ListTokensOutputBodyWritable = {
@@ -6605,12 +11418,42 @@ export type MessageOutputBodyWritable = {
     message: string;
 };
 
+export type MetricRollupDtoWritable = {
+    groupBy?: string;
+    interval: string;
+    name: string;
+    series: Array<MetricRollupSeriesDto> | null;
+    /**
+     * true when the window held more samples than one rollup reads
+     */
+    truncated?: boolean;
+    /**
+     * counter | gauge | distribution
+     */
+    type: string;
+    unit: string;
+};
+
 export type MetricSeriesResultDtoWritable = {
     agg: string;
     groupBy?: string;
     interval: string;
     name: string;
     series: Array<MetricSeriesDto> | null;
+};
+
+export type ModelsDtoWritable = {
+    bucketMs: number;
+    /**
+     * Across every model, 0..1
+     */
+    cacheHitRate: number;
+    costUsd: number;
+    models: Array<ModelStatsDto> | null;
+    /**
+     * Bucket starts shared by every model's cost series
+     */
+    starts: Array<string> | null;
 };
 
 export type MonitorDtoWritable = {
@@ -6641,6 +11484,32 @@ export type MonitorDtoWritable = {
 export type NdaInputBodyWritable = {
     accepted: boolean;
     termsHash: string;
+};
+
+export type NewErrorsOutputBodyWritable = {
+    errors: Array<NewErrorDto> | null;
+};
+
+export type NewItemWritable = {
+    expectedOutput?: unknown;
+    /**
+     * Any JSON value: text, an object of variables or chat messages
+     */
+    input: unknown;
+    metadata?: {
+        [key: string]: unknown;
+    };
+    sourceSpanId?: string;
+    sourceTraceId?: string;
+};
+
+export type NextOutputBodyWritable = {
+    /**
+     * Absent when nothing is left for the caller
+     */
+    item?: QueueItemDto;
+    priorScores: Array<ScoreDtoWritable> | null;
+    progress: QueueProgress;
 };
 
 export type ObligationsOutputBodyWritable = {
@@ -6718,6 +11587,52 @@ export type OverageCapOutputBodyWritable = {
     capUsd: number | null;
 };
 
+export type OverrideWritable = {
+    id: string;
+    modelPattern: string;
+    note?: string;
+    price: Price;
+    provider?: string;
+    updatedAt: string;
+    updatedBy?: string;
+};
+
+export type OverrideBodyWritable = {
+    /**
+     * USD per million cache read tokens; defaults to the input price
+     */
+    cacheReadPerMTok?: number;
+    /**
+     * USD per million cache write tokens; defaults to the input price
+     */
+    cacheWritePerMTok?: number;
+    /**
+     * USD per million input tokens
+     */
+    inputPerMTok?: number;
+    /**
+     * A model id, or a prefix ending in * (for example anthropic/claude-*)
+     */
+    modelPattern: string;
+    note?: string;
+    /**
+     * USD per million output tokens
+     */
+    outputPerMTok?: number;
+    /**
+     * Only price calls from this provider
+     */
+    provider?: string;
+    /**
+     * Rates that apply once the prompt is larger than aboveTokens
+     */
+    tiers?: Array<Tier> | null;
+};
+
+export type OverridesOutputBodyWritable = {
+    overrides: Array<OverrideWritable> | null;
+};
+
 export type OverviewBodyWritable = {
     events: OverviewBodyEventsStruct;
     managedLlm: OverviewBodyManagedLlmStruct;
@@ -6725,6 +11640,10 @@ export type OverviewBodyWritable = {
     planDistribution: Array<KeyCount> | null;
     subscriptionStatusDistribution: Array<KeyCount> | null;
     totals: OverviewBodyTotalsStruct;
+};
+
+export type ParseQueryInputBodyWritable = {
+    text: string;
 };
 
 export type PatchErrorInputBodyWritable = {
@@ -6762,9 +11681,101 @@ export type PatchInputBodyWritable = {
     version: number;
 };
 
+export type PlainQueryWritable = {
+    /**
+     * Filter bar expression: key:value tokens plus free text
+     */
+    q: string;
+    /**
+     * Time preset id (5m, 15m, 30m, 1h, 6h, 24h, 7d, 30d)
+     */
+    range?: string;
+    /**
+     * Explicit window start (RFC3339) when no preset fits
+     */
+    since?: string;
+    sort?: 'last_seen_desc' | 'last_seen_asc' | 'duration_desc' | 'cost_desc' | 'tokens_desc';
+    /**
+     * rules alone, or model when the organisation's model mapped words the rules could not
+     */
+    source: 'rules' | 'model';
+    terms: Array<PlainTerm> | null;
+    /**
+     * Words that did not map onto a filter
+     */
+    unparsed?: string;
+    until?: string;
+};
+
 export type PlansOutputBodyWritable = {
     billingEnabled: boolean;
     plans: Array<PlanDto> | null;
+};
+
+export type PlaygroundRequestWritable = {
+    credentialId: string;
+    /**
+     * Ask for a JSON object where the provider supports it
+     */
+    jsonMode?: boolean;
+    messages: Array<ChatMessage> | null;
+    /**
+     * Defaults to the credential's model
+     */
+    model?: string;
+    params?: ModelParams;
+    tools?: Array<ChatTool> | null;
+    /**
+     * Values for {{variables}} in the messages
+     */
+    variables?: {
+        [key: string]: unknown;
+    };
+};
+
+export type PlaygroundRunOutputBodyWritable = {
+    /**
+     * The messages sent, with variables filled
+     */
+    messages: Array<ChatMessage> | null;
+    response: ModelResponse;
+};
+
+export type PlaygroundSeedWritable = {
+    latencyMs?: number;
+    messages: Array<ChatMessage> | null;
+    model?: string;
+    /**
+     * What the span answered, to compare re-runs against
+     */
+    output?: string;
+    params: ModelParams;
+    /**
+     * The registry prompt the span recorded, if any
+     */
+    prompt?: PromptRef;
+    provider?: string;
+    spanId: string;
+    tools: Array<ChatTool> | null;
+    traceId: string;
+};
+
+export type PolicyBodyWritable = {
+    /**
+     * Admins read personal data unmasked; the owner always does
+     */
+    adminsReadPii: boolean;
+    /**
+     * Whether the caller reads personal data unmasked
+     */
+    canReadPii: boolean;
+    /**
+     * Whether the caller may change adminsReadPii (the owner only)
+     */
+    canSetReaders: boolean;
+    detectors: Array<DetectorSetting> | null;
+    updatedAt?: string;
+    updatedBy?: string;
 };
 
 export type PolicyCheckInputBodyWritable = {
@@ -6778,6 +11789,76 @@ export type PolicyOutputBodyWritable = {
     optOut: boolean;
     suspended: boolean;
     version: number;
+};
+
+export type PreviewInputBodyWritable = {
+    /**
+     * Detectors to apply; all when omitted
+     */
+    detectors?: Array<string> | null;
+    text: string;
+};
+
+export type PreviewOutputBodyWritable = {
+    detectors: {
+        [key: string]: number;
+    };
+    masked: string;
+};
+
+export type PromptDtoWritable = {
+    createdAt: string;
+    description: string;
+    id: string;
+    labels: {
+        [key: string]: number;
+    };
+    latestVersion: number;
+    name: string;
+    tags: Array<string> | null;
+    updatedAt: string;
+};
+
+export type PromptDetailOutputBodyWritable = {
+    prompt: PromptDtoWritable;
+    versions: Array<PromptVersionDtoWritable> | null;
+};
+
+export type PromptSpansOutputBodyWritable = {
+    spans: Array<PromptSpan> | null;
+};
+
+export type PromptVersionDtoWritable = {
+    commitMessage?: string;
+    /**
+     * Anything else the application reads, e.g. tools or a response format
+     */
+    config?: {
+        [key: string]: unknown;
+    };
+    createdAt: string;
+    createdBy?: string;
+    /**
+     * The model credential the playground and experiments use
+     */
+    credentialId?: string;
+    labels: Array<string> | null;
+    messages?: Array<ChatMessage> | null;
+    model?: string;
+    name: string;
+    params?: ModelParams;
+    promptId: string;
+    text?: string;
+    /**
+     * chat is a list of messages; text is a single template
+     */
+    type: 'chat' | 'text';
+    variables: Array<string> | null;
+    version: number;
+};
+
+export type PromptsOutputBodyWritable = {
+    prompts: Array<PromptDtoWritable> | null;
 };
 
 export type ProofOutputBodyWritable = {
@@ -6808,9 +11889,59 @@ export type PublicWriteOutputBodyWritable = {
     state: string;
 };
 
+export type QuerySchemaOutputBodyWritable = {
+    examples: Array<QueryExampleDto> | null;
+    functions: Array<QueryFunctionDto> | null;
+    notes: Array<string> | null;
+    tables: Array<QueryTableDto> | null;
+};
+
+export type QueueBodyWritable = {
+    assignees?: Array<string> | null;
+    blind?: boolean;
+    configIds: Array<string> | null;
+    description?: string;
+    name: string;
+    requiredReviews?: number;
+};
+
+export type QueueDtoWritable = {
+    /**
+     * User ids who may review; empty means every member
+     */
+    assignees: Array<string> | null;
+    /**
+     * Reviewers do not see other people's scores while reviewing
+     */
+    blind: boolean;
+    configIds: Array<string> | null;
+    /**
+     * The score configurations, on single-queue reads
+     */
+    configs?: Array<ScoreConfigDtoWritable> | null;
+    createdAt: string;
+    description: string;
+    id: string;
+    name: string;
+    progress: QueueProgress;
+    /**
+     * Reviews an item needs before it counts as completed
+     */
+    requiredReviews: number;
+    updatedAt: string;
+};
+
+export type QueuesOutputBodyWritable = {
+    queues: Array<QueueDtoWritable> | null;
+};
+
 export type RecoverJobInputBodyWritable = {
     confirmWorkerStopped: boolean;
     reason: string;
+};
+
+export type RedeliverOutputBodyWritable = {
+    deliveries: Array<DatasetExportDeliveryDto> | null;
 };
 
 export type ReferenceOutputBodyWritable = {
@@ -6818,6 +11949,11 @@ export type ReferenceOutputBodyWritable = {
     items: Array<ComplianceReference> | null;
     nextCursor?: string;
     searchWindow?: string;
+};
+
+export type RefusalsOutputBodyWritable = {
+    reasons: Array<RefusalReasonDto> | null;
+    total: number;
 };
 
 export type RegisterSourceInputBodyWritable = {
@@ -6828,12 +11964,38 @@ export type RegisterSourceInputBodyWritable = {
     source: string;
 };
 
+export type RelatedOutputBodyWritable = {
+    causedBy: Array<RelatedTrace> | null;
+    ledTo: Array<RelatedTrace> | null;
+};
+
+export type ReleaseAgentsOutputBodyWritable = {
+    agents: Array<AgentReleaseDiff> | null;
+    /**
+     * Empty when there is no earlier release to compare with
+     */
+    baseline?: string;
+    release: string;
+    /**
+     * Releases with agent work in the window, newest first, for choosing a baseline
+     */
+    releases: Array<string> | null;
+};
+
 export type ReleaseDetailDtoWritable = {
     abnormalSessions: number;
     /**
      * Share of all sessions in the window
      */
     adoptionPct?: number;
+    /**
+     * Traces with agent work carrying this release in the window
+     */
+    agentRuns: number;
+    /**
+     * Distinct agents seen on this release in the window
+     */
+    agents: number;
     crashFreeSessionsPct?: number;
     crashFreeUsersPct?: number;
     crashedSessions: number;
@@ -6867,10 +12029,62 @@ export type ReplaceInputBodyWritable = {
     version: number;
 };
 
+export type ReplayDtoWritable = {
+    comparison?: ReplayComparison;
+    createdAt: string;
+    createdBy: string;
+    credentialId: string;
+    error?: string;
+    id: string;
+    model: string;
+    original: RecordedOutput;
+    provider: string;
+    request: ReplayRequest;
+    result?: ReplayCompletion;
+    sourceEventId: string;
+    spanId: string;
+    status: 'ok' | 'error';
+    traceId: string;
+};
+
 export type ReplayInputBodyWritable = {
     apply: boolean;
     now: string;
     version_id: string;
+};
+
+export type ReplaySourceWritable = {
+    eventId: string;
+    original: RecordedOutput;
+    /**
+     * The provider the span recorded, such as anthropic or openai
+     */
+    provider?: string;
+    /**
+     * Why the step cannot be replayed, when replayable is false
+     */
+    reason?: string;
+    replayable: boolean;
+    request: ReplayRequest;
+    spanId: string;
+    traceId: string;
+};
+
+export type ResolutionWritable = {
+    /**
+     * Registry keys tried, most specific first
+     */
+    candidates: Array<string> | null;
+    /**
+     * Cost of the given usage at the resolved price
+     */
+    costUsd?: number;
+    model: string;
+    override?: OverrideWritable;
+    price?: Price;
+    provider?: string;
+    source: 'override' | 'registry' | 'unknown';
+    version?: string;
 };
 
 export type ResultWritable = {
@@ -6878,6 +12092,22 @@ export type ResultWritable = {
     evaluated_at: string;
     obligations: Array<Obligation> | null;
     semantic_hash: string;
+};
+
+export type ResultsOutputBodyWritable = {
+    results: Array<ExperimentResultDto> | null;
+    total: number;
+};
+
+export type ReviewInputBodyWritable = {
+    outcome: 'completed' | 'skipped';
+    scores?: Array<ReviewScore> | null;
+};
+
+export type ReviewOutputBodyWritable = {
+    item: QueueItemDto;
+    progress: QueueProgress;
+    scores: Array<ScoreDtoWritable> | null;
 };
 
 export type RevisionListOutputBodyWritable = {
@@ -6889,6 +12119,120 @@ export type RotateSecretOutputBodyWritable = {
      * The new signing secret; the previous one stops working immediately
      */
     webhookSecret: string;
+};
+
+export type RunResultWritable = {
+    checkedAt: string;
+    detected: number;
+    resolved: number;
+};
+
+export type RunTopicsInputBodyWritable = {
+    source: 'asks' | 'failures';
+};
+
+export type RunsDtoWritable = {
+    bucketMs: number;
+    buckets: Array<RunBucketDto> | null;
+    totals: RunStatsDto;
+};
+
+export type RunsOutputBodyWritable = {
+    runs: Array<EvaluatorRunDto> | null;
+};
+
+export type SavedQueriesOutputBodyWritable = {
+    queries: Array<SavedQueryDtoWritable> | null;
+};
+
+export type SavedQueryDtoWritable = {
+    createdAt: string;
+    createdBy: string;
+    description: string;
+    id: string;
+    /**
+     * The caller wrote it and may change or delete it
+     */
+    mine: boolean;
+    name: string;
+    /**
+     * Visible to everyone in the organisation
+     */
+    shared: boolean;
+    sql: string;
+    updatedAt: string;
+};
+
+export type SavedViewDtoWritable = {
+    /**
+     * Whether the caller may rename, share or delete it
+     */
+    canEdit: boolean;
+    createdAt: string;
+    createdBy: string;
+    id: string;
+    name: string;
+    /**
+     * The list URL search string
+     */
+    query: string;
+    scope: 'traces';
+    shared: boolean;
+    updatedAt: string;
+};
+
+export type ScoreConfigBodyWritable = {
+    categories?: Array<ScoreCategory> | null;
+    dataType: 'numeric' | 'categorical' | 'boolean' | 'text';
+    description?: string;
+    maxValue?: number;
+    minValue?: number;
+    name: string;
+};
+
+export type ScoreConfigDtoWritable = {
+    archived: boolean;
+    categories: Array<ScoreCategory> | null;
+    createdAt: string;
+    dataType: 'numeric' | 'categorical' | 'boolean' | 'text';
+    description: string;
+    id: string;
+    maxValue?: number;
+    minValue?: number;
+    name: string;
+    updatedAt: string;
+};
+
+export type ScoreDtoWritable = {
+    authorId?: string;
+    comment?: string;
+    configId?: string;
+    createdAt: string;
+    dataType: 'numeric' | 'categorical' | 'boolean' | 'text' | 'correction';
+    datasetItemId?: string;
+    evaluatorId?: string;
+    experimentId?: string;
+    id: string;
+    name: string;
+    queueId?: string;
+    responseId?: string;
+    sessionId?: string;
+    source: 'api' | 'eval' | 'annotation';
+    spanId?: string;
+    /**
+     * Category, label, text or corrected output
+     */
+    stringValue?: string;
+    traceId?: string;
+    updatedAt?: string;
+    /**
+     * Numeric value; 1 or 0 for booleans
+     */
+    value?: number;
+};
+
+export type ScoresOutputBodyWritable = {
+    scores: Array<ScoreDtoWritable> | null;
 };
 
 export type SearchEventsOutputBodyWritable = {
@@ -7042,6 +12386,54 @@ export type SourcesOutputBodyWritable = {
     sources: Array<SourceBinding> | null;
 };
 
+export type SpanVersionDtoWritable = {
+    /**
+     * What differs from the previous version; empty for version 1
+     */
+    changes: Array<SpanFieldChange> | null;
+    eventId: string;
+    latest: boolean;
+    occurredAt: string;
+    receivedAt: string;
+    span: EventDtoWritable;
+    /**
+     * 1 for the first version received
+     */
+    version: number;
+};
+
+export type SpanVersionsOutputBodyWritable = {
+    spanId: string;
+    traceId: string;
+    /**
+     * true when more than 50 versions exist; the oldest 50 are returned
+     */
+    truncated: boolean;
+    versions: Array<SpanVersionDtoWritable> | null;
+};
+
+export type SpendDtoWritable = {
+    bucket: 'hour' | 'day';
+    byAgent: Array<SpendRowDto> | null;
+    byModel: Array<SpendRowDto> | null;
+    calls: number;
+    costUsd: number;
+    failedRuns: number;
+    reasons: Array<SpendReasonDto> | null;
+    refusedRuns: number;
+    runs: number;
+    series: Array<SpendPointDto> | null;
+    since: string;
+    tokens: number;
+    /**
+     * Model calls with no known price; their spend is missing from the totals
+     */
+    uncostedCalls: number;
+    until: string;
+    wastedCostUsd: number;
+    wastedTokens: number;
+};
+
 export type StatusOutputBodyWritable = {
     case_key?: string;
     status: string;
@@ -7090,9 +12482,40 @@ export type TasksOutputBodyWritable = {
     nextCursor?: string;
 };
 
-export type TelemetryPolicyOutputBodyWritable = {
-    policy: unknown;
-    version: number;
+export type TemplatesOutputBodyWritable = {
+    templates: Array<JudgeTemplate> | null;
+};
+
+export type TestCredentialInputBodyWritable = {
+    /**
+     * Defaults to the credential's default model
+     */
+    model?: string;
+};
+
+export type TestCredentialOutputBodyWritable = {
+    error?: string;
+    latencyMs: number;
+    model: string;
+    ok: boolean;
+};
+
+export type TestEvaluatorInputBodyWritable = {
+    evaluator: EvaluatorBodyWritable;
+    sessionId?: string;
+    spanId?: string;
+    traceId?: string;
+    variables?: {
+        [key: string]: unknown;
+    };
+};
+
+export type TestEvaluatorOutputBodyWritable = {
+    error?: string;
+    fields: {
+        [key: string]: unknown;
+    };
+    result: EvaluationResult;
 };
 
 export type TestOutputBodyWritable = {
@@ -7105,19 +12528,56 @@ export type TimeseriesOutputBodyWritable = {
     points: Array<TimeseriesPointDto> | null;
 };
 
+export type ToolsDtoWritable = {
+    bucketMs: number;
+    tools: Array<ToolStatsDto> | null;
+};
+
+export type TopicsOutputBodyWritable = {
+    /**
+     * Labels drawn from what people asked are hidden from callers who cannot read content
+     */
+    contentRestricted: boolean;
+    run: TopicRunDto;
+    topics: Array<TopicDto> | null;
+};
+
+export type TraceCategoryCountsBodyWritable = {
+    agent: number;
+    all: number;
+    application: number;
+};
+
 export type TraceGroupMembersOutputBodyWritable = {
     totalTraces: number;
     traces: Array<TraceSummaryDto> | null;
 };
 
 export type TraceGroupsBodyWritable = {
+    by: 'operation_result' | 'agent' | 'client' | 'user';
     failedTraces: number;
     finishedTraces: number;
     groups: Array<TraceGroupDto> | null;
+    /**
+     * Groups with a recorded agent, client or user, excluding the unrecorded one; every group for operation and result
+     */
+    namedGroups: number;
     since: string;
     totalGroups: number;
+    /**
+     * Distinct traces in the window
+     */
     totalTraces: number;
     until: string;
+};
+
+export type TraceHistogramOutputBodyWritable = {
+    bucketMs: number;
+    buckets: Array<TraceHistogramBucketDto> | null;
+};
+
+export type TraceScoresOutputBodyWritable = {
+    scores: Array<ScoreDtoWritable> | null;
 };
 
 export type TransferOwnershipInputBodyWritable = {
@@ -7169,6 +12629,39 @@ export type UpdateChannelInputBodyWritable = {
     name: string;
 };
 
+export type UpdateCommentInputBodyWritable = {
+    body?: string;
+    resolved?: boolean;
+};
+
+export type UpdateConfigInputBodyWritable = {
+    archived?: boolean;
+    description?: string;
+};
+
+export type UpdateCredentialInputBodyWritable = {
+    apiKey?: string;
+    baseUrl?: string;
+    defaultModel?: string;
+    embeddingModel?: string;
+    name?: string;
+};
+
+export type UpdateDatasetInputBodyWritable = {
+    description?: string;
+    metadata?: {
+        [key: string]: unknown;
+    };
+    name?: string;
+};
+
+export type UpdateDestinationInputBodyWritable = {
+    huggingFace?: DatasetExportHuggingFaceConfig;
+    name?: string;
+    s3?: DatasetExportS3Config;
+    secret?: string;
+};
+
 export type UpdateEnvironmentInputBodyWritable = {
     color?: string;
     isProduction?: boolean;
@@ -7176,16 +12669,48 @@ export type UpdateEnvironmentInputBodyWritable = {
 };
 
 export type UpdateInputBodyWritable = {
-    destination?: string;
-    destinationType?: 'email' | 'webhook';
-    enabled?: boolean;
-    metric?: 'error_count' | 'error_rate' | 'latency_ms' | 'cost_usd' | 'lifecycle_open' | 'monitor_failed' | 'crash_free_rate';
-    name?: string;
-    operator?: 'gt' | 'gte' | 'lt' | 'lte';
-    threshold?: number;
+    adminsReadPii: boolean;
+    /**
+     * Action per detector; detectors left out are kept
+     */
+    detectors: {
+        [key: string]: string;
+    };
 };
 
 export type UpdateInputBody1Writable = {
+    /**
+     * Scope to one agent
+     */
+    agentName?: string;
+    /**
+     * Remove the warning threshold (update only)
+     */
+    clearWarning?: boolean;
+    destination?: string;
+    destinationType?: 'email' | 'webhook';
+    enabled?: boolean;
+    metric?: 'error_count' | 'error_rate' | 'latency_ms' | 'cost_usd' | 'lifecycle_open' | 'monitor_failed' | 'crash_free_rate' | 'tokens' | 'tool_failure_rate' | 'refusal_rate' | 'score';
+    mode?: 'threshold' | 'anomaly';
+    name?: string;
+    noDataPolicy?: 'ok' | 'keep' | 'alert';
+    operator?: 'gt' | 'gte' | 'lt' | 'lte';
+    /**
+     * The score the score metric averages
+     */
+    scoreName?: string;
+    threshold?: number;
+    /**
+     * Scope to one tool
+     */
+    toolName?: string;
+    /**
+     * Fires a warning first; must be reached before threshold
+     */
+    warningThreshold?: number;
+};
+
+export type UpdateInputBody2Writable = {
     active?: boolean;
     endpointUrl?: string;
     eventTypeFilter?: Array<string>;
@@ -7198,6 +12723,10 @@ export type UpdateInputBody1Writable = {
     name?: string;
     serviceName?: string;
     signals?: Array<string>;
+};
+
+export type UpdateInsightInputBodyWritable = {
+    status: 'open' | 'acknowledged' | 'ignored' | 'resolved';
 };
 
 export type UpdateMemberRoleInputBodyWritable = {
@@ -7221,6 +12750,32 @@ export type UpdateProfileInputBodyWritable = {
     lastName?: string;
 };
 
+export type UpdatePromptInputBodyWritable = {
+    description?: string;
+    tags?: Array<string> | null;
+};
+
+export type UpdateSavedQueryInputBodyWritable = {
+    description?: string;
+    name?: string;
+    shared?: boolean;
+    sql?: string;
+};
+
+export type UpdateSavedViewInputBodyWritable = {
+    name?: string;
+    query?: string;
+    shared?: boolean;
+};
+
+export type UpdateScoreInputBodyWritable = {
+    comment?: string;
+    /**
+     * A new number, boolean or string of the same type
+     */
+    value?: unknown;
+};
+
 export type UsageDtoWritable = {
     billingEnabled: boolean;
     billsOverage: boolean;
@@ -7241,6 +12796,11 @@ export type UsageDtoWritable = {
     trialEndsAt: string | null;
     used: number;
     workflowCases?: WorkflowCaseUsage;
+};
+
+export type UsageOutputBodyWritable = {
+    since: string;
+    versions: Array<PromptUsage> | null;
 };
 
 export type UserOrgDtoWritable = {
@@ -7272,6 +12832,10 @@ export type VerifyResultWritable = {
     ok: boolean;
 };
 
+export type VersionsOutputBodyWritable = {
+    versions: Array<DatasetVersionDto> | null;
+};
+
 export type ViewsOutputBodyWritable = {
     views: Array<ActivityViewResult> | null;
 };
@@ -7283,8 +12847,15 @@ export type WebhookOutputBodyWritable = {
 };
 
 export type WorkflowDeploymentWritable = {
+    /**
+     * Every case currently stored for this workflow
+     */
+    case_count: number;
     environment: string;
     problems: Array<string> | null;
+    /**
+     * Every stored case of this workflow, counted by result
+     */
     recent_results: DeploymentCounts;
     required_sources: Array<DeploymentSource> | null;
     runtime?: DeploymentRuntime;
@@ -7311,6 +12882,12 @@ export type WorkspaceEntitiesOutputBodyWritable = {
      */
     dropped?: Array<string> | null;
     entities: Array<ActivityEntity> | null;
+    /**
+     * Display names of the entities, their links and ref fields, keyed by type:id
+     */
+    names?: {
+        [key: string]: ActivityRefName;
+    };
     nextCursor?: string;
 };
 
@@ -8727,6 +14304,281 @@ export type AnalyticsTimeseriesResponses = {
 
 export type AnalyticsTimeseriesResponse = AnalyticsTimeseriesResponses[keyof AnalyticsTimeseriesResponses];
 
+export type AnnotationQueuesListData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/annotation-queues';
+};
+
+export type AnnotationQueuesListErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type AnnotationQueuesListError = AnnotationQueuesListErrors[keyof AnnotationQueuesListErrors];
+
+export type AnnotationQueuesListResponses = {
+    /**
+     * OK
+     */
+    200: QueuesOutputBody;
+};
+
+export type AnnotationQueuesListResponse = AnnotationQueuesListResponses[keyof AnnotationQueuesListResponses];
+
+export type AnnotationQueuesCreateData = {
+    body: QueueBodyWritable;
+    path?: never;
+    query?: never;
+    url: '/annotation-queues';
+};
+
+export type AnnotationQueuesCreateErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type AnnotationQueuesCreateError = AnnotationQueuesCreateErrors[keyof AnnotationQueuesCreateErrors];
+
+export type AnnotationQueuesCreateResponses = {
+    /**
+     * OK
+     */
+    200: QueueDto;
+};
+
+export type AnnotationQueuesCreateResponse = AnnotationQueuesCreateResponses[keyof AnnotationQueuesCreateResponses];
+
+export type AnnotationQueuesDeleteData = {
+    body?: never;
+    path: {
+        queueId: string;
+    };
+    query?: never;
+    url: '/annotation-queues/{queueId}';
+};
+
+export type AnnotationQueuesDeleteErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type AnnotationQueuesDeleteError = AnnotationQueuesDeleteErrors[keyof AnnotationQueuesDeleteErrors];
+
+export type AnnotationQueuesDeleteResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type AnnotationQueuesDeleteResponse = AnnotationQueuesDeleteResponses[keyof AnnotationQueuesDeleteResponses];
+
+export type AnnotationQueuesGetData = {
+    body?: never;
+    path: {
+        queueId: string;
+    };
+    query?: never;
+    url: '/annotation-queues/{queueId}';
+};
+
+export type AnnotationQueuesGetErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type AnnotationQueuesGetError = AnnotationQueuesGetErrors[keyof AnnotationQueuesGetErrors];
+
+export type AnnotationQueuesGetResponses = {
+    /**
+     * OK
+     */
+    200: QueueDto;
+};
+
+export type AnnotationQueuesGetResponse = AnnotationQueuesGetResponses[keyof AnnotationQueuesGetResponses];
+
+export type AnnotationQueuesUpdateData = {
+    body: QueueBodyWritable;
+    path: {
+        queueId: string;
+    };
+    query?: never;
+    url: '/annotation-queues/{queueId}';
+};
+
+export type AnnotationQueuesUpdateErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type AnnotationQueuesUpdateError = AnnotationQueuesUpdateErrors[keyof AnnotationQueuesUpdateErrors];
+
+export type AnnotationQueuesUpdateResponses = {
+    /**
+     * OK
+     */
+    200: QueueDto;
+};
+
+export type AnnotationQueuesUpdateResponse = AnnotationQueuesUpdateResponses[keyof AnnotationQueuesUpdateResponses];
+
+export type AnnotationQueuesItemsData = {
+    body?: never;
+    path: {
+        queueId: string;
+    };
+    query?: {
+        /**
+         * pending or completed; empty lists both
+         */
+        status?: string;
+        limit?: number;
+        offset?: number;
+    };
+    url: '/annotation-queues/{queueId}/items';
+};
+
+export type AnnotationQueuesItemsErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type AnnotationQueuesItemsError = AnnotationQueuesItemsErrors[keyof AnnotationQueuesItemsErrors];
+
+export type AnnotationQueuesItemsResponses = {
+    /**
+     * OK
+     */
+    200: ItemsOutputBody;
+};
+
+export type AnnotationQueuesItemsResponse = AnnotationQueuesItemsResponses[keyof AnnotationQueuesItemsResponses];
+
+export type AnnotationQueuesAddItemsData = {
+    body: AddItemsInputBodyWritable;
+    path: {
+        queueId: string;
+    };
+    query?: never;
+    url: '/annotation-queues/{queueId}/items';
+};
+
+export type AnnotationQueuesAddItemsErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type AnnotationQueuesAddItemsError = AnnotationQueuesAddItemsErrors[keyof AnnotationQueuesAddItemsErrors];
+
+export type AnnotationQueuesAddItemsResponses = {
+    /**
+     * OK
+     */
+    200: AddItemsOutputBody;
+};
+
+export type AnnotationQueuesAddItemsResponse = AnnotationQueuesAddItemsResponses[keyof AnnotationQueuesAddItemsResponses];
+
+export type AnnotationQueuesRemoveItemData = {
+    body?: never;
+    path: {
+        queueId: string;
+        itemId: string;
+    };
+    query?: never;
+    url: '/annotation-queues/{queueId}/items/{itemId}';
+};
+
+export type AnnotationQueuesRemoveItemErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type AnnotationQueuesRemoveItemError = AnnotationQueuesRemoveItemErrors[keyof AnnotationQueuesRemoveItemErrors];
+
+export type AnnotationQueuesRemoveItemResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type AnnotationQueuesRemoveItemResponse = AnnotationQueuesRemoveItemResponses[keyof AnnotationQueuesRemoveItemResponses];
+
+export type AnnotationQueuesReviewData = {
+    body: ReviewInputBodyWritable;
+    path: {
+        queueId: string;
+        itemId: string;
+    };
+    query?: never;
+    url: '/annotation-queues/{queueId}/items/{itemId}/review';
+};
+
+export type AnnotationQueuesReviewErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type AnnotationQueuesReviewError = AnnotationQueuesReviewErrors[keyof AnnotationQueuesReviewErrors];
+
+export type AnnotationQueuesReviewResponses = {
+    /**
+     * OK
+     */
+    200: ReviewOutputBody;
+};
+
+export type AnnotationQueuesReviewResponse = AnnotationQueuesReviewResponses[keyof AnnotationQueuesReviewResponses];
+
+export type AnnotationQueuesNextData = {
+    body?: never;
+    path: {
+        queueId: string;
+    };
+    query?: never;
+    url: '/annotation-queues/{queueId}/next';
+};
+
+export type AnnotationQueuesNextErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type AnnotationQueuesNextError = AnnotationQueuesNextErrors[keyof AnnotationQueuesNextErrors];
+
+export type AnnotationQueuesNextResponses = {
+    /**
+     * OK
+     */
+    200: NextOutputBody;
+};
+
+export type AnnotationQueuesNextResponse = AnnotationQueuesNextResponses[keyof AnnotationQueuesNextResponses];
+
 export type ApiKeysClaimData = {
     body?: never;
     path: {
@@ -9150,7 +15002,7 @@ export type AuditListResponses = {
     /**
      * OK
      */
-    200: ListOutputBody2;
+    200: ListOutputBody3;
 };
 
 export type AuditListResponse = AuditListResponses[keyof AuditListResponses];
@@ -9273,7 +15125,7 @@ export type AuditProductAgentsListResponses = {
     /**
      * OK
      */
-    200: ListOutputBody3;
+    200: ListOutputBody4;
 };
 
 export type AuditProductAgentsListResponse = AuditProductAgentsListResponses[keyof AuditProductAgentsListResponses];
@@ -11594,7 +17446,7 @@ export type AuditProductTrainingCreateResponses = {
 export type AuditProductTrainingCreateResponse = AuditProductTrainingCreateResponses[keyof AuditProductTrainingCreateResponses];
 
 export type AuditProductTrainingImportData = {
-    body: ImportInputBodyWritable;
+    body: ImportInputBody1Writable;
     path?: never;
     query?: never;
     url: '/audit/training/import';
@@ -11977,6 +17829,1392 @@ export type CapabilitiesOperationsResponses = {
 
 export type CapabilitiesOperationsResponse = CapabilitiesOperationsResponses[keyof CapabilitiesOperationsResponses];
 
+export type CommentsListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        traceId?: string;
+        sessionId?: string;
+    };
+    url: '/comments';
+};
+
+export type CommentsListErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type CommentsListError = CommentsListErrors[keyof CommentsListErrors];
+
+export type CommentsListResponses = {
+    /**
+     * OK
+     */
+    200: CommentsOutputBody;
+};
+
+export type CommentsListResponse = CommentsListResponses[keyof CommentsListResponses];
+
+export type CommentsCreateData = {
+    body: CreateCommentInputBodyWritable;
+    path?: never;
+    query?: never;
+    url: '/comments';
+};
+
+export type CommentsCreateErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type CommentsCreateError = CommentsCreateErrors[keyof CommentsCreateErrors];
+
+export type CommentsCreateResponses = {
+    /**
+     * OK
+     */
+    200: CommentDto;
+};
+
+export type CommentsCreateResponse = CommentsCreateResponses[keyof CommentsCreateResponses];
+
+export type CommentsDeleteData = {
+    body?: never;
+    path: {
+        commentId: string;
+    };
+    query?: never;
+    url: '/comments/{commentId}';
+};
+
+export type CommentsDeleteErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type CommentsDeleteError = CommentsDeleteErrors[keyof CommentsDeleteErrors];
+
+export type CommentsDeleteResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type CommentsDeleteResponse = CommentsDeleteResponses[keyof CommentsDeleteResponses];
+
+export type CommentsUpdateData = {
+    body: UpdateCommentInputBodyWritable;
+    path: {
+        commentId: string;
+    };
+    query?: never;
+    url: '/comments/{commentId}';
+};
+
+export type CommentsUpdateErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type CommentsUpdateError = CommentsUpdateErrors[keyof CommentsUpdateErrors];
+
+export type CommentsUpdateResponses = {
+    /**
+     * OK
+     */
+    200: CommentDto;
+};
+
+export type CommentsUpdateResponse = CommentsUpdateResponses[keyof CommentsUpdateResponses];
+
+export type ConversationsListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Business or system activity; omitted includes all
+         */
+        activityClass?: 'business' | 'system' | 'all';
+        /**
+         * Agent or application traces; omitted includes both
+         */
+        category?: 'agent' | 'application' | 'all';
+        /**
+         * Window start (RFC3339); defaults to 24h before until
+         */
+        since?: string;
+        /**
+         * Window end (RFC3339); defaults to now
+         */
+        until?: string;
+        /**
+         * Max traces to return (default 50, max 500)
+         */
+        limit?: number;
+        /**
+         * Rows to skip for paging
+         */
+        offset?: number;
+        /**
+         * Free-text search over span content/metadata
+         */
+        q?: string;
+        /**
+         * Keep traces with a span from any of these services
+         */
+        service?: Array<string> | null;
+        /**
+         * Keep traces with a span with any of these operations / span names
+         */
+        operation?: Array<string> | null;
+        /**
+         * Keep traces with a span using any of these models (request or response)
+         */
+        model?: Array<string> | null;
+        /**
+         * Keep traces with a span from any of these model providers
+         */
+        provider?: Array<string> | null;
+        /**
+         * Keep traces with a span from any of these agents
+         */
+        agent?: Array<string> | null;
+        /**
+         * Keep traces with a span invoking any of these tools
+         */
+        tool?: Array<string> | null;
+        /**
+         * Keep traces with a span from any of these ingest sources
+         */
+        source?: Array<string> | null;
+        /**
+         * Keep traces with a span from any of these application ids
+         */
+        app?: Array<string> | null;
+        /**
+         * Keep traces with a span from any of these environments (slug or id)
+         */
+        environment?: Array<string> | null;
+        /**
+         * Same as environment
+         */
+        environmentId?: Array<string> | null;
+        /**
+         * Keep traces with a span from any of these API key ids
+         */
+        apiKey?: Array<string> | null;
+        /**
+         * Keep traces with a span from any of these release/build tags
+         */
+        release?: Array<string> | null;
+        /**
+         * Keep traces with a span of any of these statuses (e.g. ok/error)
+         */
+        status?: Array<string> | null;
+        /**
+         * Keep traces with a span from any of these session ids
+         */
+        session?: Array<string> | null;
+        /**
+         * Keep traces with a span from any of these end-user ids
+         */
+        user?: Array<string> | null;
+        /**
+         * Keep traces with a span from any of these MCP client apps
+         */
+        client?: Array<string> | null;
+        /**
+         * Keep traces with a span in any of these conversations
+         */
+        conversation?: Array<string> | null;
+        /**
+         * Keep traces with a span for any of these MCP methods (e.g. tools/call)
+         */
+        mcpMethod?: Array<string> | null;
+        /**
+         * Keep only traces with a refused request
+         */
+        rejected?: boolean;
+        subject_type?: string;
+        subject_id?: string;
+        /**
+         * Keep traces with a span of any of these semantic kinds (e.g. llm)
+         */
+        semanticKind?: Array<string> | null;
+        /**
+         * Keep only traces containing an error span
+         */
+        errorsOnly?: boolean;
+        /**
+         * Keep only traces at least this many ms long
+         */
+        minDurationMs?: number;
+        /**
+         * Row ordering: last_seen_desc (default), last_seen_asc, duration_desc, cost_desc, tokens_desc
+         */
+        sort?: 'last_seen_desc' | 'last_seen_asc' | 'duration_desc' | 'cost_desc' | 'tokens_desc';
+        /**
+         * Keep traces whose prompts, outputs, tool arguments or results contain every one of these texts (case-insensitive). Needs content read access.
+         */
+        content?: Array<string> | null;
+    };
+    url: '/conversations';
+};
+
+export type ConversationsListErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type ConversationsListError = ConversationsListErrors[keyof ConversationsListErrors];
+
+export type ConversationsListResponses = {
+    /**
+     * OK
+     */
+    200: ListConversationsOutputBody;
+};
+
+export type ConversationsListResponse = ConversationsListResponses[keyof ConversationsListResponses];
+
+export type ConversationsGetData = {
+    body?: never;
+    path: {
+        conversationId: string;
+    };
+    query?: {
+        /**
+         * Business or system activity; omitted includes all
+         */
+        activityClass?: 'business' | 'system' | 'all';
+        /**
+         * Agent or application traces; omitted includes both
+         */
+        category?: 'agent' | 'application' | 'all';
+        /**
+         * Window start (RFC3339); defaults to 24h before until
+         */
+        since?: string;
+        /**
+         * Window end (RFC3339); defaults to now
+         */
+        until?: string;
+        /**
+         * Max traces to return (default 50, max 500)
+         */
+        limit?: number;
+        /**
+         * Rows to skip for paging
+         */
+        offset?: number;
+        /**
+         * Free-text search over span content/metadata
+         */
+        q?: string;
+        /**
+         * Keep traces with a span from any of these services
+         */
+        service?: Array<string> | null;
+        /**
+         * Keep traces with a span with any of these operations / span names
+         */
+        operation?: Array<string> | null;
+        /**
+         * Keep traces with a span using any of these models (request or response)
+         */
+        model?: Array<string> | null;
+        /**
+         * Keep traces with a span from any of these model providers
+         */
+        provider?: Array<string> | null;
+        /**
+         * Keep traces with a span from any of these agents
+         */
+        agent?: Array<string> | null;
+        /**
+         * Keep traces with a span invoking any of these tools
+         */
+        tool?: Array<string> | null;
+        /**
+         * Keep traces with a span from any of these ingest sources
+         */
+        source?: Array<string> | null;
+        /**
+         * Keep traces with a span from any of these application ids
+         */
+        app?: Array<string> | null;
+        /**
+         * Keep traces with a span from any of these environments (slug or id)
+         */
+        environment?: Array<string> | null;
+        /**
+         * Same as environment
+         */
+        environmentId?: Array<string> | null;
+        /**
+         * Keep traces with a span from any of these API key ids
+         */
+        apiKey?: Array<string> | null;
+        /**
+         * Keep traces with a span from any of these release/build tags
+         */
+        release?: Array<string> | null;
+        /**
+         * Keep traces with a span of any of these statuses (e.g. ok/error)
+         */
+        status?: Array<string> | null;
+        /**
+         * Keep traces with a span from any of these session ids
+         */
+        session?: Array<string> | null;
+        /**
+         * Keep traces with a span from any of these end-user ids
+         */
+        user?: Array<string> | null;
+        /**
+         * Keep traces with a span from any of these MCP client apps
+         */
+        client?: Array<string> | null;
+        /**
+         * Keep traces with a span in any of these conversations
+         */
+        conversation?: Array<string> | null;
+        /**
+         * Keep traces with a span for any of these MCP methods (e.g. tools/call)
+         */
+        mcpMethod?: Array<string> | null;
+        /**
+         * Keep only traces with a refused request
+         */
+        rejected?: boolean;
+        subject_type?: string;
+        subject_id?: string;
+        /**
+         * Keep traces with a span of any of these semantic kinds (e.g. llm)
+         */
+        semanticKind?: Array<string> | null;
+        /**
+         * Keep only traces containing an error span
+         */
+        errorsOnly?: boolean;
+        /**
+         * Keep only traces at least this many ms long
+         */
+        minDurationMs?: number;
+        /**
+         * Row ordering: last_seen_desc (default), last_seen_asc, duration_desc, cost_desc, tokens_desc
+         */
+        sort?: 'last_seen_desc' | 'last_seen_asc' | 'duration_desc' | 'cost_desc' | 'tokens_desc';
+        /**
+         * Keep traces whose prompts, outputs, tool arguments or results contain every one of these texts (case-insensitive). Needs content read access.
+         */
+        content?: Array<string> | null;
+    };
+    url: '/conversations/{conversationId}';
+};
+
+export type ConversationsGetErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type ConversationsGetError = ConversationsGetErrors[keyof ConversationsGetErrors];
+
+export type ConversationsGetResponses = {
+    /**
+     * OK
+     */
+    200: ConversationDetailDto;
+};
+
+export type ConversationsGetResponse = ConversationsGetResponses[keyof ConversationsGetResponses];
+
+export type DatasetExportDestinationsListData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/dataset-export-destinations';
+};
+
+export type DatasetExportDestinationsListErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type DatasetExportDestinationsListError = DatasetExportDestinationsListErrors[keyof DatasetExportDestinationsListErrors];
+
+export type DatasetExportDestinationsListResponses = {
+    /**
+     * OK
+     */
+    200: DestinationsOutputBody;
+};
+
+export type DatasetExportDestinationsListResponse = DatasetExportDestinationsListResponses[keyof DatasetExportDestinationsListResponses];
+
+export type DatasetExportDestinationsCreateData = {
+    body: CreateDestinationInputBodyWritable;
+    path?: never;
+    query?: never;
+    url: '/dataset-export-destinations';
+};
+
+export type DatasetExportDestinationsCreateErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type DatasetExportDestinationsCreateError = DatasetExportDestinationsCreateErrors[keyof DatasetExportDestinationsCreateErrors];
+
+export type DatasetExportDestinationsCreateResponses = {
+    /**
+     * OK
+     */
+    200: DatasetExportDestinationDto;
+};
+
+export type DatasetExportDestinationsCreateResponse = DatasetExportDestinationsCreateResponses[keyof DatasetExportDestinationsCreateResponses];
+
+export type DatasetExportDestinationsDeleteData = {
+    body?: never;
+    path: {
+        destinationId: string;
+    };
+    query?: never;
+    url: '/dataset-export-destinations/{destinationId}';
+};
+
+export type DatasetExportDestinationsDeleteErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type DatasetExportDestinationsDeleteError = DatasetExportDestinationsDeleteErrors[keyof DatasetExportDestinationsDeleteErrors];
+
+export type DatasetExportDestinationsDeleteResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type DatasetExportDestinationsDeleteResponse = DatasetExportDestinationsDeleteResponses[keyof DatasetExportDestinationsDeleteResponses];
+
+export type DatasetExportDestinationsGetData = {
+    body?: never;
+    path: {
+        destinationId: string;
+    };
+    query?: never;
+    url: '/dataset-export-destinations/{destinationId}';
+};
+
+export type DatasetExportDestinationsGetErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type DatasetExportDestinationsGetError = DatasetExportDestinationsGetErrors[keyof DatasetExportDestinationsGetErrors];
+
+export type DatasetExportDestinationsGetResponses = {
+    /**
+     * OK
+     */
+    200: DatasetExportDestinationDto;
+};
+
+export type DatasetExportDestinationsGetResponse = DatasetExportDestinationsGetResponses[keyof DatasetExportDestinationsGetResponses];
+
+export type DatasetExportDestinationsUpdateData = {
+    body: UpdateDestinationInputBodyWritable;
+    path: {
+        destinationId: string;
+    };
+    query?: never;
+    url: '/dataset-export-destinations/{destinationId}';
+};
+
+export type DatasetExportDestinationsUpdateErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type DatasetExportDestinationsUpdateError = DatasetExportDestinationsUpdateErrors[keyof DatasetExportDestinationsUpdateErrors];
+
+export type DatasetExportDestinationsUpdateResponses = {
+    /**
+     * OK
+     */
+    200: DatasetExportDestinationDto;
+};
+
+export type DatasetExportDestinationsUpdateResponse = DatasetExportDestinationsUpdateResponses[keyof DatasetExportDestinationsUpdateResponses];
+
+export type DatasetExportDestinationsTestData = {
+    body?: never;
+    path: {
+        destinationId: string;
+    };
+    query?: never;
+    url: '/dataset-export-destinations/{destinationId}/test';
+};
+
+export type DatasetExportDestinationsTestErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type DatasetExportDestinationsTestError = DatasetExportDestinationsTestErrors[keyof DatasetExportDestinationsTestErrors];
+
+export type DatasetExportDestinationsTestResponses = {
+    /**
+     * OK
+     */
+    200: DatasetExportDestinationTest;
+};
+
+export type DatasetExportDestinationsTestResponse = DatasetExportDestinationsTestResponses[keyof DatasetExportDestinationsTestResponses];
+
+export type DatasetExportsDownloadData = {
+    body?: never;
+    path: {
+        token: string;
+    };
+    query?: never;
+    url: '/dataset-export-files/{token}';
+};
+
+export type DatasetExportsDownloadErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type DatasetExportsDownloadError = DatasetExportsDownloadErrors[keyof DatasetExportsDownloadErrors];
+
+export type DatasetExportsDownloadResponses = {
+    /**
+     * OK
+     */
+    200: string;
+};
+
+export type DatasetExportsDownloadResponse = DatasetExportsDownloadResponses[keyof DatasetExportsDownloadResponses];
+
+export type DatasetExportsListData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/dataset-exports';
+};
+
+export type DatasetExportsListErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type DatasetExportsListError = DatasetExportsListErrors[keyof DatasetExportsListErrors];
+
+export type DatasetExportsListResponses = {
+    /**
+     * OK
+     */
+    200: ExportsOutputBody;
+};
+
+export type DatasetExportsListResponse = DatasetExportsListResponses[keyof DatasetExportsListResponses];
+
+export type DatasetExportsCreateData = {
+    body: DatasetExportBodyWritable;
+    path?: never;
+    query?: never;
+    url: '/dataset-exports';
+};
+
+export type DatasetExportsCreateErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type DatasetExportsCreateError = DatasetExportsCreateErrors[keyof DatasetExportsCreateErrors];
+
+export type DatasetExportsCreateResponses = {
+    /**
+     * OK
+     */
+    200: DatasetExportDto;
+};
+
+export type DatasetExportsCreateResponse = DatasetExportsCreateResponses[keyof DatasetExportsCreateResponses];
+
+export type DatasetExportsOptionsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/dataset-exports/options';
+};
+
+export type DatasetExportsOptionsErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type DatasetExportsOptionsError = DatasetExportsOptionsErrors[keyof DatasetExportsOptionsErrors];
+
+export type DatasetExportsOptionsResponses = {
+    /**
+     * OK
+     */
+    200: DatasetExportOptions;
+};
+
+export type DatasetExportsOptionsResponse = DatasetExportsOptionsResponses[keyof DatasetExportsOptionsResponses];
+
+export type DatasetExportsPreviewData = {
+    body: DatasetExportPreviewBodyWritable;
+    path?: never;
+    query?: never;
+    url: '/dataset-exports/preview';
+};
+
+export type DatasetExportsPreviewErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type DatasetExportsPreviewError = DatasetExportsPreviewErrors[keyof DatasetExportsPreviewErrors];
+
+export type DatasetExportsPreviewResponses = {
+    /**
+     * OK
+     */
+    200: DatasetExportPreview;
+};
+
+export type DatasetExportsPreviewResponse = DatasetExportsPreviewResponses[keyof DatasetExportsPreviewResponses];
+
+export type DatasetExportsPreviewPlanData = {
+    body: DatasetExportPreviewBodyWritable;
+    path?: never;
+    query?: never;
+    url: '/dataset-exports/preview/plan';
+};
+
+export type DatasetExportsPreviewPlanErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type DatasetExportsPreviewPlanError = DatasetExportsPreviewPlanErrors[keyof DatasetExportsPreviewPlanErrors];
+
+export type DatasetExportsPreviewPlanResponses = {
+    /**
+     * OK
+     */
+    200: DatasetExportPreviewPlan;
+};
+
+export type DatasetExportsPreviewPlanResponse = DatasetExportsPreviewPlanResponses[keyof DatasetExportsPreviewPlanResponses];
+
+export type DatasetExportsEraseSubjectData = {
+    body?: never;
+    path: {
+        subjectType: string;
+        subjectId: string;
+    };
+    query?: never;
+    url: '/dataset-exports/subjects/{subjectType}/{subjectId}';
+};
+
+export type DatasetExportsEraseSubjectErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type DatasetExportsEraseSubjectError = DatasetExportsEraseSubjectErrors[keyof DatasetExportsEraseSubjectErrors];
+
+export type DatasetExportsEraseSubjectResponses = {
+    /**
+     * OK
+     */
+    200: DatasetExportErasure;
+};
+
+export type DatasetExportsEraseSubjectResponse = DatasetExportsEraseSubjectResponses[keyof DatasetExportsEraseSubjectResponses];
+
+export type DatasetExportsDeleteData = {
+    body?: never;
+    path: {
+        exportId: string;
+    };
+    query?: never;
+    url: '/dataset-exports/{exportId}';
+};
+
+export type DatasetExportsDeleteErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type DatasetExportsDeleteError = DatasetExportsDeleteErrors[keyof DatasetExportsDeleteErrors];
+
+export type DatasetExportsDeleteResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type DatasetExportsDeleteResponse = DatasetExportsDeleteResponses[keyof DatasetExportsDeleteResponses];
+
+export type DatasetExportsGetData = {
+    body?: never;
+    path: {
+        exportId: string;
+    };
+    query?: never;
+    url: '/dataset-exports/{exportId}';
+};
+
+export type DatasetExportsGetErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type DatasetExportsGetError = DatasetExportsGetErrors[keyof DatasetExportsGetErrors];
+
+export type DatasetExportsGetResponses = {
+    /**
+     * OK
+     */
+    200: DatasetExportDto;
+};
+
+export type DatasetExportsGetResponse = DatasetExportsGetResponses[keyof DatasetExportsGetResponses];
+
+export type DatasetExportsUpdateData = {
+    body: DatasetExportBodyWritable;
+    path: {
+        exportId: string;
+    };
+    query?: never;
+    url: '/dataset-exports/{exportId}';
+};
+
+export type DatasetExportsUpdateErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type DatasetExportsUpdateError = DatasetExportsUpdateErrors[keyof DatasetExportsUpdateErrors];
+
+export type DatasetExportsUpdateResponses = {
+    /**
+     * OK
+     */
+    200: DatasetExportDto;
+};
+
+export type DatasetExportsUpdateResponse = DatasetExportsUpdateResponses[keyof DatasetExportsUpdateResponses];
+
+export type DatasetExportsRunsData = {
+    body?: never;
+    path: {
+        exportId: string;
+    };
+    query?: {
+        limit?: number;
+    };
+    url: '/dataset-exports/{exportId}/runs';
+};
+
+export type DatasetExportsRunsErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type DatasetExportsRunsError = DatasetExportsRunsErrors[keyof DatasetExportsRunsErrors];
+
+export type DatasetExportsRunsResponses = {
+    /**
+     * OK
+     */
+    200: ExportRunsOutputBody;
+};
+
+export type DatasetExportsRunsResponse = DatasetExportsRunsResponses[keyof DatasetExportsRunsResponses];
+
+export type DatasetExportsRunData = {
+    body?: never;
+    path: {
+        exportId: string;
+    };
+    query?: never;
+    url: '/dataset-exports/{exportId}/runs';
+};
+
+export type DatasetExportsRunErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type DatasetExportsRunError = DatasetExportsRunErrors[keyof DatasetExportsRunErrors];
+
+export type DatasetExportsRunResponses = {
+    /**
+     * Accepted
+     */
+    202: DatasetExportRunDto;
+};
+
+export type DatasetExportsRunResponse = DatasetExportsRunResponses[keyof DatasetExportsRunResponses];
+
+export type DatasetExportsRunDetailData = {
+    body?: never;
+    path: {
+        exportId: string;
+        runId: string;
+    };
+    query?: never;
+    url: '/dataset-exports/{exportId}/runs/{runId}';
+};
+
+export type DatasetExportsRunDetailErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type DatasetExportsRunDetailError = DatasetExportsRunDetailErrors[keyof DatasetExportsRunDetailErrors];
+
+export type DatasetExportsRunDetailResponses = {
+    /**
+     * OK
+     */
+    200: DatasetExportRunDetailDto;
+};
+
+export type DatasetExportsRunDetailResponse = DatasetExportsRunDetailResponses[keyof DatasetExportsRunDetailResponses];
+
+export type DatasetExportsCancelRunData = {
+    body?: never;
+    path: {
+        exportId: string;
+        runId: string;
+    };
+    query?: never;
+    url: '/dataset-exports/{exportId}/runs/{runId}/cancel';
+};
+
+export type DatasetExportsCancelRunErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type DatasetExportsCancelRunError = DatasetExportsCancelRunErrors[keyof DatasetExportsCancelRunErrors];
+
+export type DatasetExportsCancelRunResponses = {
+    /**
+     * OK
+     */
+    200: DatasetExportRunDto;
+};
+
+export type DatasetExportsCancelRunResponse = DatasetExportsCancelRunResponses[keyof DatasetExportsCancelRunResponses];
+
+export type DatasetExportsDownloadUrlData = {
+    body: DownloadUrlInputBodyWritable;
+    path: {
+        exportId: string;
+        runId: string;
+    };
+    query?: never;
+    url: '/dataset-exports/{exportId}/runs/{runId}/download-url';
+};
+
+export type DatasetExportsDownloadUrlErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type DatasetExportsDownloadUrlError = DatasetExportsDownloadUrlErrors[keyof DatasetExportsDownloadUrlErrors];
+
+export type DatasetExportsDownloadUrlResponses = {
+    /**
+     * OK
+     */
+    200: DatasetExportDownloadUrl;
+};
+
+export type DatasetExportsDownloadUrlResponse = DatasetExportsDownloadUrlResponses[keyof DatasetExportsDownloadUrlResponses];
+
+export type DatasetExportsRedeliverData = {
+    body?: never;
+    path: {
+        exportId: string;
+        runId: string;
+    };
+    query?: never;
+    url: '/dataset-exports/{exportId}/runs/{runId}/redeliver';
+};
+
+export type DatasetExportsRedeliverErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type DatasetExportsRedeliverError = DatasetExportsRedeliverErrors[keyof DatasetExportsRedeliverErrors];
+
+export type DatasetExportsRedeliverResponses = {
+    /**
+     * OK
+     */
+    200: RedeliverOutputBody;
+};
+
+export type DatasetExportsRedeliverResponse = DatasetExportsRedeliverResponses[keyof DatasetExportsRedeliverResponses];
+
+export type DatasetsListData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/datasets';
+};
+
+export type DatasetsListErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type DatasetsListError = DatasetsListErrors[keyof DatasetsListErrors];
+
+export type DatasetsListResponses = {
+    /**
+     * OK
+     */
+    200: DatasetsOutputBody;
+};
+
+export type DatasetsListResponse = DatasetsListResponses[keyof DatasetsListResponses];
+
+export type DatasetsCreateData = {
+    body: DatasetBodyWritable;
+    path?: never;
+    query?: never;
+    url: '/datasets';
+};
+
+export type DatasetsCreateErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type DatasetsCreateError = DatasetsCreateErrors[keyof DatasetsCreateErrors];
+
+export type DatasetsCreateResponses = {
+    /**
+     * OK
+     */
+    200: DatasetDto;
+};
+
+export type DatasetsCreateResponse = DatasetsCreateResponses[keyof DatasetsCreateResponses];
+
+export type DatasetsDeleteData = {
+    body?: never;
+    path: {
+        datasetId: string;
+    };
+    query?: never;
+    url: '/datasets/{datasetId}';
+};
+
+export type DatasetsDeleteErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type DatasetsDeleteError = DatasetsDeleteErrors[keyof DatasetsDeleteErrors];
+
+export type DatasetsDeleteResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type DatasetsDeleteResponse = DatasetsDeleteResponses[keyof DatasetsDeleteResponses];
+
+export type DatasetsGetData = {
+    body?: never;
+    path: {
+        datasetId: string;
+    };
+    query?: never;
+    url: '/datasets/{datasetId}';
+};
+
+export type DatasetsGetErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type DatasetsGetError = DatasetsGetErrors[keyof DatasetsGetErrors];
+
+export type DatasetsGetResponses = {
+    /**
+     * OK
+     */
+    200: DatasetDto;
+};
+
+export type DatasetsGetResponse = DatasetsGetResponses[keyof DatasetsGetResponses];
+
+export type DatasetsUpdateData = {
+    body: UpdateDatasetInputBodyWritable;
+    path: {
+        datasetId: string;
+    };
+    query?: never;
+    url: '/datasets/{datasetId}';
+};
+
+export type DatasetsUpdateErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type DatasetsUpdateError = DatasetsUpdateErrors[keyof DatasetsUpdateErrors];
+
+export type DatasetsUpdateResponses = {
+    /**
+     * OK
+     */
+    200: DatasetDto;
+};
+
+export type DatasetsUpdateResponse = DatasetsUpdateResponses[keyof DatasetsUpdateResponses];
+
+export type DatasetsImportData = {
+    body: ImportInputBodyWritable;
+    path: {
+        datasetId: string;
+    };
+    query?: never;
+    url: '/datasets/{datasetId}/import';
+};
+
+export type DatasetsImportErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type DatasetsImportError = DatasetsImportErrors[keyof DatasetsImportErrors];
+
+export type DatasetsImportResponses = {
+    /**
+     * OK
+     */
+    200: ChangeOutputBody;
+};
+
+export type DatasetsImportResponse = DatasetsImportResponses[keyof DatasetsImportResponses];
+
+export type DatasetsItemsData = {
+    body?: never;
+    path: {
+        datasetId: string;
+    };
+    query?: {
+        /**
+         * Read a past version; 0 means the latest
+         */
+        version?: number;
+        /**
+         * Substring match over input and expected output
+         */
+        q?: string;
+        limit?: number;
+        offset?: number;
+    };
+    url: '/datasets/{datasetId}/items';
+};
+
+export type DatasetsItemsErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type DatasetsItemsError = DatasetsItemsErrors[keyof DatasetsItemsErrors];
+
+export type DatasetsItemsResponses = {
+    /**
+     * OK
+     */
+    200: DatasetItemsOutputBody;
+};
+
+export type DatasetsItemsResponse = DatasetsItemsResponses[keyof DatasetsItemsResponses];
+
+export type DatasetsAddItemsData = {
+    body: AddDatasetItemsInputBodyWritable;
+    path: {
+        datasetId: string;
+    };
+    query?: never;
+    url: '/datasets/{datasetId}/items';
+};
+
+export type DatasetsAddItemsErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type DatasetsAddItemsError = DatasetsAddItemsErrors[keyof DatasetsAddItemsErrors];
+
+export type DatasetsAddItemsResponses = {
+    /**
+     * OK
+     */
+    200: ChangeOutputBody;
+};
+
+export type DatasetsAddItemsResponse = DatasetsAddItemsResponses[keyof DatasetsAddItemsResponses];
+
+export type DatasetsAddFromSpansData = {
+    body: FromSpansInputBodyWritable;
+    path: {
+        datasetId: string;
+    };
+    query?: never;
+    url: '/datasets/{datasetId}/items/from-spans';
+};
+
+export type DatasetsAddFromSpansErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type DatasetsAddFromSpansError = DatasetsAddFromSpansErrors[keyof DatasetsAddFromSpansErrors];
+
+export type DatasetsAddFromSpansResponses = {
+    /**
+     * OK
+     */
+    200: ChangeOutputBody;
+};
+
+export type DatasetsAddFromSpansResponse = DatasetsAddFromSpansResponses[keyof DatasetsAddFromSpansResponses];
+
+export type DatasetsDeleteItemData = {
+    body?: never;
+    path: {
+        datasetId: string;
+        itemId: string;
+    };
+    query?: never;
+    url: '/datasets/{datasetId}/items/{itemId}';
+};
+
+export type DatasetsDeleteItemErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type DatasetsDeleteItemError = DatasetsDeleteItemErrors[keyof DatasetsDeleteItemErrors];
+
+export type DatasetsDeleteItemResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type DatasetsDeleteItemResponse = DatasetsDeleteItemResponses[keyof DatasetsDeleteItemResponses];
+
+export type DatasetsUpdateItemData = {
+    body: NewItemWritable;
+    path: {
+        datasetId: string;
+        itemId: string;
+    };
+    query?: never;
+    url: '/datasets/{datasetId}/items/{itemId}';
+};
+
+export type DatasetsUpdateItemErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type DatasetsUpdateItemError = DatasetsUpdateItemErrors[keyof DatasetsUpdateItemErrors];
+
+export type DatasetsUpdateItemResponses = {
+    /**
+     * OK
+     */
+    200: DatasetItemDto;
+};
+
+export type DatasetsUpdateItemResponse = DatasetsUpdateItemResponses[keyof DatasetsUpdateItemResponses];
+
+export type DatasetsVersionsData = {
+    body?: never;
+    path: {
+        datasetId: string;
+    };
+    query?: never;
+    url: '/datasets/{datasetId}/versions';
+};
+
+export type DatasetsVersionsErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type DatasetsVersionsError = DatasetsVersionsErrors[keyof DatasetsVersionsErrors];
+
+export type DatasetsVersionsResponses = {
+    /**
+     * OK
+     */
+    200: VersionsOutputBody;
+};
+
+export type DatasetsVersionsResponse = DatasetsVersionsResponses[keyof DatasetsVersionsResponses];
+
+export type DirectoryResolveData = {
+    body: DirectoryResolveInputBodyWritable;
+    path?: never;
+    query?: never;
+    url: '/directory/resolve';
+};
+
+export type DirectoryResolveErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type DirectoryResolveError = DirectoryResolveErrors[keyof DirectoryResolveErrors];
+
+export type DirectoryResolveResponses = {
+    /**
+     * OK
+     */
+    200: DirectoryResolveOutputBody;
+};
+
+export type DirectoryResolveResponse = DirectoryResolveResponses[keyof DirectoryResolveResponses];
+
+export type DirectoryGetData = {
+    body?: never;
+    path: {
+        type: 'user' | 'company' | 'agent' | 'thread' | 'application' | 'mandate' | 'journey' | 'operation' | 'delivery' | 'app' | 'channel' | 'environment' | 'member' | 'apiKey' | 'workspace' | 'workflow' | 'org';
+        id: string;
+    };
+    query?: never;
+    url: '/directory/{type}/{id}';
+};
+
+export type DirectoryGetErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type DirectoryGetError = DirectoryGetErrors[keyof DirectoryGetErrors];
+
+export type DirectoryGetResponses = {
+    /**
+     * OK
+     */
+    200: DirectoryDetail;
+};
+
+export type DirectoryGetResponse = DirectoryGetResponses[keyof DirectoryGetResponses];
+
 export type EnvironmentsListData = {
     body?: never;
     path?: never;
@@ -12113,6 +19351,18 @@ export type ErrorsListData = {
     path?: never;
     query?: {
         /**
+         * Filter by environment id or slug
+         */
+        environmentId?: string;
+        /**
+         * Same as environmentId; environmentId wins when both are sent
+         */
+        environment?: string;
+        /**
+         * application excludes synthetic HTTP 4xx issues; http_client includes only those HTTP 4xx observations; omitted/all includes everything. Applied before pagination.
+         */
+        category?: 'application' | 'http_client' | 'all';
+        /**
          * Window start (RFC3339); defaults to 24h before until
          */
         since?: string;
@@ -12168,6 +19418,14 @@ export type ErrorsGetData = {
         fingerprint: string;
     };
     query?: {
+        /**
+         * Filter by environment id or slug
+         */
+        environmentId?: string;
+        /**
+         * Same as environmentId; environmentId wins when both are sent
+         */
+        environment?: string;
         /**
          * Occurrence-bucket window start (RFC3339); defaults to firstSeen
          */
@@ -12231,6 +19489,14 @@ export type ErrorsEventsData = {
         fingerprint: string;
     };
     query?: {
+        /**
+         * Filter by environment id or slug
+         */
+        environmentId?: string;
+        /**
+         * Same as environmentId; environmentId wins when both are sent
+         */
+        environment?: string;
         /**
          * Keyset upper bound (RFC3339, exclusive) for older occurrences
          */
@@ -12302,6 +19568,217 @@ export type ErrorsFeedbackResponses = {
 
 export type ErrorsFeedbackResponse = ErrorsFeedbackResponses[keyof ErrorsFeedbackResponses];
 
+export type EvaluatorsTemplatesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/evaluator-templates';
+};
+
+export type EvaluatorsTemplatesErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type EvaluatorsTemplatesError = EvaluatorsTemplatesErrors[keyof EvaluatorsTemplatesErrors];
+
+export type EvaluatorsTemplatesResponses = {
+    /**
+     * OK
+     */
+    200: TemplatesOutputBody;
+};
+
+export type EvaluatorsTemplatesResponse = EvaluatorsTemplatesResponses[keyof EvaluatorsTemplatesResponses];
+
+export type EvaluatorsListData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/evaluators';
+};
+
+export type EvaluatorsListErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type EvaluatorsListError = EvaluatorsListErrors[keyof EvaluatorsListErrors];
+
+export type EvaluatorsListResponses = {
+    /**
+     * OK
+     */
+    200: EvaluatorsOutputBody;
+};
+
+export type EvaluatorsListResponse = EvaluatorsListResponses[keyof EvaluatorsListResponses];
+
+export type EvaluatorsCreateData = {
+    body: EvaluatorBodyWritable;
+    path?: never;
+    query?: never;
+    url: '/evaluators';
+};
+
+export type EvaluatorsCreateErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type EvaluatorsCreateError = EvaluatorsCreateErrors[keyof EvaluatorsCreateErrors];
+
+export type EvaluatorsCreateResponses = {
+    /**
+     * OK
+     */
+    200: EvaluatorDto;
+};
+
+export type EvaluatorsCreateResponse = EvaluatorsCreateResponses[keyof EvaluatorsCreateResponses];
+
+export type EvaluatorsTestData = {
+    body: TestEvaluatorInputBodyWritable;
+    path?: never;
+    query?: never;
+    url: '/evaluators/test';
+};
+
+export type EvaluatorsTestErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type EvaluatorsTestError = EvaluatorsTestErrors[keyof EvaluatorsTestErrors];
+
+export type EvaluatorsTestResponses = {
+    /**
+     * OK
+     */
+    200: TestEvaluatorOutputBody;
+};
+
+export type EvaluatorsTestResponse = EvaluatorsTestResponses[keyof EvaluatorsTestResponses];
+
+export type EvaluatorsDeleteData = {
+    body?: never;
+    path: {
+        evaluatorId: string;
+    };
+    query?: never;
+    url: '/evaluators/{evaluatorId}';
+};
+
+export type EvaluatorsDeleteErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type EvaluatorsDeleteError = EvaluatorsDeleteErrors[keyof EvaluatorsDeleteErrors];
+
+export type EvaluatorsDeleteResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type EvaluatorsDeleteResponse = EvaluatorsDeleteResponses[keyof EvaluatorsDeleteResponses];
+
+export type EvaluatorsGetData = {
+    body?: never;
+    path: {
+        evaluatorId: string;
+    };
+    query?: never;
+    url: '/evaluators/{evaluatorId}';
+};
+
+export type EvaluatorsGetErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type EvaluatorsGetError = EvaluatorsGetErrors[keyof EvaluatorsGetErrors];
+
+export type EvaluatorsGetResponses = {
+    /**
+     * OK
+     */
+    200: EvaluatorDto;
+};
+
+export type EvaluatorsGetResponse = EvaluatorsGetResponses[keyof EvaluatorsGetResponses];
+
+export type EvaluatorsUpdateData = {
+    body: EvaluatorBodyWritable;
+    path: {
+        evaluatorId: string;
+    };
+    query?: never;
+    url: '/evaluators/{evaluatorId}';
+};
+
+export type EvaluatorsUpdateErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type EvaluatorsUpdateError = EvaluatorsUpdateErrors[keyof EvaluatorsUpdateErrors];
+
+export type EvaluatorsUpdateResponses = {
+    /**
+     * OK
+     */
+    200: EvaluatorDto;
+};
+
+export type EvaluatorsUpdateResponse = EvaluatorsUpdateResponses[keyof EvaluatorsUpdateResponses];
+
+export type EvaluatorsRunsData = {
+    body?: never;
+    path: {
+        evaluatorId: string;
+    };
+    query?: {
+        status?: string;
+        limit?: number;
+    };
+    url: '/evaluators/{evaluatorId}/runs';
+};
+
+export type EvaluatorsRunsErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type EvaluatorsRunsError = EvaluatorsRunsErrors[keyof EvaluatorsRunsErrors];
+
+export type EvaluatorsRunsResponses = {
+    /**
+     * OK
+     */
+    200: RunsOutputBody;
+};
+
+export type EvaluatorsRunsResponse = EvaluatorsRunsResponses[keyof EvaluatorsRunsResponses];
+
 export type CreateEventData = {
     body: EventBodyWritable;
     headers?: {
@@ -12354,6 +19831,10 @@ export type EventsSearchData = {
          */
         limit?: number;
         /**
+         * Search syntax: level:error service:nova-api "timeout"; AND/OR/NOT, field:value, prefix*, ranges and parentheses
+         */
+        search?: string;
+        /**
          * Filter by app
          */
         appId?: string;
@@ -12362,11 +19843,15 @@ export type EventsSearchData = {
          */
         channelId?: string;
         /**
-         * Filter by environment
+         * Filter by environment id or slug
          */
         environmentId?: string;
         /**
-         * Filter by event type
+         * Same as environmentId; environmentId wins when both are sent
+         */
+        environment?: string;
+        /**
+         * Filter by event type; comma-separated to match any of several
          */
         eventType?: string;
         /**
@@ -12478,6 +19963,422 @@ export type CreateEventBatchResponses = {
 
 export type CreateEventBatchResponse = CreateEventBatchResponses[keyof CreateEventBatchResponses];
 
+export type EventsFieldsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Filter by app
+         */
+        appId?: string;
+        /**
+         * Filter by environment id or slug
+         */
+        environmentId?: string;
+    };
+    url: '/events/fields';
+};
+
+export type EventsFieldsErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type EventsFieldsError = EventsFieldsErrors[keyof EventsFieldsErrors];
+
+export type EventsFieldsResponses = {
+    /**
+     * OK
+     */
+    200: EventFieldsOutputBody;
+};
+
+export type EventsFieldsResponse = EventsFieldsResponses[keyof EventsFieldsResponses];
+
+export type EventsLiveData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Search syntax: level:error service:nova-api "timeout"; AND/OR/NOT, field:value, prefix*, ranges and parentheses
+         */
+        search?: string;
+        /**
+         * Filter by app
+         */
+        appId?: string;
+        /**
+         * Filter by channel
+         */
+        channelId?: string;
+        /**
+         * Filter by environment id or slug
+         */
+        environmentId?: string;
+        /**
+         * Same as environmentId; environmentId wins when both are sent
+         */
+        environment?: string;
+        /**
+         * Filter by event type; comma-separated to match any of several
+         */
+        eventType?: string;
+        /**
+         * Filter by source
+         */
+        source?: string;
+        /**
+         * Filter by status
+         */
+        status?: string;
+        /**
+         * Filter by trace id
+         */
+        traceId?: string;
+        /**
+         * Filter by agent id
+         */
+        agentId?: string;
+        /**
+         * Filter by agent name
+         */
+        agentName?: string;
+        /**
+         * Filter by tool name
+         */
+        toolName?: string;
+        /**
+         * Filter by semantic kind (agent, tool, llm, retriever, db, http, log)
+         */
+        semanticKind?: string;
+        /**
+         * Filter by service (resource service.name)
+         */
+        serviceName?: string;
+        /**
+         * Filter by operation / span name
+         */
+        operationName?: string;
+        /**
+         * Filter by error type
+         */
+        errorType?: string;
+        /**
+         * Case-insensitive contains match on search text
+         */
+        q?: string;
+        /**
+         * JSONB attribute key for equality filter (paired with attrValue)
+         */
+        attrKey?: string;
+        /**
+         * JSONB attribute value for equality filter (paired with attrKey)
+         */
+        attrValue?: string;
+    };
+    url: '/events/live';
+};
+
+export type EventsLiveErrors = {
+    /**
+     * Concurrent stream limit reached
+     */
+    429: unknown;
+};
+
+export type EventsLiveResponses = {
+    /**
+     * Live event stream
+     */
+    200: string;
+};
+
+export type EventsLiveResponse = EventsLiveResponses[keyof EventsLiveResponses];
+
+export type EventsQueryData = {
+    body: EventQueryInputBodyWritable;
+    path?: never;
+    query?: {
+        /**
+         * Filter by app; bound API keys remain confined to their app
+         */
+        appId?: string;
+        /**
+         * Filter by environment id or slug
+         */
+        environmentId?: string;
+    };
+    url: '/events/query';
+};
+
+export type EventsQueryErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type EventsQueryError = EventsQueryErrors[keyof EventsQueryErrors];
+
+export type EventsQueryResponses = {
+    /**
+     * OK
+     */
+    200: EventQueryOutputBody;
+};
+
+export type EventsQueryResponse = EventsQueryResponses[keyof EventsQueryResponses];
+
+export type EventsQueryCheckData = {
+    body: EventQueryCheckInputBodyWritable;
+    path?: never;
+    query?: never;
+    url: '/events/query/check';
+};
+
+export type EventsQueryCheckErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type EventsQueryCheckError = EventsQueryCheckErrors[keyof EventsQueryCheckErrors];
+
+export type EventsQueryCheckResponses = {
+    /**
+     * OK
+     */
+    200: EventQueryCheckOutputBody;
+};
+
+export type EventsQueryCheckResponse = EventsQueryCheckResponses[keyof EventsQueryCheckResponses];
+
+export type EventsQuerySchemaData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/events/query/schema';
+};
+
+export type EventsQuerySchemaErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type EventsQuerySchemaError = EventsQuerySchemaErrors[keyof EventsQuerySchemaErrors];
+
+export type EventsQuerySchemaResponses = {
+    /**
+     * OK
+     */
+    200: QuerySchemaOutputBody;
+};
+
+export type EventsQuerySchemaResponse = EventsQuerySchemaResponses[keyof EventsQuerySchemaResponses];
+
+export type ExperimentsListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        datasetId?: string;
+        limit?: number;
+    };
+    url: '/experiments';
+};
+
+export type ExperimentsListErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type ExperimentsListError = ExperimentsListErrors[keyof ExperimentsListErrors];
+
+export type ExperimentsListResponses = {
+    /**
+     * OK
+     */
+    200: ExperimentsOutputBody;
+};
+
+export type ExperimentsListResponse = ExperimentsListResponses[keyof ExperimentsListResponses];
+
+export type ExperimentsCreateData = {
+    body: ExperimentBodyWritable;
+    path?: never;
+    query?: never;
+    url: '/experiments';
+};
+
+export type ExperimentsCreateErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type ExperimentsCreateError = ExperimentsCreateErrors[keyof ExperimentsCreateErrors];
+
+export type ExperimentsCreateResponses = {
+    /**
+     * OK
+     */
+    200: ExperimentDto;
+};
+
+export type ExperimentsCreateResponse = ExperimentsCreateResponses[keyof ExperimentsCreateResponses];
+
+export type ExperimentsCompareData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Experiment ids; the first is the baseline
+         */
+        ids?: Array<string> | null;
+    };
+    url: '/experiments/compare';
+};
+
+export type ExperimentsCompareErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type ExperimentsCompareError = ExperimentsCompareErrors[keyof ExperimentsCompareErrors];
+
+export type ExperimentsCompareResponses = {
+    /**
+     * OK
+     */
+    200: CompareOutputBody;
+};
+
+export type ExperimentsCompareResponse = ExperimentsCompareResponses[keyof ExperimentsCompareResponses];
+
+export type ExperimentsDeleteData = {
+    body?: never;
+    path: {
+        experimentId: string;
+    };
+    query?: never;
+    url: '/experiments/{experimentId}';
+};
+
+export type ExperimentsDeleteErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type ExperimentsDeleteError = ExperimentsDeleteErrors[keyof ExperimentsDeleteErrors];
+
+export type ExperimentsDeleteResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type ExperimentsDeleteResponse = ExperimentsDeleteResponses[keyof ExperimentsDeleteResponses];
+
+export type ExperimentsGetData = {
+    body?: never;
+    path: {
+        experimentId: string;
+    };
+    query?: never;
+    url: '/experiments/{experimentId}';
+};
+
+export type ExperimentsGetErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type ExperimentsGetError = ExperimentsGetErrors[keyof ExperimentsGetErrors];
+
+export type ExperimentsGetResponses = {
+    /**
+     * OK
+     */
+    200: ExperimentDto;
+};
+
+export type ExperimentsGetResponse = ExperimentsGetResponses[keyof ExperimentsGetResponses];
+
+export type ExperimentsCancelData = {
+    body?: never;
+    path: {
+        experimentId: string;
+    };
+    query?: never;
+    url: '/experiments/{experimentId}/cancel';
+};
+
+export type ExperimentsCancelErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type ExperimentsCancelError = ExperimentsCancelErrors[keyof ExperimentsCancelErrors];
+
+export type ExperimentsCancelResponses = {
+    /**
+     * OK
+     */
+    200: ExperimentDto;
+};
+
+export type ExperimentsCancelResponse = ExperimentsCancelResponses[keyof ExperimentsCancelResponses];
+
+export type ExperimentsResultsData = {
+    body?: never;
+    path: {
+        experimentId: string;
+    };
+    query?: {
+        /**
+         * ok or failed; empty lists both
+         */
+        status?: string;
+        limit?: number;
+        offset?: number;
+    };
+    url: '/experiments/{experimentId}/results';
+};
+
+export type ExperimentsResultsErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type ExperimentsResultsError = ExperimentsResultsErrors[keyof ExperimentsResultsErrors];
+
+export type ExperimentsResultsResponses = {
+    /**
+     * OK
+     */
+    200: ResultsOutputBody;
+};
+
+export type ExperimentsResultsResponse = ExperimentsResultsResponses[keyof ExperimentsResultsResponses];
+
 export type ExportListData = {
     body?: never;
     path?: never;
@@ -12500,7 +20401,7 @@ export type ExportListResponses = {
     /**
      * OK
      */
-    200: ListOutputBody1;
+    200: ListOutputBody2;
 };
 
 export type ExportListResponse = ExportListResponses[keyof ExportListResponses];
@@ -12585,7 +20486,7 @@ export type ExportGetResponses = {
 export type ExportGetResponse = ExportGetResponses[keyof ExportGetResponses];
 
 export type ExportUpdateData = {
-    body: UpdateInputBody1Writable;
+    body: UpdateInputBody2Writable;
     path: {
         destinationId: string;
     };
@@ -12780,6 +20681,676 @@ export type IngestOutcomesResponses = {
 
 export type IngestOutcomesResponse = IngestOutcomesResponses[keyof IngestOutcomesResponses];
 
+export type InsightsListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Comma-separated statuses; default open,acknowledged. Use all for every status
+         */
+        status?: string;
+        kind?: 'tool_failures' | 'refusals' | 'cost_regression' | 'latency_regression' | 'retry_loop' | 'wasted_spend';
+        /**
+         * Environment id or slug
+         */
+        environment?: string;
+        limit?: number;
+        offset?: number;
+    };
+    url: '/insights';
+};
+
+export type InsightsListErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type InsightsListError = InsightsListErrors[keyof InsightsListErrors];
+
+export type InsightsListResponses = {
+    /**
+     * OK
+     */
+    200: ListInsightsOutputBody;
+};
+
+export type InsightsListResponse = InsightsListResponses[keyof InsightsListResponses];
+
+export type InsightsAgentsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Window start (RFC3339); defaults to 24h before until
+         */
+        since?: string;
+        /**
+         * Window end (RFC3339); defaults to now
+         */
+        until?: string;
+        /**
+         * Bucket size for series (default auto: at most 120 buckets)
+         */
+        interval?: 'auto' | '1m' | '5m' | '15m' | '1h' | '6h' | '1d';
+        /**
+         * agent (default): runs where an agent, model or tool did work; all: every trace
+         */
+        category?: 'agent' | 'all';
+        /**
+         * Keep spans from any of these application ids
+         */
+        app?: Array<string> | null;
+        /**
+         * Same as app
+         */
+        appId?: Array<string> | null;
+        /**
+         * Keep spans from any of these environments (slug or id)
+         */
+        environment?: Array<string> | null;
+        /**
+         * Same as environment
+         */
+        environmentId?: Array<string> | null;
+        /**
+         * Keep runs with a span from this agent
+         */
+        agent?: string;
+        /**
+         * Keep runs with a span about this end user
+         */
+        user?: string;
+        /**
+         * Most agents to return (default 50)
+         */
+        limit?: number;
+        /**
+         * Order: p95 (default, slowest first), runs or failures
+         */
+        sort?: 'p95' | 'runs' | 'failures';
+    };
+    url: '/insights/agents';
+};
+
+export type InsightsAgentsErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type InsightsAgentsError = InsightsAgentsErrors[keyof InsightsAgentsErrors];
+
+export type InsightsAgentsResponses = {
+    /**
+     * OK
+     */
+    200: AgentsDto;
+};
+
+export type InsightsAgentsResponse = InsightsAgentsResponses[keyof InsightsAgentsResponses];
+
+export type InsightsAgentData = {
+    body?: never;
+    path: {
+        agent: string;
+    };
+    query?: {
+        /**
+         * Window start (RFC3339); defaults to 24h before until
+         */
+        since?: string;
+        /**
+         * Window end (RFC3339); defaults to now
+         */
+        until?: string;
+        /**
+         * Bucket size for series (default auto: at most 120 buckets)
+         */
+        interval?: 'auto' | '1m' | '5m' | '15m' | '1h' | '6h' | '1d';
+        /**
+         * agent (default): runs where an agent, model or tool did work; all: every trace
+         */
+        category?: 'agent' | 'all';
+        /**
+         * Keep spans from any of these application ids
+         */
+        app?: Array<string> | null;
+        /**
+         * Same as app
+         */
+        appId?: Array<string> | null;
+        /**
+         * Keep spans from any of these environments (slug or id)
+         */
+        environment?: Array<string> | null;
+        /**
+         * Same as environment
+         */
+        environmentId?: Array<string> | null;
+        /**
+         * Keep runs with a span about this end user
+         */
+        user?: string;
+    };
+    url: '/insights/agents/{agent}';
+};
+
+export type InsightsAgentErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type InsightsAgentError = InsightsAgentErrors[keyof InsightsAgentErrors];
+
+export type InsightsAgentResponses = {
+    /**
+     * OK
+     */
+    200: AgentDto;
+};
+
+export type InsightsAgentResponse = InsightsAgentResponses[keyof InsightsAgentResponses];
+
+export type InsightsHandoffsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Window start (RFC3339); defaults to 24h before until
+         */
+        since?: string;
+        /**
+         * Window end (RFC3339); defaults to now
+         */
+        until?: string;
+        /**
+         * Bucket size for series (default auto: at most 120 buckets)
+         */
+        interval?: 'auto' | '1m' | '5m' | '15m' | '1h' | '6h' | '1d';
+        /**
+         * agent (default): runs where an agent, model or tool did work; all: every trace
+         */
+        category?: 'agent' | 'all';
+        /**
+         * Keep spans from any of these application ids
+         */
+        app?: Array<string> | null;
+        /**
+         * Same as app
+         */
+        appId?: Array<string> | null;
+        /**
+         * Keep spans from any of these environments (slug or id)
+         */
+        environment?: Array<string> | null;
+        /**
+         * Same as environment
+         */
+        environmentId?: Array<string> | null;
+        /**
+         * Keep runs with a span from this agent
+         */
+        agent?: string;
+        /**
+         * Keep runs with a span about this end user
+         */
+        user?: string;
+    };
+    url: '/insights/handoffs';
+};
+
+export type InsightsHandoffsErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type InsightsHandoffsError = InsightsHandoffsErrors[keyof InsightsHandoffsErrors];
+
+export type InsightsHandoffsResponses = {
+    /**
+     * OK
+     */
+    200: HandoffsOutputBody;
+};
+
+export type InsightsHandoffsResponse = InsightsHandoffsResponses[keyof InsightsHandoffsResponses];
+
+export type InsightsModelsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Window start (RFC3339); defaults to 24h before until
+         */
+        since?: string;
+        /**
+         * Window end (RFC3339); defaults to now
+         */
+        until?: string;
+        /**
+         * Bucket size for series (default auto: at most 120 buckets)
+         */
+        interval?: 'auto' | '1m' | '5m' | '15m' | '1h' | '6h' | '1d';
+        /**
+         * agent (default): runs where an agent, model or tool did work; all: every trace
+         */
+        category?: 'agent' | 'all';
+        /**
+         * Keep spans from any of these application ids
+         */
+        app?: Array<string> | null;
+        /**
+         * Same as app
+         */
+        appId?: Array<string> | null;
+        /**
+         * Keep spans from any of these environments (slug or id)
+         */
+        environment?: Array<string> | null;
+        /**
+         * Same as environment
+         */
+        environmentId?: Array<string> | null;
+        /**
+         * Keep runs with a span from this agent
+         */
+        agent?: string;
+        /**
+         * Keep runs with a span about this end user
+         */
+        user?: string;
+    };
+    url: '/insights/models';
+};
+
+export type InsightsModelsErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type InsightsModelsError = InsightsModelsErrors[keyof InsightsModelsErrors];
+
+export type InsightsModelsResponses = {
+    /**
+     * OK
+     */
+    200: ModelsDto;
+};
+
+export type InsightsModelsResponse = InsightsModelsResponses[keyof InsightsModelsResponses];
+
+export type InsightsNewErrorsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Window start (RFC3339); defaults to 24h before until
+         */
+        since?: string;
+        /**
+         * Window end (RFC3339); defaults to now
+         */
+        until?: string;
+        /**
+         * Bucket size for series (default auto: at most 120 buckets)
+         */
+        interval?: 'auto' | '1m' | '5m' | '15m' | '1h' | '6h' | '1d';
+        /**
+         * agent (default): runs where an agent, model or tool did work; all: every trace
+         */
+        category?: 'agent' | 'all';
+        /**
+         * Keep spans from any of these application ids
+         */
+        app?: Array<string> | null;
+        /**
+         * Same as app
+         */
+        appId?: Array<string> | null;
+        /**
+         * Keep spans from any of these environments (slug or id)
+         */
+        environment?: Array<string> | null;
+        /**
+         * Same as environment
+         */
+        environmentId?: Array<string> | null;
+        /**
+         * Keep runs with a span from this agent
+         */
+        agent?: string;
+        /**
+         * Keep runs with a span about this end user
+         */
+        user?: string;
+        /**
+         * How far before the window to look for earlier sightings (default 30 days)
+         */
+        lookbackDays?: number;
+        /**
+         * Most error types to return (default 20)
+         */
+        limit?: number;
+    };
+    url: '/insights/new-errors';
+};
+
+export type InsightsNewErrorsErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type InsightsNewErrorsError = InsightsNewErrorsErrors[keyof InsightsNewErrorsErrors];
+
+export type InsightsNewErrorsResponses = {
+    /**
+     * OK
+     */
+    200: NewErrorsOutputBody;
+};
+
+export type InsightsNewErrorsResponse = InsightsNewErrorsResponses[keyof InsightsNewErrorsResponses];
+
+export type InsightsRefusalsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Window start (RFC3339); defaults to 24h before until
+         */
+        since?: string;
+        /**
+         * Window end (RFC3339); defaults to now
+         */
+        until?: string;
+        /**
+         * Bucket size for series (default auto: at most 120 buckets)
+         */
+        interval?: 'auto' | '1m' | '5m' | '15m' | '1h' | '6h' | '1d';
+        /**
+         * agent (default): runs where an agent, model or tool did work; all: every trace
+         */
+        category?: 'agent' | 'all';
+        /**
+         * Keep spans from any of these application ids
+         */
+        app?: Array<string> | null;
+        /**
+         * Same as app
+         */
+        appId?: Array<string> | null;
+        /**
+         * Keep spans from any of these environments (slug or id)
+         */
+        environment?: Array<string> | null;
+        /**
+         * Same as environment
+         */
+        environmentId?: Array<string> | null;
+        /**
+         * Keep runs with a span from this agent
+         */
+        agent?: string;
+        /**
+         * Keep runs with a span about this end user
+         */
+        user?: string;
+        /**
+         * Most reasons to return (default 20)
+         */
+        limit?: number;
+    };
+    url: '/insights/refusals';
+};
+
+export type InsightsRefusalsErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type InsightsRefusalsError = InsightsRefusalsErrors[keyof InsightsRefusalsErrors];
+
+export type InsightsRefusalsResponses = {
+    /**
+     * OK
+     */
+    200: RefusalsOutputBody;
+};
+
+export type InsightsRefusalsResponse = InsightsRefusalsResponses[keyof InsightsRefusalsResponses];
+
+export type InsightsRunData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/insights/run';
+};
+
+export type InsightsRunErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type InsightsRunError = InsightsRunErrors[keyof InsightsRunErrors];
+
+export type InsightsRunResponses = {
+    /**
+     * OK
+     */
+    200: RunResult;
+};
+
+export type InsightsRunResponse = InsightsRunResponses[keyof InsightsRunResponses];
+
+export type InsightsRunsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Window start (RFC3339); defaults to 24h before until
+         */
+        since?: string;
+        /**
+         * Window end (RFC3339); defaults to now
+         */
+        until?: string;
+        /**
+         * Bucket size for series (default auto: at most 120 buckets)
+         */
+        interval?: 'auto' | '1m' | '5m' | '15m' | '1h' | '6h' | '1d';
+        /**
+         * agent (default): runs where an agent, model or tool did work; all: every trace
+         */
+        category?: 'agent' | 'all';
+        /**
+         * Keep spans from any of these application ids
+         */
+        app?: Array<string> | null;
+        /**
+         * Same as app
+         */
+        appId?: Array<string> | null;
+        /**
+         * Keep spans from any of these environments (slug or id)
+         */
+        environment?: Array<string> | null;
+        /**
+         * Same as environment
+         */
+        environmentId?: Array<string> | null;
+        /**
+         * Keep runs with a span from this agent
+         */
+        agent?: string;
+        /**
+         * Keep runs with a span about this end user
+         */
+        user?: string;
+    };
+    url: '/insights/runs';
+};
+
+export type InsightsRunsErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type InsightsRunsError = InsightsRunsErrors[keyof InsightsRunsErrors];
+
+export type InsightsRunsResponses = {
+    /**
+     * OK
+     */
+    200: RunsDto;
+};
+
+export type InsightsRunsResponse = InsightsRunsResponses[keyof InsightsRunsResponses];
+
+export type InsightsToolsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Window start (RFC3339); defaults to 24h before until
+         */
+        since?: string;
+        /**
+         * Window end (RFC3339); defaults to now
+         */
+        until?: string;
+        /**
+         * Bucket size for series (default auto: at most 120 buckets)
+         */
+        interval?: 'auto' | '1m' | '5m' | '15m' | '1h' | '6h' | '1d';
+        /**
+         * agent (default): runs where an agent, model or tool did work; all: every trace
+         */
+        category?: 'agent' | 'all';
+        /**
+         * Keep spans from any of these application ids
+         */
+        app?: Array<string> | null;
+        /**
+         * Same as app
+         */
+        appId?: Array<string> | null;
+        /**
+         * Keep spans from any of these environments (slug or id)
+         */
+        environment?: Array<string> | null;
+        /**
+         * Same as environment
+         */
+        environmentId?: Array<string> | null;
+        /**
+         * Keep runs with a span from this agent
+         */
+        agent?: string;
+        /**
+         * Keep runs with a span about this end user
+         */
+        user?: string;
+        /**
+         * Most tools to return (default 50)
+         */
+        limit?: number;
+        /**
+         * Order: failures (default), calls or p95
+         */
+        sort?: 'failures' | 'calls' | 'p95';
+    };
+    url: '/insights/tools';
+};
+
+export type InsightsToolsErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type InsightsToolsError = InsightsToolsErrors[keyof InsightsToolsErrors];
+
+export type InsightsToolsResponses = {
+    /**
+     * OK
+     */
+    200: ToolsDto;
+};
+
+export type InsightsToolsResponse = InsightsToolsResponses[keyof InsightsToolsResponses];
+
+export type InsightsGetData = {
+    body?: never;
+    path: {
+        insightId: string;
+    };
+    query?: never;
+    url: '/insights/{insightId}';
+};
+
+export type InsightsGetErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type InsightsGetError = InsightsGetErrors[keyof InsightsGetErrors];
+
+export type InsightsGetResponses = {
+    /**
+     * OK
+     */
+    200: InsightDto;
+};
+
+export type InsightsGetResponse = InsightsGetResponses[keyof InsightsGetResponses];
+
+export type InsightsUpdateData = {
+    body: UpdateInsightInputBodyWritable;
+    path: {
+        insightId: string;
+    };
+    query?: never;
+    url: '/insights/{insightId}';
+};
+
+export type InsightsUpdateErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type InsightsUpdateError = InsightsUpdateErrors[keyof InsightsUpdateErrors];
+
+export type InsightsUpdateResponses = {
+    /**
+     * OK
+     */
+    200: InsightDto;
+};
+
+export type InsightsUpdateResponse = InsightsUpdateResponses[keyof InsightsUpdateResponses];
+
 export type OrganizationInvitationsAcceptData = {
     body: AcceptInvitationInputBodyWritable;
     path?: never;
@@ -12829,6 +21400,137 @@ export type LicenseGetResponses = {
 };
 
 export type LicenseGetResponse = LicenseGetResponses[keyof LicenseGetResponses];
+
+export type LlmCredentialsListData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/llm-credentials';
+};
+
+export type LlmCredentialsListErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type LlmCredentialsListError = LlmCredentialsListErrors[keyof LlmCredentialsListErrors];
+
+export type LlmCredentialsListResponses = {
+    /**
+     * OK
+     */
+    200: CredentialsOutputBody;
+};
+
+export type LlmCredentialsListResponse = LlmCredentialsListResponses[keyof LlmCredentialsListResponses];
+
+export type LlmCredentialsCreateData = {
+    body: CreateCredentialInputBodyWritable;
+    path?: never;
+    query?: never;
+    url: '/llm-credentials';
+};
+
+export type LlmCredentialsCreateErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type LlmCredentialsCreateError = LlmCredentialsCreateErrors[keyof LlmCredentialsCreateErrors];
+
+export type LlmCredentialsCreateResponses = {
+    /**
+     * OK
+     */
+    200: LlmCredentialDto;
+};
+
+export type LlmCredentialsCreateResponse = LlmCredentialsCreateResponses[keyof LlmCredentialsCreateResponses];
+
+export type LlmCredentialsDeleteData = {
+    body?: never;
+    path: {
+        credentialId: string;
+    };
+    query?: never;
+    url: '/llm-credentials/{credentialId}';
+};
+
+export type LlmCredentialsDeleteErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type LlmCredentialsDeleteError = LlmCredentialsDeleteErrors[keyof LlmCredentialsDeleteErrors];
+
+export type LlmCredentialsDeleteResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type LlmCredentialsDeleteResponse = LlmCredentialsDeleteResponses[keyof LlmCredentialsDeleteResponses];
+
+export type LlmCredentialsUpdateData = {
+    body: UpdateCredentialInputBodyWritable;
+    path: {
+        credentialId: string;
+    };
+    query?: never;
+    url: '/llm-credentials/{credentialId}';
+};
+
+export type LlmCredentialsUpdateErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type LlmCredentialsUpdateError = LlmCredentialsUpdateErrors[keyof LlmCredentialsUpdateErrors];
+
+export type LlmCredentialsUpdateResponses = {
+    /**
+     * OK
+     */
+    200: LlmCredentialDto;
+};
+
+export type LlmCredentialsUpdateResponse = LlmCredentialsUpdateResponses[keyof LlmCredentialsUpdateResponses];
+
+export type LlmCredentialsTestData = {
+    body: TestCredentialInputBodyWritable;
+    path: {
+        credentialId: string;
+    };
+    query?: never;
+    url: '/llm-credentials/{credentialId}/test';
+};
+
+export type LlmCredentialsTestErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type LlmCredentialsTestError = LlmCredentialsTestErrors[keyof LlmCredentialsTestErrors];
+
+export type LlmCredentialsTestResponses = {
+    /**
+     * OK
+     */
+    200: TestCredentialOutputBody;
+};
+
+export type LlmCredentialsTestResponse = LlmCredentialsTestResponses[keyof LlmCredentialsTestResponses];
 
 export type McpConnectionsData = {
     body?: never;
@@ -12894,6 +21596,54 @@ export type MetricsNamesResponses = {
 
 export type MetricsNamesResponse = MetricsNamesResponses[keyof MetricsNamesResponses];
 
+export type MetricsRollupData = {
+    body?: never;
+    path?: never;
+    query: {
+        name: string;
+        /**
+         * Bucket size (default 1h)
+         */
+        interval?: '1m' | '5m' | '1h' | '1d';
+        /**
+         * Attribute key to split by; top 10 groups
+         */
+        groupBy?: string;
+        appId?: string;
+        /**
+         * Environment slug or id
+         */
+        environmentId?: string;
+        /**
+         * Window start (RFC3339); defaults to 24h before until
+         */
+        since?: string;
+        /**
+         * Window end (RFC3339); defaults to now
+         */
+        until?: string;
+    };
+    url: '/metrics/rollup';
+};
+
+export type MetricsRollupErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type MetricsRollupError = MetricsRollupErrors[keyof MetricsRollupErrors];
+
+export type MetricsRollupResponses = {
+    /**
+     * OK
+     */
+    200: MetricRollupDto;
+};
+
+export type MetricsRollupResponse = MetricsRollupResponses[keyof MetricsRollupResponses];
+
 export type MetricsSeriesData = {
     body?: never;
     path?: never;
@@ -12945,6 +21695,203 @@ export type MetricsSeriesResponses = {
 };
 
 export type MetricsSeriesResponse = MetricsSeriesResponses[keyof MetricsSeriesResponses];
+
+export type ModelPricesListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Match model ids containing this text
+         */
+        q?: string;
+        provider?: string;
+        /**
+         * Page size (default 100)
+         */
+        limit?: number;
+        offset?: number;
+    };
+    url: '/model-prices';
+};
+
+export type ModelPricesListErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type ModelPricesListError = ModelPricesListErrors[keyof ModelPricesListErrors];
+
+export type ModelPricesListResponses = {
+    /**
+     * OK
+     */
+    200: ListOutputBody;
+};
+
+export type ModelPricesListResponse = ModelPricesListResponses[keyof ModelPricesListResponses];
+
+export type ModelPricesBackfillData = {
+    body: BackfillBodyWritable;
+    path?: never;
+    query?: never;
+    url: '/model-prices/backfill';
+};
+
+export type ModelPricesBackfillErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type ModelPricesBackfillError = ModelPricesBackfillErrors[keyof ModelPricesBackfillErrors];
+
+export type ModelPricesBackfillResponses = {
+    /**
+     * OK
+     */
+    200: BackfillResult;
+};
+
+export type ModelPricesBackfillResponse = ModelPricesBackfillResponses[keyof ModelPricesBackfillResponses];
+
+export type ModelPricesOverridesListData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/model-prices/overrides';
+};
+
+export type ModelPricesOverridesListErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type ModelPricesOverridesListError = ModelPricesOverridesListErrors[keyof ModelPricesOverridesListErrors];
+
+export type ModelPricesOverridesListResponses = {
+    /**
+     * OK
+     */
+    200: OverridesOutputBody;
+};
+
+export type ModelPricesOverridesListResponse = ModelPricesOverridesListResponses[keyof ModelPricesOverridesListResponses];
+
+export type ModelPricesOverridesCreateData = {
+    body: OverrideBodyWritable;
+    path?: never;
+    query?: never;
+    url: '/model-prices/overrides';
+};
+
+export type ModelPricesOverridesCreateErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type ModelPricesOverridesCreateError = ModelPricesOverridesCreateErrors[keyof ModelPricesOverridesCreateErrors];
+
+export type ModelPricesOverridesCreateResponses = {
+    /**
+     * Created
+     */
+    201: Override;
+};
+
+export type ModelPricesOverridesCreateResponse = ModelPricesOverridesCreateResponses[keyof ModelPricesOverridesCreateResponses];
+
+export type ModelPricesOverridesDeleteData = {
+    body?: never;
+    path: {
+        overrideId: string;
+    };
+    query?: never;
+    url: '/model-prices/overrides/{overrideId}';
+};
+
+export type ModelPricesOverridesDeleteErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type ModelPricesOverridesDeleteError = ModelPricesOverridesDeleteErrors[keyof ModelPricesOverridesDeleteErrors];
+
+export type ModelPricesOverridesDeleteResponses = {
+    /**
+     * OK
+     */
+    200: DeletedOutputBody;
+};
+
+export type ModelPricesOverridesDeleteResponse = ModelPricesOverridesDeleteResponses[keyof ModelPricesOverridesDeleteResponses];
+
+export type ModelPricesOverridesUpdateData = {
+    body: OverrideBodyWritable;
+    path: {
+        overrideId: string;
+    };
+    query?: never;
+    url: '/model-prices/overrides/{overrideId}';
+};
+
+export type ModelPricesOverridesUpdateErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type ModelPricesOverridesUpdateError = ModelPricesOverridesUpdateErrors[keyof ModelPricesOverridesUpdateErrors];
+
+export type ModelPricesOverridesUpdateResponses = {
+    /**
+     * OK
+     */
+    200: Override;
+};
+
+export type ModelPricesOverridesUpdateResponse = ModelPricesOverridesUpdateResponses[keyof ModelPricesOverridesUpdateResponses];
+
+export type ModelPricesResolveData = {
+    body?: never;
+    path?: never;
+    query: {
+        model: string;
+        provider?: string;
+        inputTokens?: number;
+        outputTokens?: number;
+        cacheReadTokens?: number;
+        cacheWriteTokens?: number;
+    };
+    url: '/model-prices/resolve';
+};
+
+export type ModelPricesResolveErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type ModelPricesResolveError = ModelPricesResolveErrors[keyof ModelPricesResolveErrors];
+
+export type ModelPricesResolveResponses = {
+    /**
+     * OK
+     */
+    200: Resolution;
+};
+
+export type ModelPricesResolveResponse = ModelPricesResolveResponses[keyof ModelPricesResolveResponses];
 
 export type MonitorsListData = {
     body?: never;
@@ -13420,63 +22367,6 @@ export type OrganizationMembersUpdateRoleResponses = {
 
 export type OrganizationMembersUpdateRoleResponse = OrganizationMembersUpdateRoleResponses[keyof OrganizationMembersUpdateRoleResponses];
 
-export type OrganizationTelemetryPolicyGetData = {
-    body?: never;
-    path: {
-        orgId: string;
-    };
-    query?: never;
-    url: '/organizations/{orgId}/telemetry-policy';
-};
-
-export type OrganizationTelemetryPolicyGetErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type OrganizationTelemetryPolicyGetError = OrganizationTelemetryPolicyGetErrors[keyof OrganizationTelemetryPolicyGetErrors];
-
-export type OrganizationTelemetryPolicyGetResponses = {
-    /**
-     * OK
-     */
-    200: TelemetryPolicyOutputBody;
-};
-
-export type OrganizationTelemetryPolicyGetResponse = OrganizationTelemetryPolicyGetResponses[keyof OrganizationTelemetryPolicyGetResponses];
-
-export type OrganizationTelemetryPolicyUpdateData = {
-    /**
-     * Telemetry policy JSON object
-     */
-    body: unknown;
-    path: {
-        orgId: string;
-    };
-    query?: never;
-    url: '/organizations/{orgId}/telemetry-policy';
-};
-
-export type OrganizationTelemetryPolicyUpdateErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type OrganizationTelemetryPolicyUpdateError = OrganizationTelemetryPolicyUpdateErrors[keyof OrganizationTelemetryPolicyUpdateErrors];
-
-export type OrganizationTelemetryPolicyUpdateResponses = {
-    /**
-     * OK
-     */
-    200: TelemetryPolicyOutputBody;
-};
-
-export type OrganizationTelemetryPolicyUpdateResponse = OrganizationTelemetryPolicyUpdateResponses[keyof OrganizationTelemetryPolicyUpdateResponses];
-
 export type OrganizationTransferOwnershipData = {
     body: TransferOwnershipInputBodyWritable;
     path: {
@@ -13503,6 +22393,476 @@ export type OrganizationTransferOwnershipResponses = {
 };
 
 export type OrganizationTransferOwnershipResponse = OrganizationTransferOwnershipResponses[keyof OrganizationTransferOwnershipResponses];
+
+export type PlaygroundFromSpanData = {
+    body?: never;
+    path?: never;
+    query: {
+        traceId: string;
+        spanId: string;
+    };
+    url: '/playground/from-span';
+};
+
+export type PlaygroundFromSpanErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type PlaygroundFromSpanError = PlaygroundFromSpanErrors[keyof PlaygroundFromSpanErrors];
+
+export type PlaygroundFromSpanResponses = {
+    /**
+     * OK
+     */
+    200: PlaygroundSeed;
+};
+
+export type PlaygroundFromSpanResponse = PlaygroundFromSpanResponses[keyof PlaygroundFromSpanResponses];
+
+export type PlaygroundRunData = {
+    body: PlaygroundRequestWritable;
+    path?: never;
+    query?: never;
+    url: '/playground/run';
+};
+
+export type PlaygroundRunErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type PlaygroundRunError = PlaygroundRunErrors[keyof PlaygroundRunErrors];
+
+export type PlaygroundRunResponses = {
+    /**
+     * OK
+     */
+    200: PlaygroundRunOutputBody;
+};
+
+export type PlaygroundRunResponse = PlaygroundRunResponses[keyof PlaygroundRunResponses];
+
+export type PrivacyPolicyGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/privacy/policy';
+};
+
+export type PrivacyPolicyGetErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type PrivacyPolicyGetError = PrivacyPolicyGetErrors[keyof PrivacyPolicyGetErrors];
+
+export type PrivacyPolicyGetResponses = {
+    /**
+     * OK
+     */
+    200: PolicyBody;
+};
+
+export type PrivacyPolicyGetResponse = PrivacyPolicyGetResponses[keyof PrivacyPolicyGetResponses];
+
+export type PrivacyPolicyUpdateData = {
+    body: UpdateInputBodyWritable;
+    path?: never;
+    query?: never;
+    url: '/privacy/policy';
+};
+
+export type PrivacyPolicyUpdateErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type PrivacyPolicyUpdateError = PrivacyPolicyUpdateErrors[keyof PrivacyPolicyUpdateErrors];
+
+export type PrivacyPolicyUpdateResponses = {
+    /**
+     * OK
+     */
+    200: PolicyBody;
+};
+
+export type PrivacyPolicyUpdateResponse = PrivacyPolicyUpdateResponses[keyof PrivacyPolicyUpdateResponses];
+
+export type PrivacyPreviewData = {
+    body: PreviewInputBodyWritable;
+    path?: never;
+    query?: never;
+    url: '/privacy/preview';
+};
+
+export type PrivacyPreviewErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type PrivacyPreviewError = PrivacyPreviewErrors[keyof PrivacyPreviewErrors];
+
+export type PrivacyPreviewResponses = {
+    /**
+     * OK
+     */
+    200: PreviewOutputBody;
+};
+
+export type PrivacyPreviewResponse = PrivacyPreviewResponses[keyof PrivacyPreviewResponses];
+
+export type PromptsListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        q?: string;
+        tag?: string;
+    };
+    url: '/prompts';
+};
+
+export type PromptsListErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type PromptsListError = PromptsListErrors[keyof PromptsListErrors];
+
+export type PromptsListResponses = {
+    /**
+     * OK
+     */
+    200: PromptsOutputBody;
+};
+
+export type PromptsListResponse = PromptsListResponses[keyof PromptsListResponses];
+
+export type PromptsCreateData = {
+    body: CreatePromptInputBodyWritable;
+    path?: never;
+    query?: never;
+    url: '/prompts';
+};
+
+export type PromptsCreateErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type PromptsCreateError = PromptsCreateErrors[keyof PromptsCreateErrors];
+
+export type PromptsCreateResponses = {
+    /**
+     * OK
+     */
+    200: PromptDto;
+};
+
+export type PromptsCreateResponse = PromptsCreateResponses[keyof PromptsCreateResponses];
+
+export type PromptsResolveData = {
+    body?: never;
+    path?: never;
+    query: {
+        name: string;
+        /**
+         * Defaults to production, then the latest version
+         */
+        label?: string;
+        /**
+         * A version number; overrides label
+         */
+        version?: number;
+    };
+    url: '/prompts/resolve';
+};
+
+export type PromptsResolveErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type PromptsResolveError = PromptsResolveErrors[keyof PromptsResolveErrors];
+
+export type PromptsResolveResponses = {
+    /**
+     * OK
+     */
+    200: PromptVersionDto;
+};
+
+export type PromptsResolveResponse = PromptsResolveResponses[keyof PromptsResolveResponses];
+
+export type PromptsDeleteData = {
+    body?: never;
+    path: {
+        promptId: string;
+    };
+    query?: never;
+    url: '/prompts/{promptId}';
+};
+
+export type PromptsDeleteErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type PromptsDeleteError = PromptsDeleteErrors[keyof PromptsDeleteErrors];
+
+export type PromptsDeleteResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type PromptsDeleteResponse = PromptsDeleteResponses[keyof PromptsDeleteResponses];
+
+export type PromptsGetData = {
+    body?: never;
+    path: {
+        promptId: string;
+    };
+    query?: never;
+    url: '/prompts/{promptId}';
+};
+
+export type PromptsGetErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type PromptsGetError = PromptsGetErrors[keyof PromptsGetErrors];
+
+export type PromptsGetResponses = {
+    /**
+     * OK
+     */
+    200: PromptDetailOutputBody;
+};
+
+export type PromptsGetResponse = PromptsGetResponses[keyof PromptsGetResponses];
+
+export type PromptsUpdateData = {
+    body: UpdatePromptInputBodyWritable;
+    path: {
+        promptId: string;
+    };
+    query?: never;
+    url: '/prompts/{promptId}';
+};
+
+export type PromptsUpdateErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type PromptsUpdateError = PromptsUpdateErrors[keyof PromptsUpdateErrors];
+
+export type PromptsUpdateResponses = {
+    /**
+     * OK
+     */
+    200: PromptDto;
+};
+
+export type PromptsUpdateResponse = PromptsUpdateResponses[keyof PromptsUpdateResponses];
+
+export type PromptsDeleteLabelData = {
+    body?: never;
+    path: {
+        promptId: string;
+        label: string;
+    };
+    query?: never;
+    url: '/prompts/{promptId}/labels/{label}';
+};
+
+export type PromptsDeleteLabelErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type PromptsDeleteLabelError = PromptsDeleteLabelErrors[keyof PromptsDeleteLabelErrors];
+
+export type PromptsDeleteLabelResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type PromptsDeleteLabelResponse = PromptsDeleteLabelResponses[keyof PromptsDeleteLabelResponses];
+
+export type PromptsSetLabelData = {
+    body: LabelInputBodyWritable;
+    path: {
+        promptId: string;
+        label: string;
+    };
+    query?: never;
+    url: '/prompts/{promptId}/labels/{label}';
+};
+
+export type PromptsSetLabelErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type PromptsSetLabelError = PromptsSetLabelErrors[keyof PromptsSetLabelErrors];
+
+export type PromptsSetLabelResponses = {
+    /**
+     * OK
+     */
+    200: PromptDto;
+};
+
+export type PromptsSetLabelResponse = PromptsSetLabelResponses[keyof PromptsSetLabelResponses];
+
+export type PromptsSpansData = {
+    body?: never;
+    path: {
+        promptId: string;
+    };
+    query?: {
+        version?: string;
+        limit?: number;
+    };
+    url: '/prompts/{promptId}/spans';
+};
+
+export type PromptsSpansErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type PromptsSpansError = PromptsSpansErrors[keyof PromptsSpansErrors];
+
+export type PromptsSpansResponses = {
+    /**
+     * OK
+     */
+    200: PromptSpansOutputBody;
+};
+
+export type PromptsSpansResponse = PromptsSpansResponses[keyof PromptsSpansResponses];
+
+export type PromptsUsageData = {
+    body?: never;
+    path: {
+        promptId: string;
+    };
+    query?: {
+        /**
+         * Window in days; default 7
+         */
+        days?: number;
+    };
+    url: '/prompts/{promptId}/usage';
+};
+
+export type PromptsUsageErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type PromptsUsageError = PromptsUsageErrors[keyof PromptsUsageErrors];
+
+export type PromptsUsageResponses = {
+    /**
+     * OK
+     */
+    200: UsageOutputBody;
+};
+
+export type PromptsUsageResponse = PromptsUsageResponses[keyof PromptsUsageResponses];
+
+export type PromptsCreateVersionData = {
+    body: CreateVersionInputBodyWritable;
+    path: {
+        promptId: string;
+    };
+    query?: never;
+    url: '/prompts/{promptId}/versions';
+};
+
+export type PromptsCreateVersionErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type PromptsCreateVersionError = PromptsCreateVersionErrors[keyof PromptsCreateVersionErrors];
+
+export type PromptsCreateVersionResponses = {
+    /**
+     * OK
+     */
+    200: PromptVersionDto;
+};
+
+export type PromptsCreateVersionResponse = PromptsCreateVersionResponses[keyof PromptsCreateVersionResponses];
+
+export type PromptsGetVersionData = {
+    body?: never;
+    path: {
+        promptId: string;
+        version: number;
+    };
+    query?: never;
+    url: '/prompts/{promptId}/versions/{version}';
+};
+
+export type PromptsGetVersionErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type PromptsGetVersionError = PromptsGetVersionErrors[keyof PromptsGetVersionErrors];
+
+export type PromptsGetVersionResponses = {
+    /**
+     * OK
+     */
+    200: PromptVersionDto;
+};
+
+export type PromptsGetVersionResponse = PromptsGetVersionResponses[keyof PromptsGetVersionResponses];
 
 export type TokensListData = {
     body?: never;
@@ -13651,6 +23011,562 @@ export type ReleasesGetResponses = {
 
 export type ReleasesGetResponse = ReleasesGetResponses[keyof ReleasesGetResponses];
 
+export type ReleasesAgentsData = {
+    body?: never;
+    path: {
+        release: string;
+    };
+    query?: {
+        /**
+         * Release to compare with; defaults to the release with agent work seen just before this one
+         */
+        baseline?: string;
+        /**
+         * Environment slug or id
+         */
+        environmentId?: string;
+        /**
+         * Look-back window (default 30d)
+         */
+        window?: '1h' | '6h' | '24h' | '7d' | '14d' | '30d';
+    };
+    url: '/releases/{release}/agents';
+};
+
+export type ReleasesAgentsErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type ReleasesAgentsError = ReleasesAgentsErrors[keyof ReleasesAgentsErrors];
+
+export type ReleasesAgentsResponses = {
+    /**
+     * OK
+     */
+    200: ReleaseAgentsOutputBody;
+};
+
+export type ReleasesAgentsResponse = ReleasesAgentsResponses[keyof ReleasesAgentsResponses];
+
+export type ReplaysGetData = {
+    body?: never;
+    path: {
+        replayId: string;
+    };
+    query?: never;
+    url: '/replays/{replayId}';
+};
+
+export type ReplaysGetErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type ReplaysGetError = ReplaysGetErrors[keyof ReplaysGetErrors];
+
+export type ReplaysGetResponses = {
+    /**
+     * OK
+     */
+    200: ReplayDto;
+};
+
+export type ReplaysGetResponse = ReplaysGetResponses[keyof ReplaysGetResponses];
+
+export type SavedQueriesListData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/saved-queries';
+};
+
+export type SavedQueriesListErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type SavedQueriesListError = SavedQueriesListErrors[keyof SavedQueriesListErrors];
+
+export type SavedQueriesListResponses = {
+    /**
+     * OK
+     */
+    200: SavedQueriesOutputBody;
+};
+
+export type SavedQueriesListResponse = SavedQueriesListResponses[keyof SavedQueriesListResponses];
+
+export type SavedQueriesCreateData = {
+    body: CreateSavedQueryInputBodyWritable;
+    path?: never;
+    query?: never;
+    url: '/saved-queries';
+};
+
+export type SavedQueriesCreateErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type SavedQueriesCreateError = SavedQueriesCreateErrors[keyof SavedQueriesCreateErrors];
+
+export type SavedQueriesCreateResponses = {
+    /**
+     * OK
+     */
+    200: SavedQueryDto;
+};
+
+export type SavedQueriesCreateResponse = SavedQueriesCreateResponses[keyof SavedQueriesCreateResponses];
+
+export type SavedQueriesDeleteData = {
+    body?: never;
+    path: {
+        queryId: string;
+    };
+    query?: never;
+    url: '/saved-queries/{queryId}';
+};
+
+export type SavedQueriesDeleteErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type SavedQueriesDeleteError = SavedQueriesDeleteErrors[keyof SavedQueriesDeleteErrors];
+
+export type SavedQueriesDeleteResponses = {
+    /**
+     * OK
+     */
+    200: DeleteSavedQueryOutputBody;
+};
+
+export type SavedQueriesDeleteResponse = SavedQueriesDeleteResponses[keyof SavedQueriesDeleteResponses];
+
+export type SavedQueriesUpdateData = {
+    body: UpdateSavedQueryInputBodyWritable;
+    path: {
+        queryId: string;
+    };
+    query?: never;
+    url: '/saved-queries/{queryId}';
+};
+
+export type SavedQueriesUpdateErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type SavedQueriesUpdateError = SavedQueriesUpdateErrors[keyof SavedQueriesUpdateErrors];
+
+export type SavedQueriesUpdateResponses = {
+    /**
+     * OK
+     */
+    200: SavedQueryDto;
+};
+
+export type SavedQueriesUpdateResponse = SavedQueriesUpdateResponses[keyof SavedQueriesUpdateResponses];
+
+export type SavedViewsListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Only views of this scope
+         */
+        scope?: 'traces';
+    };
+    url: '/saved-views';
+};
+
+export type SavedViewsListErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type SavedViewsListError = SavedViewsListErrors[keyof SavedViewsListErrors];
+
+export type SavedViewsListResponses = {
+    /**
+     * OK
+     */
+    200: ListSavedViewsOutputBody;
+};
+
+export type SavedViewsListResponse = SavedViewsListResponses[keyof SavedViewsListResponses];
+
+export type SavedViewsCreateData = {
+    body: CreateSavedViewInputBodyWritable;
+    path?: never;
+    query?: never;
+    url: '/saved-views';
+};
+
+export type SavedViewsCreateErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type SavedViewsCreateError = SavedViewsCreateErrors[keyof SavedViewsCreateErrors];
+
+export type SavedViewsCreateResponses = {
+    /**
+     * Created
+     */
+    201: SavedViewDto;
+};
+
+export type SavedViewsCreateResponse = SavedViewsCreateResponses[keyof SavedViewsCreateResponses];
+
+export type SavedViewsDeleteData = {
+    body?: never;
+    path: {
+        viewId: string;
+    };
+    query?: never;
+    url: '/saved-views/{viewId}';
+};
+
+export type SavedViewsDeleteErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type SavedViewsDeleteError = SavedViewsDeleteErrors[keyof SavedViewsDeleteErrors];
+
+export type SavedViewsDeleteResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type SavedViewsDeleteResponse = SavedViewsDeleteResponses[keyof SavedViewsDeleteResponses];
+
+export type SavedViewsUpdateData = {
+    body: UpdateSavedViewInputBodyWritable;
+    path: {
+        viewId: string;
+    };
+    query?: never;
+    url: '/saved-views/{viewId}';
+};
+
+export type SavedViewsUpdateErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type SavedViewsUpdateError = SavedViewsUpdateErrors[keyof SavedViewsUpdateErrors];
+
+export type SavedViewsUpdateResponses = {
+    /**
+     * OK
+     */
+    200: SavedViewDto;
+};
+
+export type SavedViewsUpdateResponse = SavedViewsUpdateResponses[keyof SavedViewsUpdateResponses];
+
+export type ScoreConfigsListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        includeArchived?: boolean;
+    };
+    url: '/score-configs';
+};
+
+export type ScoreConfigsListErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type ScoreConfigsListError = ScoreConfigsListErrors[keyof ScoreConfigsListErrors];
+
+export type ScoreConfigsListResponses = {
+    /**
+     * OK
+     */
+    200: ConfigsOutputBody;
+};
+
+export type ScoreConfigsListResponse = ScoreConfigsListResponses[keyof ScoreConfigsListResponses];
+
+export type ScoreConfigsCreateData = {
+    body: ScoreConfigBodyWritable;
+    path?: never;
+    query?: never;
+    url: '/score-configs';
+};
+
+export type ScoreConfigsCreateErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type ScoreConfigsCreateError = ScoreConfigsCreateErrors[keyof ScoreConfigsCreateErrors];
+
+export type ScoreConfigsCreateResponses = {
+    /**
+     * OK
+     */
+    200: ScoreConfigDto;
+};
+
+export type ScoreConfigsCreateResponse = ScoreConfigsCreateResponses[keyof ScoreConfigsCreateResponses];
+
+export type ScoreConfigsUpdateData = {
+    body: UpdateConfigInputBodyWritable;
+    path: {
+        configId: string;
+    };
+    query?: never;
+    url: '/score-configs/{configId}';
+};
+
+export type ScoreConfigsUpdateErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type ScoreConfigsUpdateError = ScoreConfigsUpdateErrors[keyof ScoreConfigsUpdateErrors];
+
+export type ScoreConfigsUpdateResponses = {
+    /**
+     * OK
+     */
+    200: ScoreConfigDto;
+};
+
+export type ScoreConfigsUpdateResponse = ScoreConfigsUpdateResponses[keyof ScoreConfigsUpdateResponses];
+
+export type ScoresListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        traceId?: string;
+        spanId?: string;
+        sessionId?: string;
+        name?: string;
+        /**
+         * api, eval or annotation
+         */
+        source?: string;
+        configId?: string;
+        queueId?: string;
+        evaluatorId?: string;
+        experimentId?: string;
+        /**
+         * Only scores created before this RFC3339 time, for paging
+         */
+        before?: string;
+        /**
+         * Default 100
+         */
+        limit?: number;
+    };
+    url: '/scores';
+};
+
+export type ScoresListErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type ScoresListError = ScoresListErrors[keyof ScoresListErrors];
+
+export type ScoresListResponses = {
+    /**
+     * OK
+     */
+    200: ScoresOutputBody;
+};
+
+export type ScoresListResponse = ScoresListResponses[keyof ScoresListResponses];
+
+export type ScoresCreateData = {
+    body: CreateScoreInputBodyWritable;
+    path?: never;
+    query?: never;
+    url: '/scores';
+};
+
+export type ScoresCreateErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type ScoresCreateError = ScoresCreateErrors[keyof ScoresCreateErrors];
+
+export type ScoresCreateResponses = {
+    /**
+     * OK
+     */
+    200: ScoreDto;
+};
+
+export type ScoresCreateResponse = ScoresCreateResponses[keyof ScoresCreateResponses];
+
+export type ScoresDeleteData = {
+    body?: never;
+    path: {
+        scoreId: string;
+    };
+    query?: never;
+    url: '/scores/{scoreId}';
+};
+
+export type ScoresDeleteErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type ScoresDeleteError = ScoresDeleteErrors[keyof ScoresDeleteErrors];
+
+export type ScoresDeleteResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type ScoresDeleteResponse = ScoresDeleteResponses[keyof ScoresDeleteResponses];
+
+export type ScoresUpdateData = {
+    body: UpdateScoreInputBodyWritable;
+    path: {
+        scoreId: string;
+    };
+    query?: never;
+    url: '/scores/{scoreId}';
+};
+
+export type ScoresUpdateErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type ScoresUpdateError = ScoresUpdateErrors[keyof ScoresUpdateErrors];
+
+export type ScoresUpdateResponses = {
+    /**
+     * OK
+     */
+    200: ScoreDto;
+};
+
+export type ScoresUpdateResponse = ScoresUpdateResponses[keyof ScoresUpdateResponses];
+
+export type SearchContentData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * Text to find in prompts, outputs, tool arguments and results (case-insensitive)
+         */
+        q: string;
+        /**
+         * Window start (RFC3339); defaults to 24h before until
+         */
+        since?: string;
+        /**
+         * Window end (RFC3339); defaults to now
+         */
+        until?: string;
+        /**
+         * Max matches (default 50)
+         */
+        limit?: number;
+        app?: Array<string> | null;
+        /**
+         * Environment slugs or ids
+         */
+        environment?: Array<string> | null;
+    };
+    url: '/search/content';
+};
+
+export type SearchContentErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type SearchContentError = SearchContentErrors[keyof SearchContentErrors];
+
+export type SearchContentResponses = {
+    /**
+     * OK
+     */
+    200: ContentSearchOutputBody;
+};
+
+export type SearchContentResponse = SearchContentResponses[keyof SearchContentResponses];
+
+export type SearchParseData = {
+    body: ParseQueryInputBodyWritable;
+    path?: never;
+    query?: never;
+    url: '/search/parse';
+};
+
+export type SearchParseErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type SearchParseError = SearchParseErrors[keyof SearchParseErrors];
+
+export type SearchParseResponses = {
+    /**
+     * OK
+     */
+    200: PlainQuery;
+};
+
+export type SearchParseResponse = SearchParseResponses[keyof SearchParseResponses];
+
 export type SessionBootstrapData = {
     body?: never;
     path?: never;
@@ -13675,6 +23591,246 @@ export type SessionBootstrapResponses = {
 };
 
 export type SessionBootstrapResponse = SessionBootstrapResponses[keyof SessionBootstrapResponses];
+
+export type SpansListData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * Business or system activity; omitted includes all
+         */
+        activityClass?: 'business' | 'system' | 'all';
+        /**
+         * Agent or application traces; omitted includes both
+         */
+        category?: 'agent' | 'application' | 'all';
+        /**
+         * Window start (RFC3339); defaults to 24h before until
+         */
+        since?: string;
+        /**
+         * Window end (RFC3339); defaults to now
+         */
+        until?: string;
+        /**
+         * Max traces to return (default 50, max 500)
+         */
+        limit?: number;
+        /**
+         * Rows to skip for paging
+         */
+        offset?: number;
+        /**
+         * Free-text search over span content/metadata
+         */
+        q?: string;
+        /**
+         * Keep traces with a span from any of these services
+         */
+        service?: Array<string> | null;
+        /**
+         * Keep traces with a span with any of these operations / span names
+         */
+        operation?: Array<string> | null;
+        /**
+         * Keep traces with a span using any of these models (request or response)
+         */
+        model?: Array<string> | null;
+        /**
+         * Keep traces with a span from any of these model providers
+         */
+        provider?: Array<string> | null;
+        /**
+         * Keep traces with a span from any of these agents
+         */
+        agent?: Array<string> | null;
+        /**
+         * Keep traces with a span invoking any of these tools
+         */
+        tool?: Array<string> | null;
+        /**
+         * Keep traces with a span from any of these ingest sources
+         */
+        source?: Array<string> | null;
+        /**
+         * Keep traces with a span from any of these application ids
+         */
+        app?: Array<string> | null;
+        /**
+         * Keep traces with a span from any of these environments (slug or id)
+         */
+        environment?: Array<string> | null;
+        /**
+         * Same as environment
+         */
+        environmentId?: Array<string> | null;
+        /**
+         * Keep traces with a span from any of these API key ids
+         */
+        apiKey?: Array<string> | null;
+        /**
+         * Keep traces with a span from any of these release/build tags
+         */
+        release?: Array<string> | null;
+        /**
+         * Keep traces with a span of any of these statuses (e.g. ok/error)
+         */
+        status?: Array<string> | null;
+        /**
+         * Keep traces with a span from any of these session ids
+         */
+        session?: Array<string> | null;
+        /**
+         * Keep traces with a span from any of these end-user ids
+         */
+        user?: Array<string> | null;
+        /**
+         * Keep traces with a span from any of these MCP client apps
+         */
+        client?: Array<string> | null;
+        /**
+         * Keep traces with a span in any of these conversations
+         */
+        conversation?: Array<string> | null;
+        /**
+         * Keep traces with a span for any of these MCP methods (e.g. tools/call)
+         */
+        mcpMethod?: Array<string> | null;
+        /**
+         * Keep only traces with a refused request
+         */
+        rejected?: boolean;
+        subject_type?: string;
+        subject_id?: string;
+        /**
+         * Keep traces with a span of any of these semantic kinds (e.g. llm)
+         */
+        semanticKind?: Array<string> | null;
+        /**
+         * Keep only traces containing an error span
+         */
+        errorsOnly?: boolean;
+        /**
+         * Keep only traces at least this many ms long
+         */
+        minDurationMs?: number;
+        /**
+         * Row ordering: last_seen_desc (default), last_seen_asc, duration_desc, cost_desc, tokens_desc
+         */
+        sort?: 'last_seen_desc' | 'last_seen_asc' | 'duration_desc' | 'cost_desc' | 'tokens_desc';
+        /**
+         * Keep traces whose prompts, outputs, tool arguments or results contain every one of these texts (case-insensitive). Needs content read access.
+         */
+        content?: Array<string> | null;
+        /**
+         * model for model calls, tool for tool calls
+         */
+        kind: 'model' | 'tool';
+    };
+    url: '/spans';
+};
+
+export type SpansListErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type SpansListError = SpansListErrors[keyof SpansListErrors];
+
+export type SpansListResponses = {
+    /**
+     * OK
+     */
+    200: ListSpansOutputBody;
+};
+
+export type SpansListResponse = SpansListResponses[keyof SpansListResponses];
+
+export type SpendWastedData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Window start (RFC3339); default 24h before until
+         */
+        since?: string;
+        /**
+         * Window end (RFC3339); default now
+         */
+        until?: string;
+        /**
+         * Environment id or slug
+         */
+        environment?: string;
+        /**
+         * App id
+         */
+        app?: string;
+    };
+    url: '/spend';
+};
+
+export type SpendWastedErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type SpendWastedError = SpendWastedErrors[keyof SpendWastedErrors];
+
+export type SpendWastedResponses = {
+    /**
+     * OK
+     */
+    200: SpendDto;
+};
+
+export type SpendWastedResponse = SpendWastedResponses[keyof SpendWastedResponses];
+
+export type SpendCacheData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Window start (RFC3339); default 24h before until
+         */
+        since?: string;
+        /**
+         * Window end (RFC3339); default now
+         */
+        until?: string;
+        /**
+         * Environment id or slug
+         */
+        environment?: string;
+        /**
+         * App id
+         */
+        app?: string;
+    };
+    url: '/spend/cache';
+};
+
+export type SpendCacheErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type SpendCacheError = SpendCacheErrors[keyof SpendCacheErrors];
+
+export type SpendCacheResponses = {
+    /**
+     * OK
+     */
+    200: CacheDto;
+};
+
+export type SpendCacheResponse = SpendCacheResponses[keyof SpendCacheResponses];
 
 export type TelemetryContentData = {
     body?: never;
@@ -13827,7 +23983,59 @@ export type TemplatesPublishResponses = {
 
 export type TemplatesPublishResponse = TemplatesPublishResponses[keyof TemplatesPublishResponses];
 
-export type TracesGroupsData = {
+export type TopicsListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        source?: 'asks' | 'failures';
+    };
+    url: '/topics';
+};
+
+export type TopicsListErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type TopicsListError = TopicsListErrors[keyof TopicsListErrors];
+
+export type TopicsListResponses = {
+    /**
+     * OK
+     */
+    200: TopicsOutputBody;
+};
+
+export type TopicsListResponse = TopicsListResponses[keyof TopicsListResponses];
+
+export type TopicsRunData = {
+    body: RunTopicsInputBodyWritable;
+    path?: never;
+    query?: never;
+    url: '/topics/run';
+};
+
+export type TopicsRunErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type TopicsRunError = TopicsRunErrors[keyof TopicsRunErrors];
+
+export type TopicsRunResponses = {
+    /**
+     * OK
+     */
+    200: TopicsOutputBody;
+};
+
+export type TopicsRunResponse = TopicsRunResponses[keyof TopicsRunResponses];
+
+export type TracesCategoriesData = {
     body?: never;
     path?: never;
     query?: {
@@ -13835,6 +24043,10 @@ export type TracesGroupsData = {
          * Business or system activity; omitted includes all
          */
         activityClass?: 'business' | 'system' | 'all';
+        /**
+         * Agent or application traces; omitted includes both
+         */
+        category?: 'agent' | 'application' | 'all';
         /**
          * Window start (RFC3339); defaults to 24h before until
          */
@@ -13892,6 +24104,10 @@ export type TracesGroupsData = {
          */
         environment?: Array<string> | null;
         /**
+         * Same as environment
+         */
+        environmentId?: Array<string> | null;
+        /**
          * Keep traces with a span from any of these API key ids
          */
         apiKey?: Array<string> | null;
@@ -13911,6 +24127,22 @@ export type TracesGroupsData = {
          * Keep traces with a span from any of these end-user ids
          */
         user?: Array<string> | null;
+        /**
+         * Keep traces with a span from any of these MCP client apps
+         */
+        client?: Array<string> | null;
+        /**
+         * Keep traces with a span in any of these conversations
+         */
+        conversation?: Array<string> | null;
+        /**
+         * Keep traces with a span for any of these MCP methods (e.g. tools/call)
+         */
+        mcpMethod?: Array<string> | null;
+        /**
+         * Keep only traces with a refused request
+         */
+        rejected?: boolean;
         subject_type?: string;
         subject_id?: string;
         /**
@@ -13929,6 +24161,166 @@ export type TracesGroupsData = {
          * Row ordering: last_seen_desc (default), last_seen_asc, duration_desc, cost_desc, tokens_desc
          */
         sort?: 'last_seen_desc' | 'last_seen_asc' | 'duration_desc' | 'cost_desc' | 'tokens_desc';
+        /**
+         * Keep traces whose prompts, outputs, tool arguments or results contain every one of these texts (case-insensitive). Needs content read access.
+         */
+        content?: Array<string> | null;
+    };
+    url: '/trace-categories';
+};
+
+export type TracesCategoriesErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type TracesCategoriesError = TracesCategoriesErrors[keyof TracesCategoriesErrors];
+
+export type TracesCategoriesResponses = {
+    /**
+     * OK
+     */
+    200: TraceCategoryCountsBody;
+};
+
+export type TracesCategoriesResponse = TracesCategoriesResponses[keyof TracesCategoriesResponses];
+
+export type TracesGroupsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Business or system activity; omitted includes all
+         */
+        activityClass?: 'business' | 'system' | 'all';
+        /**
+         * Agent or application traces; omitted includes both
+         */
+        category?: 'agent' | 'application' | 'all';
+        /**
+         * Window start (RFC3339); defaults to 24h before until
+         */
+        since?: string;
+        /**
+         * Window end (RFC3339); defaults to now
+         */
+        until?: string;
+        /**
+         * Max traces to return (default 50, max 500)
+         */
+        limit?: number;
+        /**
+         * Rows to skip for paging
+         */
+        offset?: number;
+        /**
+         * Free-text search over span content/metadata
+         */
+        q?: string;
+        /**
+         * Keep traces with a span from any of these services
+         */
+        service?: Array<string> | null;
+        /**
+         * Keep traces with a span with any of these operations / span names
+         */
+        operation?: Array<string> | null;
+        /**
+         * Keep traces with a span using any of these models (request or response)
+         */
+        model?: Array<string> | null;
+        /**
+         * Keep traces with a span from any of these model providers
+         */
+        provider?: Array<string> | null;
+        /**
+         * Keep traces with a span from any of these agents
+         */
+        agent?: Array<string> | null;
+        /**
+         * Keep traces with a span invoking any of these tools
+         */
+        tool?: Array<string> | null;
+        /**
+         * Keep traces with a span from any of these ingest sources
+         */
+        source?: Array<string> | null;
+        /**
+         * Keep traces with a span from any of these application ids
+         */
+        app?: Array<string> | null;
+        /**
+         * Keep traces with a span from any of these environments (slug or id)
+         */
+        environment?: Array<string> | null;
+        /**
+         * Same as environment
+         */
+        environmentId?: Array<string> | null;
+        /**
+         * Keep traces with a span from any of these API key ids
+         */
+        apiKey?: Array<string> | null;
+        /**
+         * Keep traces with a span from any of these release/build tags
+         */
+        release?: Array<string> | null;
+        /**
+         * Keep traces with a span of any of these statuses (e.g. ok/error)
+         */
+        status?: Array<string> | null;
+        /**
+         * Keep traces with a span from any of these session ids
+         */
+        session?: Array<string> | null;
+        /**
+         * Keep traces with a span from any of these end-user ids
+         */
+        user?: Array<string> | null;
+        /**
+         * Keep traces with a span from any of these MCP client apps
+         */
+        client?: Array<string> | null;
+        /**
+         * Keep traces with a span in any of these conversations
+         */
+        conversation?: Array<string> | null;
+        /**
+         * Keep traces with a span for any of these MCP methods (e.g. tools/call)
+         */
+        mcpMethod?: Array<string> | null;
+        /**
+         * Keep only traces with a refused request
+         */
+        rejected?: boolean;
+        subject_type?: string;
+        subject_id?: string;
+        /**
+         * Keep traces with a span of any of these semantic kinds (e.g. llm)
+         */
+        semanticKind?: Array<string> | null;
+        /**
+         * Keep only traces containing an error span
+         */
+        errorsOnly?: boolean;
+        /**
+         * Keep only traces at least this many ms long
+         */
+        minDurationMs?: number;
+        /**
+         * Row ordering: last_seen_desc (default), last_seen_asc, duration_desc, cost_desc, tokens_desc
+         */
+        sort?: 'last_seen_desc' | 'last_seen_asc' | 'duration_desc' | 'cost_desc' | 'tokens_desc';
+        /**
+         * Keep traces whose prompts, outputs, tool arguments or results contain every one of these texts (case-insensitive). Needs content read access.
+         */
+        content?: Array<string> | null;
+        /**
+         * Grouping: operation_result (default) or one group per agent, client or user. A trace joins every agent group it has a span from, so agent group counts can exceed totalTraces
+         */
+        by?: 'operation_result' | 'agent' | 'client' | 'user';
         /**
          * Bypass the 15-second summary cache
          */
@@ -13966,6 +24358,10 @@ export type TracesGroupMembersData = {
          */
         activityClass?: 'business' | 'system' | 'all';
         /**
+         * Agent or application traces; omitted includes both
+         */
+        category?: 'agent' | 'application' | 'all';
+        /**
          * Window start (RFC3339); defaults to 24h before until
          */
         since?: string;
@@ -14022,6 +24418,10 @@ export type TracesGroupMembersData = {
          */
         environment?: Array<string> | null;
         /**
+         * Same as environment
+         */
+        environmentId?: Array<string> | null;
+        /**
          * Keep traces with a span from any of these API key ids
          */
         apiKey?: Array<string> | null;
@@ -14041,6 +24441,22 @@ export type TracesGroupMembersData = {
          * Keep traces with a span from any of these end-user ids
          */
         user?: Array<string> | null;
+        /**
+         * Keep traces with a span from any of these MCP client apps
+         */
+        client?: Array<string> | null;
+        /**
+         * Keep traces with a span in any of these conversations
+         */
+        conversation?: Array<string> | null;
+        /**
+         * Keep traces with a span for any of these MCP methods (e.g. tools/call)
+         */
+        mcpMethod?: Array<string> | null;
+        /**
+         * Keep only traces with a refused request
+         */
+        rejected?: boolean;
         subject_type?: string;
         subject_id?: string;
         /**
@@ -14059,6 +24475,10 @@ export type TracesGroupMembersData = {
          * Row ordering: last_seen_desc (default), last_seen_asc, duration_desc, cost_desc, tokens_desc
          */
         sort?: 'last_seen_desc' | 'last_seen_asc' | 'duration_desc' | 'cost_desc' | 'tokens_desc';
+        /**
+         * Keep traces whose prompts, outputs, tool arguments or results contain every one of these texts (case-insensitive). Needs content read access.
+         */
+        content?: Array<string> | null;
     };
     url: '/trace-groups/{groupKey}/traces';
 };
@@ -14090,6 +24510,10 @@ export type TracesListData = {
          */
         activityClass?: 'business' | 'system' | 'all';
         /**
+         * Agent or application traces; omitted includes both
+         */
+        category?: 'agent' | 'application' | 'all';
+        /**
          * Window start (RFC3339); defaults to 24h before until
          */
         since?: string;
@@ -14146,6 +24570,10 @@ export type TracesListData = {
          */
         environment?: Array<string> | null;
         /**
+         * Same as environment
+         */
+        environmentId?: Array<string> | null;
+        /**
          * Keep traces with a span from any of these API key ids
          */
         apiKey?: Array<string> | null;
@@ -14165,6 +24593,22 @@ export type TracesListData = {
          * Keep traces with a span from any of these end-user ids
          */
         user?: Array<string> | null;
+        /**
+         * Keep traces with a span from any of these MCP client apps
+         */
+        client?: Array<string> | null;
+        /**
+         * Keep traces with a span in any of these conversations
+         */
+        conversation?: Array<string> | null;
+        /**
+         * Keep traces with a span for any of these MCP methods (e.g. tools/call)
+         */
+        mcpMethod?: Array<string> | null;
+        /**
+         * Keep only traces with a refused request
+         */
+        rejected?: boolean;
         subject_type?: string;
         subject_id?: string;
         /**
@@ -14183,6 +24627,10 @@ export type TracesListData = {
          * Row ordering: last_seen_desc (default), last_seen_asc, duration_desc, cost_desc, tokens_desc
          */
         sort?: 'last_seen_desc' | 'last_seen_asc' | 'duration_desc' | 'cost_desc' | 'tokens_desc';
+        /**
+         * Keep traces whose prompts, outputs, tool arguments or results contain every one of these texts (case-insensitive). Needs content read access.
+         */
+        content?: Array<string> | null;
     };
     url: '/traces';
 };
@@ -14204,6 +24652,162 @@ export type TracesListResponses = {
 };
 
 export type TracesListResponse = TracesListResponses[keyof TracesListResponses];
+
+export type TracesHistogramData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Business or system activity; omitted includes all
+         */
+        activityClass?: 'business' | 'system' | 'all';
+        /**
+         * Agent or application traces; omitted includes both
+         */
+        category?: 'agent' | 'application' | 'all';
+        /**
+         * Window start (RFC3339); defaults to 24h before until
+         */
+        since?: string;
+        /**
+         * Window end (RFC3339); defaults to now
+         */
+        until?: string;
+        /**
+         * Max traces to return (default 50, max 500)
+         */
+        limit?: number;
+        /**
+         * Rows to skip for paging
+         */
+        offset?: number;
+        /**
+         * Free-text search over span content/metadata
+         */
+        q?: string;
+        /**
+         * Keep traces with a span from any of these services
+         */
+        service?: Array<string> | null;
+        /**
+         * Keep traces with a span with any of these operations / span names
+         */
+        operation?: Array<string> | null;
+        /**
+         * Keep traces with a span using any of these models (request or response)
+         */
+        model?: Array<string> | null;
+        /**
+         * Keep traces with a span from any of these model providers
+         */
+        provider?: Array<string> | null;
+        /**
+         * Keep traces with a span from any of these agents
+         */
+        agent?: Array<string> | null;
+        /**
+         * Keep traces with a span invoking any of these tools
+         */
+        tool?: Array<string> | null;
+        /**
+         * Keep traces with a span from any of these ingest sources
+         */
+        source?: Array<string> | null;
+        /**
+         * Keep traces with a span from any of these application ids
+         */
+        app?: Array<string> | null;
+        /**
+         * Keep traces with a span from any of these environments (slug or id)
+         */
+        environment?: Array<string> | null;
+        /**
+         * Same as environment
+         */
+        environmentId?: Array<string> | null;
+        /**
+         * Keep traces with a span from any of these API key ids
+         */
+        apiKey?: Array<string> | null;
+        /**
+         * Keep traces with a span from any of these release/build tags
+         */
+        release?: Array<string> | null;
+        /**
+         * Keep traces with a span of any of these statuses (e.g. ok/error)
+         */
+        status?: Array<string> | null;
+        /**
+         * Keep traces with a span from any of these session ids
+         */
+        session?: Array<string> | null;
+        /**
+         * Keep traces with a span from any of these end-user ids
+         */
+        user?: Array<string> | null;
+        /**
+         * Keep traces with a span from any of these MCP client apps
+         */
+        client?: Array<string> | null;
+        /**
+         * Keep traces with a span in any of these conversations
+         */
+        conversation?: Array<string> | null;
+        /**
+         * Keep traces with a span for any of these MCP methods (e.g. tools/call)
+         */
+        mcpMethod?: Array<string> | null;
+        /**
+         * Keep only traces with a refused request
+         */
+        rejected?: boolean;
+        subject_type?: string;
+        subject_id?: string;
+        /**
+         * Keep traces with a span of any of these semantic kinds (e.g. llm)
+         */
+        semanticKind?: Array<string> | null;
+        /**
+         * Keep only traces containing an error span
+         */
+        errorsOnly?: boolean;
+        /**
+         * Keep only traces at least this many ms long
+         */
+        minDurationMs?: number;
+        /**
+         * Row ordering: last_seen_desc (default), last_seen_asc, duration_desc, cost_desc, tokens_desc
+         */
+        sort?: 'last_seen_desc' | 'last_seen_asc' | 'duration_desc' | 'cost_desc' | 'tokens_desc';
+        /**
+         * Keep traces whose prompts, outputs, tool arguments or results contain every one of these texts (case-insensitive). Needs content read access.
+         */
+        content?: Array<string> | null;
+        /**
+         * Bucket width: auto (default) or a duration such as 1m or 1h
+         */
+        bucket?: string;
+    };
+    url: '/traces/histogram';
+};
+
+export type TracesHistogramErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type TracesHistogramError = TracesHistogramErrors[keyof TracesHistogramErrors];
+
+export type TracesHistogramResponses = {
+    /**
+     * OK
+     */
+    200: TraceHistogramOutputBody;
+};
+
+export type TracesHistogramResponse = TracesHistogramResponses[keyof TracesHistogramResponses];
 
 export type TracesGetData = {
     body?: never;
@@ -14303,6 +24907,208 @@ export type TracesGetArchivedResponses = {
 };
 
 export type TracesGetArchivedResponse = TracesGetArchivedResponses[keyof TracesGetArchivedResponses];
+
+export type TracesCausalityData = {
+    body?: never;
+    path: {
+        traceId: string;
+    };
+    query?: {
+        /**
+         * How many links to follow each way (default 3)
+         */
+        depth?: number;
+    };
+    url: '/traces/{traceId}/causality';
+};
+
+export type TracesCausalityErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type TracesCausalityError = TracesCausalityErrors[keyof TracesCausalityErrors];
+
+export type TracesCausalityResponses = {
+    /**
+     * OK
+     */
+    200: CausalityOutputBody;
+};
+
+export type TracesCausalityResponse = TracesCausalityResponses[keyof TracesCausalityResponses];
+
+export type TracesRelatedData = {
+    body?: never;
+    path: {
+        traceId: string;
+    };
+    query?: never;
+    url: '/traces/{traceId}/related';
+};
+
+export type TracesRelatedErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type TracesRelatedError = TracesRelatedErrors[keyof TracesRelatedErrors];
+
+export type TracesRelatedResponses = {
+    /**
+     * OK
+     */
+    200: RelatedOutputBody;
+};
+
+export type TracesRelatedResponse = TracesRelatedResponses[keyof TracesRelatedResponses];
+
+export type ReplaysListData = {
+    body?: never;
+    path: {
+        traceId: string;
+    };
+    query?: {
+        /**
+         * Only replays of this span
+         */
+        spanId?: string;
+    };
+    url: '/traces/{traceId}/replays';
+};
+
+export type ReplaysListErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type ReplaysListError = ReplaysListErrors[keyof ReplaysListErrors];
+
+export type ReplaysListResponses = {
+    /**
+     * OK
+     */
+    200: ListReplaysOutputBody;
+};
+
+export type ReplaysListResponse = ReplaysListResponses[keyof ReplaysListResponses];
+
+export type TracesScoresData = {
+    body?: never;
+    path: {
+        traceId: string;
+    };
+    query?: never;
+    url: '/traces/{traceId}/scores';
+};
+
+export type TracesScoresErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type TracesScoresError = TracesScoresErrors[keyof TracesScoresErrors];
+
+export type TracesScoresResponses = {
+    /**
+     * OK
+     */
+    200: TraceScoresOutputBody;
+};
+
+export type TracesScoresResponse = TracesScoresResponses[keyof TracesScoresResponses];
+
+export type ReplaysSourceData = {
+    body?: never;
+    path: {
+        traceId: string;
+        spanId: string;
+    };
+    query?: never;
+    url: '/traces/{traceId}/spans/{spanId}/replay-source';
+};
+
+export type ReplaysSourceErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type ReplaysSourceError = ReplaysSourceErrors[keyof ReplaysSourceErrors];
+
+export type ReplaysSourceResponses = {
+    /**
+     * OK
+     */
+    200: ReplaySource;
+};
+
+export type ReplaysSourceResponse = ReplaysSourceResponses[keyof ReplaysSourceResponses];
+
+export type ReplaysCreateData = {
+    body: CreateReplayInputBodyWritable;
+    path: {
+        traceId: string;
+        spanId: string;
+    };
+    query?: never;
+    url: '/traces/{traceId}/spans/{spanId}/replays';
+};
+
+export type ReplaysCreateErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type ReplaysCreateError = ReplaysCreateErrors[keyof ReplaysCreateErrors];
+
+export type ReplaysCreateResponses = {
+    /**
+     * OK
+     */
+    200: ReplayDto;
+};
+
+export type ReplaysCreateResponse = ReplaysCreateResponses[keyof ReplaysCreateResponses];
+
+export type SpansVersionsData = {
+    body?: never;
+    path: {
+        traceId: string;
+        spanId: string;
+    };
+    query?: never;
+    url: '/traces/{traceId}/spans/{spanId}/versions';
+};
+
+export type SpansVersionsErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type SpansVersionsError = SpansVersionsErrors[keyof SpansVersionsErrors];
+
+export type SpansVersionsResponses = {
+    /**
+     * OK
+     */
+    200: SpanVersionsOutputBody;
+};
+
+export type SpansVersionsResponse = SpansVersionsResponses[keyof SpansVersionsResponses];
 
 export type AuditProductPublicTrustData = {
     body?: never;
@@ -14503,7 +25309,7 @@ export type AlertsListResponses = {
     /**
      * OK
      */
-    200: ListOutputBody;
+    200: ListOutputBody1;
 };
 
 export type AlertsListResponse = AlertsListResponses[keyof AlertsListResponses];
@@ -14561,7 +25367,7 @@ export type AlertsDeleteResponses = {
 export type AlertsDeleteResponse = AlertsDeleteResponses[keyof AlertsDeleteResponses];
 
 export type AlertsUpdateData = {
-    body: UpdateInputBodyWritable;
+    body: UpdateInputBody1Writable;
     path: {
         alertRuleId: string;
     };
@@ -16098,6 +26904,14 @@ export type WorkflowsCasesData = {
         cursor?: string;
         subject_type?: string;
         subject_id?: string;
+        /**
+         * The application's own case ID, as sent in facts
+         */
+        case_id?: string;
+        /**
+         * Only cases whose most urgent active requirement has this state; none means nothing evaluated yet
+         */
+        result?: 'violated' | 'unverifiable' | 'pending' | 'satisfied' | 'none';
     };
     url: '/workspaces/{workspaceId}/workflows/cases';
 };
@@ -16273,7 +27087,7 @@ export type WorkflowsCloseResponses = {
 export type WorkflowsCloseResponse = WorkflowsCloseResponses[keyof WorkflowsCloseResponses];
 
 export type WorkflowsDispositionData = {
-    body: DispositionWritable;
+    body: DispositionRequestWritable;
     path: {
         workspaceId: string;
         caseKey: string;

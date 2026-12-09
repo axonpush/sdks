@@ -21,12 +21,12 @@ public sealed class AuditProductResource
     }
 
     /// <summary>List agents.</summary>
-    public Task<ListOutputBody3?> AgentsListAsync(long? limit = null, string? cursor = null, CancellationToken cancellationToken = default)
+    public Task<ListOutputBody4?> AgentsListAsync(long? limit = null, string? cursor = null, CancellationToken cancellationToken = default)
     {
         var path = $"audit/agents";
         path = AddQuery(path, "limit", limit);
         path = AddQuery(path, "cursor", cursor);
-        return _transport.SendAsync<ListOutputBody3>(HttpMethod.Get, path, null, cancellationToken);
+        return _transport.SendAsync<ListOutputBody4>(HttpMethod.Get, path, null, cancellationToken);
     }
 
     /// <summary>Create agents resource.</summary>
@@ -531,7 +531,7 @@ public sealed class AuditProductResource
     }
 
     /// <summary>Atomically import training completion CSV.</summary>
-    public Task<ImportOutputBody?> TrainingImportAsync(ImportInputBody body, CancellationToken cancellationToken = default)
+    public Task<ImportOutputBody?> TrainingImportAsync(ImportInputBody1 body, CancellationToken cancellationToken = default)
     {
         var path = $"audit/training/import";
         return _transport.SendAsync<ImportOutputBody>(HttpMethod.Post, path, body, cancellationToken);

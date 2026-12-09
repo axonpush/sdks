@@ -1,16 +1,19 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import TYPE_CHECKING, Any, BinaryIO, Generator, TextIO, TypeVar, cast
+from typing import TYPE_CHECKING, Any, BinaryIO, Generator, TextIO, TypeVar
 
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..models.update_input_body_1_destination_type import (
+    UpdateInputBody1DestinationType,
+)
+from ..models.update_input_body_1_metric import UpdateInputBody1Metric
+from ..models.update_input_body_1_mode import UpdateInputBody1Mode
+from ..models.update_input_body_1_no_data_policy import UpdateInputBody1NoDataPolicy
+from ..models.update_input_body_1_operator import UpdateInputBody1Operator
 from ..types import UNSET, Unset
-
-if TYPE_CHECKING:
-    from ..models.update_input_body_1_headers import UpdateInputBody1Headers
-
 
 T = TypeVar("T", bound="UpdateInputBody1")
 
@@ -20,106 +23,189 @@ class UpdateInputBody1:
     """
     Attributes:
         schema (str | Unset): A URL to the JSON Schema for this object.
-        active (bool | Unset):
-        endpoint_url (str | Unset):
-        event_type_filter (list[str] | Unset):
-        headers (UpdateInputBody1Headers | Unset): Replaces the stored header map. Never returned.
+        agent_name (str | Unset): Scope to one agent
+        clear_warning (bool | Unset): Remove the warning threshold (update only)
+        destination (str | Unset):
+        destination_type (UpdateInputBody1DestinationType | Unset):
+        enabled (bool | Unset):
+        metric (UpdateInputBody1Metric | Unset):
+        mode (UpdateInputBody1Mode | Unset):
         name (str | Unset):
-        service_name (str | Unset):
-        signals (list[str] | Unset):
+        no_data_policy (UpdateInputBody1NoDataPolicy | Unset):
+        operator (UpdateInputBody1Operator | Unset):
+        score_name (str | Unset): The score the score metric averages
+        threshold (float | Unset):
+        tool_name (str | Unset): Scope to one tool
+        warning_threshold (float | Unset): Fires a warning first; must be reached before threshold
     """
 
     schema: str | Unset = UNSET
-    active: bool | Unset = UNSET
-    endpoint_url: str | Unset = UNSET
-    event_type_filter: list[str] | Unset = UNSET
-    headers: UpdateInputBody1Headers | Unset = UNSET
+    agent_name: str | Unset = UNSET
+    clear_warning: bool | Unset = UNSET
+    destination: str | Unset = UNSET
+    destination_type: UpdateInputBody1DestinationType | Unset = UNSET
+    enabled: bool | Unset = UNSET
+    metric: UpdateInputBody1Metric | Unset = UNSET
+    mode: UpdateInputBody1Mode | Unset = UNSET
     name: str | Unset = UNSET
-    service_name: str | Unset = UNSET
-    signals: list[str] | Unset = UNSET
+    no_data_policy: UpdateInputBody1NoDataPolicy | Unset = UNSET
+    operator: UpdateInputBody1Operator | Unset = UNSET
+    score_name: str | Unset = UNSET
+    threshold: float | Unset = UNSET
+    tool_name: str | Unset = UNSET
+    warning_threshold: float | Unset = UNSET
 
     def to_dict(self) -> dict[str, Any]:
-        from ..models.update_input_body_1_headers import UpdateInputBody1Headers
-
         schema = self.schema
 
-        active = self.active
+        agent_name = self.agent_name
 
-        endpoint_url = self.endpoint_url
+        clear_warning = self.clear_warning
 
-        event_type_filter: list[str] | Unset = UNSET
-        if not isinstance(self.event_type_filter, Unset):
-            event_type_filter = self.event_type_filter
+        destination = self.destination
 
-        headers: dict[str, Any] | Unset = UNSET
-        if not isinstance(self.headers, Unset):
-            headers = self.headers.to_dict()
+        destination_type: str | Unset = UNSET
+        if not isinstance(self.destination_type, Unset):
+            destination_type = self.destination_type.value
+
+        enabled = self.enabled
+
+        metric: str | Unset = UNSET
+        if not isinstance(self.metric, Unset):
+            metric = self.metric.value
+
+        mode: str | Unset = UNSET
+        if not isinstance(self.mode, Unset):
+            mode = self.mode.value
 
         name = self.name
 
-        service_name = self.service_name
+        no_data_policy: str | Unset = UNSET
+        if not isinstance(self.no_data_policy, Unset):
+            no_data_policy = self.no_data_policy.value
 
-        signals: list[str] | Unset = UNSET
-        if not isinstance(self.signals, Unset):
-            signals = self.signals
+        operator: str | Unset = UNSET
+        if not isinstance(self.operator, Unset):
+            operator = self.operator.value
+
+        score_name = self.score_name
+
+        threshold = self.threshold
+
+        tool_name = self.tool_name
+
+        warning_threshold = self.warning_threshold
 
         field_dict: dict[str, Any] = {}
 
         field_dict.update({})
         if schema is not UNSET:
             field_dict["$schema"] = schema
-        if active is not UNSET:
-            field_dict["active"] = active
-        if endpoint_url is not UNSET:
-            field_dict["endpointUrl"] = endpoint_url
-        if event_type_filter is not UNSET:
-            field_dict["eventTypeFilter"] = event_type_filter
-        if headers is not UNSET:
-            field_dict["headers"] = headers
+        if agent_name is not UNSET:
+            field_dict["agentName"] = agent_name
+        if clear_warning is not UNSET:
+            field_dict["clearWarning"] = clear_warning
+        if destination is not UNSET:
+            field_dict["destination"] = destination
+        if destination_type is not UNSET:
+            field_dict["destinationType"] = destination_type
+        if enabled is not UNSET:
+            field_dict["enabled"] = enabled
+        if metric is not UNSET:
+            field_dict["metric"] = metric
+        if mode is not UNSET:
+            field_dict["mode"] = mode
         if name is not UNSET:
             field_dict["name"] = name
-        if service_name is not UNSET:
-            field_dict["serviceName"] = service_name
-        if signals is not UNSET:
-            field_dict["signals"] = signals
+        if no_data_policy is not UNSET:
+            field_dict["noDataPolicy"] = no_data_policy
+        if operator is not UNSET:
+            field_dict["operator"] = operator
+        if score_name is not UNSET:
+            field_dict["scoreName"] = score_name
+        if threshold is not UNSET:
+            field_dict["threshold"] = threshold
+        if tool_name is not UNSET:
+            field_dict["toolName"] = tool_name
+        if warning_threshold is not UNSET:
+            field_dict["warningThreshold"] = warning_threshold
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.update_input_body_1_headers import UpdateInputBody1Headers
-
         d = dict(src_dict)
         schema = d.pop("$schema", UNSET)
 
-        active = d.pop("active", UNSET)
+        agent_name = d.pop("agentName", UNSET)
 
-        endpoint_url = d.pop("endpointUrl", UNSET)
+        clear_warning = d.pop("clearWarning", UNSET)
 
-        event_type_filter = cast(list[str], d.pop("eventTypeFilter", UNSET))
+        destination = d.pop("destination", UNSET)
 
-        _headers = d.pop("headers", UNSET)
-        headers: UpdateInputBody1Headers | Unset
-        if isinstance(_headers, Unset):
-            headers = UNSET
+        _destination_type = d.pop("destinationType", UNSET)
+        destination_type: UpdateInputBody1DestinationType | Unset
+        if isinstance(_destination_type, Unset):
+            destination_type = UNSET
         else:
-            headers = UpdateInputBody1Headers.from_dict(_headers)
+            destination_type = UpdateInputBody1DestinationType(_destination_type)
+
+        enabled = d.pop("enabled", UNSET)
+
+        _metric = d.pop("metric", UNSET)
+        metric: UpdateInputBody1Metric | Unset
+        if isinstance(_metric, Unset):
+            metric = UNSET
+        else:
+            metric = UpdateInputBody1Metric(_metric)
+
+        _mode = d.pop("mode", UNSET)
+        mode: UpdateInputBody1Mode | Unset
+        if isinstance(_mode, Unset):
+            mode = UNSET
+        else:
+            mode = UpdateInputBody1Mode(_mode)
 
         name = d.pop("name", UNSET)
 
-        service_name = d.pop("serviceName", UNSET)
+        _no_data_policy = d.pop("noDataPolicy", UNSET)
+        no_data_policy: UpdateInputBody1NoDataPolicy | Unset
+        if isinstance(_no_data_policy, Unset):
+            no_data_policy = UNSET
+        else:
+            no_data_policy = UpdateInputBody1NoDataPolicy(_no_data_policy)
 
-        signals = cast(list[str], d.pop("signals", UNSET))
+        _operator = d.pop("operator", UNSET)
+        operator: UpdateInputBody1Operator | Unset
+        if isinstance(_operator, Unset):
+            operator = UNSET
+        else:
+            operator = UpdateInputBody1Operator(_operator)
+
+        score_name = d.pop("scoreName", UNSET)
+
+        threshold = d.pop("threshold", UNSET)
+
+        tool_name = d.pop("toolName", UNSET)
+
+        warning_threshold = d.pop("warningThreshold", UNSET)
 
         update_input_body_1 = cls(
             schema=schema,
-            active=active,
-            endpoint_url=endpoint_url,
-            event_type_filter=event_type_filter,
-            headers=headers,
+            agent_name=agent_name,
+            clear_warning=clear_warning,
+            destination=destination,
+            destination_type=destination_type,
+            enabled=enabled,
+            metric=metric,
+            mode=mode,
             name=name,
-            service_name=service_name,
-            signals=signals,
+            no_data_policy=no_data_policy,
+            operator=operator,
+            score_name=score_name,
+            threshold=threshold,
+            tool_name=tool_name,
+            warning_threshold=warning_threshold,
         )
 
         return update_input_body_1

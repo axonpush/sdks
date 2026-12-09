@@ -20,6 +20,8 @@ class ReleaseDetailDTO:
     """
     Attributes:
         abnormal_sessions (int):
+        agent_runs (int): Traces with agent work carrying this release in the window
+        agents (int): Distinct agents seen on this release in the window
         crashed_sessions (int):
         crashed_users (int):
         errored_sessions (int):
@@ -38,6 +40,8 @@ class ReleaseDetailDTO:
     """
 
     abnormal_sessions: int
+    agent_runs: int
+    agents: int
     crashed_sessions: int
     crashed_users: int
     errored_sessions: int
@@ -58,6 +62,10 @@ class ReleaseDetailDTO:
         from ..models.release_hour_dto import ReleaseHourDTO
 
         abnormal_sessions = self.abnormal_sessions
+
+        agent_runs = self.agent_runs
+
+        agents = self.agents
 
         crashed_sessions = self.crashed_sessions
 
@@ -102,6 +110,8 @@ class ReleaseDetailDTO:
         field_dict.update(
             {
                 "abnormalSessions": abnormal_sessions,
+                "agentRuns": agent_runs,
+                "agents": agents,
                 "crashedSessions": crashed_sessions,
                 "crashedUsers": crashed_users,
                 "erroredSessions": errored_sessions,
@@ -134,6 +144,10 @@ class ReleaseDetailDTO:
 
         d = dict(src_dict)
         abnormal_sessions = d.pop("abnormalSessions")
+
+        agent_runs = d.pop("agentRuns")
+
+        agents = d.pop("agents")
 
         crashed_sessions = d.pop("crashedSessions")
 
@@ -187,6 +201,8 @@ class ReleaseDetailDTO:
 
         release_detail_dto = cls(
             abnormal_sessions=abnormal_sessions,
+            agent_runs=agent_runs,
+            agents=agents,
             crashed_sessions=crashed_sessions,
             crashed_users=crashed_users,
             errored_sessions=errored_sessions,

@@ -1,13 +1,18 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import TYPE_CHECKING, Any, BinaryIO, Generator, TextIO, TypeVar
+from typing import TYPE_CHECKING, Any, BinaryIO, Generator, TextIO, TypeVar, cast
 
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
 from ..models.event_dto_origin import EventDTOOrigin
+from ..models.event_dto_trace_category import EventDTOTraceCategory
 from ..types import UNSET, Unset
+
+if TYPE_CHECKING:
+    from ..models.redaction import Redaction
+
 
 T = TypeVar("T", bound="EventDTO")
 
@@ -38,10 +43,13 @@ class EventDTO:
         cost_usd (float | Unset):
         duration_ms (float | Unset):
         environment_id (str | Unset):
+        error_fingerprint (str | Unset): Errors page issue this failed event belongs to
         error_message (str | Unset):
         error_type (str | Unset):
         finish_reason (str | Unset):
         input_tokens (int | Unset):
+        message (str | Unset): Log body, up to 4096 bytes; set on search results for log events when the caller can read
+            content
         metadata (Any | Unset):
         operation_name (str | Unset):
         origin (EventDTOOrigin | Unset): archive when read from the encrypted archive; omitted for hot rows
@@ -50,6 +58,7 @@ class EventDTO:
         payload (Any | Unset):
         provider_name (str | Unset):
         reasoning_tokens (int | Unset):
+        redaction (Redaction | Unset):
         request_model (str | Unset):
         resource_attributes (Any | Unset):
         response_model (str | Unset):
@@ -60,6 +69,8 @@ class EventDTO:
         status (str | Unset):
         tool_name (str | Unset):
         total_tokens (int | Unset):
+        trace_category (EventDTOTraceCategory | Unset): Whether this span is agent or application work; omitted on rows
+            stored before classification
         trace_id (str | Unset):
         ttft_ms (float | Unset):
         user_id (str | Unset):
@@ -86,10 +97,12 @@ class EventDTO:
     cost_usd: float | Unset = UNSET
     duration_ms: float | Unset = UNSET
     environment_id: str | Unset = UNSET
+    error_fingerprint: str | Unset = UNSET
     error_message: str | Unset = UNSET
     error_type: str | Unset = UNSET
     finish_reason: str | Unset = UNSET
     input_tokens: int | Unset = UNSET
+    message: str | Unset = UNSET
     metadata: Any | Unset = UNSET
     operation_name: str | Unset = UNSET
     origin: EventDTOOrigin | Unset = UNSET
@@ -98,6 +111,7 @@ class EventDTO:
     payload: Any | Unset = UNSET
     provider_name: str | Unset = UNSET
     reasoning_tokens: int | Unset = UNSET
+    redaction: Redaction | Unset = UNSET
     request_model: str | Unset = UNSET
     resource_attributes: Any | Unset = UNSET
     response_model: str | Unset = UNSET
@@ -108,11 +122,14 @@ class EventDTO:
     status: str | Unset = UNSET
     tool_name: str | Unset = UNSET
     total_tokens: int | Unset = UNSET
+    trace_category: EventDTOTraceCategory | Unset = UNSET
     trace_id: str | Unset = UNSET
     ttft_ms: float | Unset = UNSET
     user_id: str | Unset = UNSET
 
     def to_dict(self) -> dict[str, Any]:
+        from ..models.redaction import Redaction
+
         app_id = self.app_id
 
         channel_id = self.channel_id
@@ -155,6 +172,8 @@ class EventDTO:
 
         environment_id = self.environment_id
 
+        error_fingerprint = self.error_fingerprint
+
         error_message = self.error_message
 
         error_type = self.error_type
@@ -162,6 +181,8 @@ class EventDTO:
         finish_reason = self.finish_reason
 
         input_tokens = self.input_tokens
+
+        message = self.message
 
         metadata = self.metadata
 
@@ -180,6 +201,10 @@ class EventDTO:
         provider_name = self.provider_name
 
         reasoning_tokens = self.reasoning_tokens
+
+        redaction: dict[str, Any] | Unset = UNSET
+        if not isinstance(self.redaction, Unset):
+            redaction = self.redaction.to_dict()
 
         request_model = self.request_model
 
@@ -200,6 +225,10 @@ class EventDTO:
         tool_name = self.tool_name
 
         total_tokens = self.total_tokens
+
+        trace_category: str | Unset = UNSET
+        if not isinstance(self.trace_category, Unset):
+            trace_category = self.trace_category.value
 
         trace_id = self.trace_id
 
@@ -246,6 +275,8 @@ class EventDTO:
             field_dict["durationMs"] = duration_ms
         if environment_id is not UNSET:
             field_dict["environmentId"] = environment_id
+        if error_fingerprint is not UNSET:
+            field_dict["errorFingerprint"] = error_fingerprint
         if error_message is not UNSET:
             field_dict["errorMessage"] = error_message
         if error_type is not UNSET:
@@ -254,6 +285,8 @@ class EventDTO:
             field_dict["finishReason"] = finish_reason
         if input_tokens is not UNSET:
             field_dict["inputTokens"] = input_tokens
+        if message is not UNSET:
+            field_dict["message"] = message
         if metadata is not UNSET:
             field_dict["metadata"] = metadata
         if operation_name is not UNSET:
@@ -270,6 +303,8 @@ class EventDTO:
             field_dict["providerName"] = provider_name
         if reasoning_tokens is not UNSET:
             field_dict["reasoningTokens"] = reasoning_tokens
+        if redaction is not UNSET:
+            field_dict["redaction"] = redaction
         if request_model is not UNSET:
             field_dict["requestModel"] = request_model
         if resource_attributes is not UNSET:
@@ -290,6 +325,8 @@ class EventDTO:
             field_dict["toolName"] = tool_name
         if total_tokens is not UNSET:
             field_dict["totalTokens"] = total_tokens
+        if trace_category is not UNSET:
+            field_dict["traceCategory"] = trace_category
         if trace_id is not UNSET:
             field_dict["traceId"] = trace_id
         if ttft_ms is not UNSET:
@@ -301,6 +338,8 @@ class EventDTO:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        from ..models.redaction import Redaction
+
         d = dict(src_dict)
         app_id = d.pop("appId")
 
@@ -344,6 +383,8 @@ class EventDTO:
 
         environment_id = d.pop("environmentId", UNSET)
 
+        error_fingerprint = d.pop("errorFingerprint", UNSET)
+
         error_message = d.pop("errorMessage", UNSET)
 
         error_type = d.pop("errorType", UNSET)
@@ -351,6 +392,8 @@ class EventDTO:
         finish_reason = d.pop("finishReason", UNSET)
 
         input_tokens = d.pop("inputTokens", UNSET)
+
+        message = d.pop("message", UNSET)
 
         metadata = d.pop("metadata", UNSET)
 
@@ -373,6 +416,13 @@ class EventDTO:
 
         reasoning_tokens = d.pop("reasoningTokens", UNSET)
 
+        _redaction = d.pop("redaction", UNSET)
+        redaction: Redaction | Unset
+        if isinstance(_redaction, Unset):
+            redaction = UNSET
+        else:
+            redaction = Redaction.from_dict(_redaction)
+
         request_model = d.pop("requestModel", UNSET)
 
         resource_attributes = d.pop("resourceAttributes", UNSET)
@@ -392,6 +442,13 @@ class EventDTO:
         tool_name = d.pop("toolName", UNSET)
 
         total_tokens = d.pop("totalTokens", UNSET)
+
+        _trace_category = d.pop("traceCategory", UNSET)
+        trace_category: EventDTOTraceCategory | Unset
+        if isinstance(_trace_category, Unset):
+            trace_category = UNSET
+        else:
+            trace_category = EventDTOTraceCategory(_trace_category)
 
         trace_id = d.pop("traceId", UNSET)
 
@@ -421,10 +478,12 @@ class EventDTO:
             cost_usd=cost_usd,
             duration_ms=duration_ms,
             environment_id=environment_id,
+            error_fingerprint=error_fingerprint,
             error_message=error_message,
             error_type=error_type,
             finish_reason=finish_reason,
             input_tokens=input_tokens,
+            message=message,
             metadata=metadata,
             operation_name=operation_name,
             origin=origin,
@@ -433,6 +492,7 @@ class EventDTO:
             payload=payload,
             provider_name=provider_name,
             reasoning_tokens=reasoning_tokens,
+            redaction=redaction,
             request_model=request_model,
             resource_attributes=resource_attributes,
             response_model=response_model,
@@ -443,6 +503,7 @@ class EventDTO:
             status=status,
             tool_name=tool_name,
             total_tokens=total_tokens,
+            trace_category=trace_category,
             trace_id=trace_id,
             ttft_ms=ttft_ms,
             user_id=user_id,
