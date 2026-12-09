@@ -15,7 +15,7 @@ from axonpush._internal.api.models import (
     AlertRuleDTO,
     CreateInputBody2 as CreateAlertRuleInput,
     DeleteOutputBody,
-    ListOutputBody,
+    ListOutputBody1 as AlertListOutput,
     OccurrencesOutputBody,
     UpdateInputBody1 as UpdateInputBody,
     CreateOutputBody,
@@ -25,7 +25,7 @@ if TYPE_CHECKING:
     from axonpush.resources._base import AsyncClientProtocol, SyncClientProtocol
 
 
-def _unwrap(result: ListOutputBody | None) -> List[AlertRuleDTO] | None:
+def _unwrap(result: AlertListOutput | None) -> List[AlertRuleDTO] | None:
     if result is None:
         return None
     return list(result.data or [])

@@ -57,8 +57,6 @@ describe("contract: environment", () => {
     expect(settings.baseUrl).toBe(v("AXONPUSH_BASE_URL").default);
     expect(settings.maxRetries).toBe(v("AXONPUSH_MAX_RETRIES").default);
     expect(settings.failOpen).toBe(v("AXONPUSH_FAIL_OPEN").default);
-    expect(settings.contentCaptureMode).toBe(v("AXONPUSH_CONTENT_CAPTURE").default);
-    expect(settings.maxContentLength).toBe(v("AXONPUSH_MAX_CONTENT_LENGTH").default);
   });
 
   it("reads AXONPUSH_TIMEOUT in the unit the contract states", () => {

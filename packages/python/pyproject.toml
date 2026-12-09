@@ -171,6 +171,10 @@ disallow_subclassing_any = false
 # Each method signature declares the precise return; allow the bare-Any
 # return inside the function body so we don't have to ``cast`` 60+ sites.
 [[tool.mypy.overrides]]
+module = ["axonpush._internal.api.*"]
+disable_error_code = ["redundant-cast"]
+
+[[tool.mypy.overrides]]
 module = ["axonpush.resources.*"]
 disable_error_code = ["no-any-return"]
 
