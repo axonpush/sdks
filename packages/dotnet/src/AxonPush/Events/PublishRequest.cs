@@ -15,7 +15,8 @@ public sealed record PublishRequest
     public required object Payload { get; init; }
 
     /// <summary>
-    /// Channel the event belongs to.
+    /// Channel the event belongs to. Falls back to <see cref="AxonPushOptions.ChannelId"/>,
+    /// then to the organization's default channel.
     /// </summary>
     /// <remarks>
     /// Serialised as <c>channel_id</c>. The camelCase policy produced
@@ -23,7 +24,7 @@ public sealed record PublishRequest
     /// runs with <c>forbidNonWhitelisted</c>, so every publish failed.
     /// </remarks>
     [JsonPropertyName("channel_id")]
-    public required string ChannelId { get; init; }
+    public string? ChannelId { get; init; }
 
     /// <summary>Agent that emitted the event. Every other SDK sends this.</summary>
     public string? AgentId { get; init; }

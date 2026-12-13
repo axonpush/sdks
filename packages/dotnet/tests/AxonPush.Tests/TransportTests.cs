@@ -48,6 +48,22 @@ public class TransportTests
         Assert.False(captured.Single().Headers.Contains("x-tenant-id"));
     }
 
+    [Theory]
+    [InlineData("chan_options", "chan_options")]
+    [InlineData(null, null)]
+    public async Task PublishWithoutChannel_UsesOptionsChannelOrServerDefault(string? configured, string? expected)
+    {
+        var handler = new BodyCapturingHandler();
+        var options = new AxonPushOptions { ApiKey = "ak_test", ChannelId = configured };
+        using var http = new HttpClient(handler) { BaseAddress = options.BaseUrl };
+        using var client = new AxonPushClient(options, http);
+
+        await client.Events.PublishAsync(new PublishRequest { Identifier = "id", Payload = new Dictionary<string, object?>() });
+
+        var body = handler.Bodies.Single();
+        Assert.Equal(expected, body.TryGetProperty("channel_id", out var channel) ? channel.GetString() : null);
+    }
+
     [Fact]
     public async Task PublishAsync_RetriesOn500_ThenSucceeds()
     {
@@ -109,6 +125,17 @@ public class TransportTests
             Payload = new Dictionary<string, object?>(),
             ChannelId = "ch",
         }));
+    }
+
+    internal sealed class BodyCapturingHandler : HttpMessageHandler
+    {
+        public List<System.Text.Json.JsonElement> Bodies { get; } = new();
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Bodies.Add(System.Text.Json.JsonDocument.Parse(await request.Content!.ReadAsStringAsync(cancellationToken)).RootElement.Clone());
+            return new HttpResponseMessage(HttpStatusCode.OK);
+        }
     }
 
     private sealed class CapturingHandler : HttpMessageHandler

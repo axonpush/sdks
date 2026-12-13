@@ -102,7 +102,7 @@ internal sealed class AxonPushTransport : IDisposable
 
     public async Task<PublishResult> PostEventAsync(PublishRequest request, CancellationToken userCancellation)
     {
-        request = request with { DedupKey = string.IsNullOrEmpty(request.DedupKey) ? Guid.NewGuid().ToString() : request.DedupKey };
+        request = request with { DedupKey = string.IsNullOrEmpty(request.DedupKey) ? Guid.NewGuid().ToString() : request.DedupKey, ChannelId = string.IsNullOrWhiteSpace(request.ChannelId) ? _options.ChannelId : request.ChannelId };
         var attempts = 0;
         try
         {

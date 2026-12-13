@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- `PublishRequest.ChannelId` is optional. It falls back to `AxonPushOptions.ChannelId` (`AXONPUSH_CHANNEL_ID`), which was read but never used, then to the organization's default channel.
 - `AxonPushOptions.TenantId` is optional. API keys already name their organization, and a tenant id that did not match it made every control-plane call (workspaces, identify, observations, telemetry reads) fail with 409.
 
 ## [0.0.9] - 2026-12-14
