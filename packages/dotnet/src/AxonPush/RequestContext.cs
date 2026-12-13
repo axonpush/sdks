@@ -35,7 +35,7 @@ public sealed class RequestContextScope : IDisposable
         if (string.IsNullOrWhiteSpace(context.WorkspaceId) || string.IsNullOrWhiteSpace(context.Environment)) throw new ArgumentException("Context requires workspace and environment");
         if (context.Subjects.Any(p => string.IsNullOrWhiteSpace(p.Key) || string.IsNullOrWhiteSpace(p.Value))) throw new ArgumentException("Invalid customer subjects");
         _client = client;
-        _context = context with { TraceId = context.TraceId ?? Activity.Current?.TraceId.ToString(), Subjects = new Dictionary<string, string>(context.Subjects), Bindings = context.Bindings.ToDictionary(p => p.Key, p => p.Value with { Refs = new Dictionary<string, string>(p.Value.Refs), Attributes = new Dictionary<string, string>(p.Value.Attributes) }) };
+        _context = context with { TraceId = context.TraceId ?? AxonPush.Internal.TraceIds.ActiveTraceId(), Subjects = new Dictionary<string, string>(context.Subjects), Bindings = context.Bindings.ToDictionary(p => p.Key, p => p.Value with { Refs = new Dictionary<string, string>(p.Value.Refs), Attributes = new Dictionary<string, string>(p.Value.Attributes) }) };
         _previous = Current.Value;
         var next = _previous is null ? new Dictionary<object, RequestContext>() : new Dictionary<object, RequestContext>(_previous);
         next[client.ContextOwner] = _context; Current.Value = next;
@@ -84,7 +84,7 @@ public sealed class RequestContextScope : IDisposable
             foreach (var p in bindings.Refs) if (_context.Subjects.TryGetValue(p.Value, out var id)) { if (refs.TryGetValue(p.Key, out var existing) && existing != id) throw new ArgumentException("Conflicting subject binding"); refs[p.Key] = id; }
             foreach (var p in bindings.Attributes) if (_context.Subjects.TryGetValue(p.Value, out var id)) { if (attrs.TryGetValue(p.Key, out var existing) && existing.ToString() != id) throw new ArgumentException("Conflicting subject binding"); attrs[p.Key] = JsonSerializer.SerializeToElement(id); }
         }
-        return _client.Observations.AcceptAsync(_context.WorkspaceId, new WorkspaceIngestInputBody { Environment = _context.Environment, Observations = new[] { observation with { Environment = _context.Environment, Refs = refs, Attributes = attrs, SchemaVersion = 1, SourceEventId = string.IsNullOrEmpty(observation.SourceEventId) ? Guid.NewGuid().ToString() : observation.SourceEventId, OccurredAt = observation.OccurredAt == default ? DateTimeOffset.UtcNow : observation.OccurredAt, TraceId = observation.TraceId ?? Activity.Current?.TraceId.ToString() } }, }, cancellationToken);
+        return _client.Observations.AcceptAsync(_context.WorkspaceId, new WorkspaceIngestInputBody { Environment = _context.Environment, Observations = new[] { observation with { Environment = _context.Environment, Refs = refs, Attributes = attrs, SchemaVersion = 1, SourceEventId = string.IsNullOrEmpty(observation.SourceEventId) ? Guid.NewGuid().ToString() : observation.SourceEventId, OccurredAt = observation.OccurredAt == default ? DateTimeOffset.UtcNow : observation.OccurredAt, TraceId = observation.TraceId ?? AxonPush.Internal.TraceIds.ActiveTraceId() } }, }, cancellationToken);
     }
     public void AnnotateActivity(Activity activity) { foreach (var p in Attributes(_context)) activity.SetTag(p.Key, p.Value is IReadOnlyDictionary<string, string> ? JsonSerializer.Serialize(p.Value) : p.Value); }
 }

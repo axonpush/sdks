@@ -41,10 +41,10 @@ public sealed record PublishRequest
     /// <summary>Event-type discriminator. Defaults to <see cref="EventType.AppSpan"/>.</summary>
     public string EventType { get; init; } = AxonPush.EventType.AppSpan;
 
-    /// <summary>OTel trace identifier (32 lowercase hex characters).</summary>
+    /// <summary>OTel trace identifier (32 lowercase hex characters). Defaults to the active <see cref="System.Diagnostics.Activity"/>'s trace, else a fresh one.</summary>
     public string? TraceId { get; init; }
 
-    /// <summary>OTel span identifier (16 lowercase hex characters).</summary>
+    /// <summary>OTel span identifier (16 lowercase hex characters). Defaults to the active Activity's span for logs, else a fresh child of it.</summary>
     public string? SpanId { get; init; }
 
     /// <summary>Parent event identifier, when this event continues a chain.</summary>
