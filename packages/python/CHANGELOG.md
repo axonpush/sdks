@@ -136,6 +136,7 @@ versioning is [SemVer](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- `events.publish` takes `agent_name`, sent as `gen_ai.agent.name`, so published events are grouped under that agent. `agent_id` stays the agent's id.
 ### Added
 - **OTel-native telemetry (`axonpush.telemetry`).** `configure_telemetry()`
   reuses the application's own OpenTelemetry `TracerProvider` (or creates one),

@@ -53,6 +53,13 @@ class FakeAsyncClient:
 
 
 class TestPublishBody:
+    def test_agent_name_is_sent_as_gen_ai_agent_name(self) -> None:
+        fake = FakeSyncClient(return_value=_ingest_response())
+        Events(fake).publish("step", {}, CHANNEL_ID, agent_id="ag_1", agent_name="refund-agent")
+        body = fake.calls[0][1]["body"]
+        assert body.agent_id == "ag_1"
+        assert body.metadata.additional_properties["gen_ai.agent.name"] == "refund-agent"
+
     def test_minimal_publish_assembles_dto(self) -> None:
         fake = FakeSyncClient(return_value=_ingest_response())
         events = Events(fake)

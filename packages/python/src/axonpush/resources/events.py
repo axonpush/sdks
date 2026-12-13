@@ -47,6 +47,7 @@ def _build_event_body(
     agent_id: str | None,
     trace_id: str | None,
     span_id: str | None,
+    agent_name: str | None = None,
     parent_span_id: str | None,
     dedup_key: str | None,
     event_type: EventType | str | None,
@@ -67,6 +68,8 @@ def _build_event_body(
 
     metadata_dto: EventBodyMetadata | object = UNSET
     canonical_metadata = {**task_metadata(), **(metadata or {})}
+    if agent_name is not None:
+        canonical_metadata["gen_ai.agent.name"] = agent_name
     if prompt_id is not None:
         canonical_metadata["gen_ai.prompt.id"] = prompt_id
     if prompt_version_id is not None:
@@ -112,6 +115,7 @@ class Events:
         channel_id: str,
         *,
         agent_id: str | None = None,
+        agent_name: str | None = None,
         trace_id: str | None = None,
         span_id: str | None = None,
         parent_span_id: str | None = None,
@@ -130,7 +134,9 @@ class Events:
             identifier: Event identifier / operation name.
             payload: Event body.
             channel_id: Target channel id.
-            agent_id: Optional agent that emitted the event.
+            agent_id: Optional id of the agent that emitted the event.
+            agent_name: Optional agent name, sent as ``gen_ai.agent.name`` so the
+                event is grouped under that agent.
             trace_id: Optional trace id; one is auto-created when omitted.
             span_id: Optional span id for span linking.
             parent_span_id: Optional parent span id.
@@ -160,6 +166,7 @@ class Events:
             payload=payload,
             channel_id=channel_id,
             agent_id=agent_id,
+            agent_name=agent_name,
             trace_id=trace_id,
             span_id=span_id,
             parent_span_id=parent_span_id,
@@ -270,6 +277,7 @@ class AsyncEvents:
         channel_id: str,
         *,
         agent_id: str | None = None,
+        agent_name: str | None = None,
         trace_id: str | None = None,
         span_id: str | None = None,
         parent_span_id: str | None = None,
@@ -293,6 +301,7 @@ class AsyncEvents:
             payload=payload,
             channel_id=channel_id,
             agent_id=agent_id,
+            agent_name=agent_name,
             trace_id=trace_id,
             span_id=span_id,
             parent_span_id=parent_span_id,
