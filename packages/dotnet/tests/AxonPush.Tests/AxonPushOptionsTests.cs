@@ -33,7 +33,7 @@ public class AxonPushOptionsTests
     }
 
     [Fact]
-    public void Validate_RequiresApiKeyAndTenant()
+    public void Validate_RequiresApiKeyButNotTenant()
     {
         var options = new AxonPushOptions { ApiKey = "ak", TenantId = "t" };
         var exception = Record.Exception(() => options.Validate());
@@ -42,7 +42,7 @@ public class AxonPushOptionsTests
         var missingKey = new AxonPushOptions { TenantId = "t" };
         Assert.Throws<InvalidOperationException>(() => missingKey.Validate());
 
-        var missingTenant = new AxonPushOptions { ApiKey = "k" };
-        Assert.Throws<InvalidOperationException>(() => missingTenant.Validate());
+        var withoutTenant = new AxonPushOptions { ApiKey = "k" };
+        Assert.Null(Record.Exception(() => withoutTenant.Validate()));
     }
 }

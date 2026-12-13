@@ -36,6 +36,19 @@ public class TransportTests
     }
 
     [Fact]
+    public async Task ApiKeyWithoutTenant_SendsNoTenantHeader()
+    {
+        var captured = new List<HttpRequestMessage>();
+        var options = new AxonPushOptions { ApiKey = "ak_test" };
+        using var http = new HttpClient(new CapturingHandler(HttpStatusCode.OK, captured)) { BaseAddress = options.BaseUrl };
+        using var client = new AxonPushClient(options, http);
+
+        await client.Events.PublishAsync(new PublishRequest { Identifier = "id", Payload = new Dictionary<string, object?>(), ChannelId = "ch" });
+
+        Assert.False(captured.Single().Headers.Contains("x-tenant-id"));
+    }
+
+    [Fact]
     public async Task PublishAsync_RetriesOn500_ThenSucceeds()
     {
         var statuses = new Queue<HttpStatusCode>(new[]

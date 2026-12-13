@@ -24,7 +24,7 @@ using AxonPush.SemanticKernel;
 var builder = Kernel.CreateBuilder();
 builder.AddAzureOpenAIChatCompletion("gpt-4o-mini", endpoint, apiKey);
 builder.AddAxonPushTelemetry(
-    client => { client.ApiKey = "ak_..."; client.TenantId = "..."; },
+    client => { client.ApiKey = "ak_..."; },
     exporter => { exporter.ChannelId = "..."; });
 
 var kernel = builder.Build();

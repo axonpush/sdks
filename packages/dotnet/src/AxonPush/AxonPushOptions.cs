@@ -18,7 +18,7 @@ public sealed class AxonPushOptions
     /// </summary>
     public string? ChannelId { get; set; }
 
-    /// <summary>Tenant identifier. Maps to env var <c>AXONPUSH_TENANT_ID</c>.</summary>
+    /// <summary>Optional organization id, sent as <c>x-tenant-id</c>. API keys already name their organization; when set it must match it. Maps to env var <c>AXONPUSH_TENANT_ID</c>.</summary>
     public string? TenantId { get; set; }
 
     /// <summary>Base URL of the AxonPush API. Defaults to the public hosted endpoint.</summary>
@@ -89,11 +89,6 @@ public sealed class AxonPushOptions
         if (string.IsNullOrWhiteSpace(ApiKey))
         {
             throw new InvalidOperationException("AxonPushOptions.ApiKey is required (set AXONPUSH_API_KEY).");
-        }
-
-        if (string.IsNullOrWhiteSpace(TenantId))
-        {
-            throw new InvalidOperationException("AxonPushOptions.TenantId is required (set AXONPUSH_TENANT_ID).");
         }
 
         if (MaxRetries < 0)

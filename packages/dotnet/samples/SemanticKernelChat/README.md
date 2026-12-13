@@ -23,7 +23,7 @@ Type prompts at the `>` cursor. An empty line exits.
 | Variable | Required | Notes |
 | --- | --- | --- |
 | `AXONPUSH_API_KEY` | yes | AxonPush API key. |
-| `AXONPUSH_TENANT_ID` | yes | AxonPush tenant id. |
+| `AXONPUSH_TENANT_ID` | no | Organization id; must match the API key's organization when set. |
 | `AXONPUSH_CHANNEL_ID` | yes | Channel that should receive the spans. |
 | `AXONPUSH_ENVIRONMENT` | no | Defaults to `development`. |
 | `AZURE_OPENAI_ENDPOINT` | yes (Azure path) | e.g. `https://my-resource.openai.azure.com/`. |

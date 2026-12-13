@@ -21,7 +21,7 @@ builder.Configuration.AddCommandLine(args);
 
 var backend = (builder.Configuration["Backend"] ?? "AzureOpenAI").Trim();
 var axonPushApiKey = Required(builder.Configuration, "AXONPUSH_API_KEY");
-var axonPushTenantId = Required(builder.Configuration, "AXONPUSH_TENANT_ID");
+var axonPushTenantId = builder.Configuration["AXONPUSH_TENANT_ID"];
 var axonPushChannelId = Required(builder.Configuration, "AXONPUSH_CHANNEL_ID");
 var axonPushEnvironment = builder.Configuration["AXONPUSH_ENVIRONMENT"]
     ?? builder.Configuration["AxonPush:Environment"]

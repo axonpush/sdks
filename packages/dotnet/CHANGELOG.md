@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased]
+
+- `AxonPushOptions.TenantId` is optional. API keys already name their organization, and a tenant id that did not match it made every control-plane call (workspaces, identify, observations, telemetry reads) fail with 409.
+
 ## [0.0.9] - 2026-12-14
 
 - Telemetry is sent in full. Remove `ContentCaptureMode`, `AxonPushTelemetryOptions.ContentCapture`, `AxonPushTelemetryOptions.MaxContentLength`, `AxonPushSpanExporterOptions.ContentCapture`, `TelemetryHandle.ContentCapture` and `TelemetryHandle.MaxContentLength`. Nothing is dropped, previewed (`[REDACTED_PREVIEW]`) or truncated (`[TRUNCATED]`) any more.

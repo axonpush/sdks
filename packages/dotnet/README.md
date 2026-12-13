@@ -67,7 +67,7 @@ var builder = Kernel.CreateBuilder();
 builder.AddAzureOpenAIChatCompletion("gpt-4o-mini", endpoint, apiKey);
 
 builder.AddAxonPushTelemetry(
-    client => { client.ApiKey = "ak_..."; client.TenantId = "..."; },
+    client => { client.ApiKey = "ak_..."; },
     exporter => { exporter.ChannelId = "..."; exporter.Environment = "production"; });
 
 var kernel = builder.Build();
@@ -98,7 +98,7 @@ using AxonPush.Otel;
 using var tracerProvider = Sdk.CreateTracerProviderBuilder()
     .AddSource("MyApp")
     .AddAxonPushExporter(
-        client => { client.ApiKey = "ak_..."; client.TenantId = "..."; },
+        client => { client.ApiKey = "ak_..."; },
         exporter => { exporter.ChannelId = "..."; })
     .Build();
 ```
@@ -178,7 +178,7 @@ The OTel-native path above is the recommended way to send traces. The legacy per
 | Variable | Default | Notes |
 | --- | --- | --- |
 | `AXONPUSH_API_KEY` | required | API key. |
-| `AXONPUSH_TENANT_ID` | required | Tenant identifier. |
+| `AXONPUSH_TENANT_ID` | (none) | Optional organization id sent as `x-tenant-id`. API keys already name their organization; a mismatched value makes control-plane calls fail with 409. |
 | `AXONPUSH_BASE_URL` | `https://api.axonpush.xyz` | Override for self-hosted deployments. |
 | `AXONPUSH_ENVIRONMENT` | (none) | Sent as the `X-Axonpush-Environment` header; must be within the API key's environment binding. |
 | `AXONPUSH_TIMEOUT` | `30` | Total invocation timeout in seconds, including retries and response reading. |
