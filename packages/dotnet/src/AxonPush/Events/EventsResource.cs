@@ -20,6 +20,14 @@ public sealed class EventsResource
     public Task<PublishResult> PublishAsync(PublishRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
-        return _transport.PostEventAsync(TraceIds.Fill(RequestContextScope.Attach(_transport, Evidence.EvidenceContext.Attach(request))), cancellationToken);
+        return _transport.PostEventAsync(Prepare(request), cancellationToken);
     }
+
+    /// <summary>Binds the caller's ambient context (request scope, evidence task, active Activity).
+    /// Call on the caller's flow before handing the request to a background sender.</summary>
+    internal PublishRequest Prepare(PublishRequest request) =>
+        TraceIds.Fill(RequestContextScope.Attach(_transport, Evidence.EvidenceContext.Attach(request)));
+
+    internal Task<PublishResult> SendPreparedAsync(PublishRequest prepared, CancellationToken cancellationToken) =>
+        _transport.PostEventAsync(prepared, cancellationToken);
 }

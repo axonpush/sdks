@@ -171,6 +171,20 @@ On serverless hosts (AWS Lambda and friends) the batch processor's exit flush is
 
 The OTel-native path above is the recommended way to send traces. The legacy per-framework event-model exporter (`AxonPushSpanExporter` / `AddAxonPushExporter`, which maps `Activity` events to `/event` payloads) still works and is kept for compatibility, but it is being superseded by OTel-native. Frame it as the compatibility path: keep it if you already depend on channel fan-out on the events plane, otherwise reach for `AxonPush.Otel.Telemetry`. Traces from both land in the same trace views (`GET /traces`); the server reconciles them through the OTLP normalizer, so you can migrate call sites incrementally without a gap in your traces.
 
+## Logging (`ILogger`)
+
+`AddAxonPush()` on `ILoggingBuilder` sends `Microsoft.Extensions.Logging` records as `app.log` events. Each record carries its level (as OTel severity), formatted message, message template, structured state, scope values and exception (`exception.type`, `exception.message`, `exception.stacktrace`). Records logged inside an `Activity` or OpenTelemetry span take its trace and span ids, so they appear on that span in the trace view. Records are buffered and sent in the background; logging never waits on the network.
+
+```csharp
+using AxonPush.Logging;
+
+builder.Logging.AddAxonPush(o => o.MinimumLevel = LogLevel.Information);
+
+logger.LogError(ex, "Charge {ChargeId} failed", chargeId);
+```
+
+`AddAxonPush()` uses the `AxonPushClient` registered in DI, or builds one from the `AXONPUSH_*` environment variables. Pass a client explicitly with `AddAxonPush(client, ...)`. Options: `ChannelId`, `AgentId`, `MinimumLevel`, `EventType` (`app.log` or `agent.log`), `QueueCapacity`, `ShutdownTimeout`, `IncludeScopes`. Call `AxonPushLoggerProvider.FlushAsync` before a serverless invocation ends.
+
 ## Reading traces and errors
 
 `client.Traces` and `client.Errors` read what was ingested, with the same filters as the API and the Python SDK. List filters such as `agent` or `model` take several values.
