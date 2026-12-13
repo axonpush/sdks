@@ -246,3 +246,19 @@ class TestDictConfigConstructor:
             monkeypatch.delenv(v, raising=False)
         with pytest.raises(ValueError, match="provide either client="):
             AxonPushLoggingHandler(channel_id="ch_x", mode="sync")
+
+
+class TestOtelCorrelation:
+    def test_log_inside_otel_span_carries_its_ids(
+        self, fake_sync_client: FakeSyncClient, isolated_logger: logging.Logger
+    ) -> None:
+        otel_sdk = pytest.importorskip("opentelemetry.sdk.trace")
+        tracer = otel_sdk.TracerProvider().get_tracer("test")
+        handler = AxonPushLoggingHandler(client=fake_sync_client, channel_id="ch_test", mode="sync")
+        isolated_logger.addHandler(handler)
+        with tracer.start_as_current_span("work") as span:
+            isolated_logger.info("inside span")
+            ctx = span.get_span_context()
+        call = fake_sync_client.events.calls[0]
+        assert call["trace_id"] == format(ctx.trace_id, "032x")
+        assert call["span_id"] == format(ctx.span_id, "016x")

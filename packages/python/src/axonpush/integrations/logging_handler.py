@@ -47,7 +47,6 @@ from typing import (
     Tuple,
 )
 
-from axonpush._tracing import current_trace, get_or_create_trace
 from axonpush.integrations._exceptions import (
     exc_info_attributes,
 )
@@ -68,6 +67,7 @@ from axonpush.integrations._utils import (
     coerce_channel_id,
     fire_and_forget,
     is_async_client,
+    log_trace_ids,
 )
 from axonpush.models import EventType
 
@@ -288,7 +288,7 @@ class AxonPushLoggingHandler(logging.Handler):
                 resource=self._resource,
             )
 
-            trace = current_trace() or get_or_create_trace()
+            trace_id, span_id = log_trace_ids()
 
             event_type = EventType.APP_LOG if self._source == "app" else EventType.AGENT_LOG
 
@@ -297,8 +297,8 @@ class AxonPushLoggingHandler(logging.Handler):
                 "payload": payload,
                 "channel_id": self._channel_id,
                 "agent_id": self._agent_id,
-                "trace_id": trace.trace_id,
-                "span_id": trace.next_span_id(),
+                "trace_id": trace_id,
+                "span_id": span_id,
                 "event_type": event_type,
                 "metadata": {"framework": self._framework},
             }

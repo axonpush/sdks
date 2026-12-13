@@ -39,6 +39,22 @@ def coerce_channel_id(value: int | str) -> str:
     raise TypeError(f"channel_id must be int | str, got {type(value).__name__}")
 
 
+def log_trace_ids() -> tuple[str, str]:
+    """Trace and span id for a log record: the active OTel span when there is one."""
+    try:
+        from opentelemetry import trace as otel_trace
+
+        ctx = otel_trace.get_current_span().get_span_context()
+        if ctx.is_valid:
+            return format(ctx.trace_id, "032x"), format(ctx.span_id, "016x")
+    except ImportError:
+        pass
+    from axonpush._tracing import current_trace, get_or_create_trace
+
+    trace = current_trace() or get_or_create_trace()
+    return trace.trace_id, trace.next_span_id()
+
+
 def is_async_client(client: Any) -> bool:
     """Return ``True`` if ``client`` is an ``AsyncAxonPush`` or a duck-typed equivalent.
 
