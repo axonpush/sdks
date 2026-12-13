@@ -38,6 +38,8 @@ public sealed class AxonPushClient : IDisposable, IAsyncDisposable
         Activity = new ActivityResource(_transport);
         Telemetry = new TelemetryResource(_transport);
         Capabilities = new CapabilitiesResource(_transport);
+        Traces = new TracesResource(_transport);
+        Errors = new ErrorsResource(_transport);
 
     }
 
@@ -52,6 +54,10 @@ public sealed class AxonPushClient : IDisposable, IAsyncDisposable
     public ActivityResource Activity { get; }
     public TelemetryResource Telemetry { get; }
     public CapabilitiesResource Capabilities { get; }
+    /// <summary>Trace reads: list, get and grouping (GET /traces, /traces/{traceId}, /trace-groups).</summary>
+    public TracesResource Traces { get; }
+    /// <summary>Error issue reads and triage (GET /errors, /errors/{fingerprint}).</summary>
+    public ErrorsResource Errors { get; }
 
 
     public void Dispose()

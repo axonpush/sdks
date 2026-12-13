@@ -189,7 +189,12 @@ public sealed class AuditResource
     private static string AddQuery(string path, string key, object? value)
     {
         if (value is null) return path;
-        var text = Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty;
+        if (value is System.Collections.IEnumerable items and not string)
+        {
+            foreach (var item in items) path = AddQuery(path, key, item);
+            return path;
+        }
+        var text = value is bool flag ? (flag ? "true" : "false") : Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty;
         return path + (path.Contains('?') ? "&" : "?") + Uri.EscapeDataString(key) + "=" + Uri.EscapeDataString(text);
     }
 }

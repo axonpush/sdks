@@ -16,7 +16,9 @@ ROOT = Path(__file__).resolve().parents[1]
 spec = json.loads((ROOT / "contract/openapi.sdk.json").read_text())
 schemas = spec["components"]["schemas"]
 groups = {"workflows": "Workflows", "workspaces": "Workspaces", "templates": "Templates", "observations": "Observations", "activity": "Activity", "telemetry": "Telemetry", "capabilities": "Capabilities", "audit": "Audit", "auditProduct": "AuditProduct"}
-ops: dict[str, list[dict]] = {g: [] for g in groups}
+# Read resources emitted for .NET only; Python and TypeScript keep hand-written facades.
+dotnet_groups = {"traces": ("Traces", {"traces.list", "traces.get", "traces.groups", "traces.groupMembers"}), "errors": ("Errors", {"errors.list", "errors.get", "errors.events", "errors.triage"})}
+ops: dict[str, list[dict]] = {g: [] for g in [*groups, *dotnet_groups]}
 
 
 def snake(s: str) -> str:
@@ -44,7 +46,7 @@ for path, item in spec["paths"].items():
             continue
         oid = operation.get("operationId", "")
         group = oid.split(".")[0]
-        if group not in groups:
+        if group not in groups and oid not in dotnet_groups.get(group, ("", set()))[1]:
             continue
         body = operation.get("requestBody", {}).get("content", {}).get("application/json", {}).get("schema", {})
         responses = [r for code, r in operation["responses"].items() if code.startswith("2")]
@@ -183,7 +185,7 @@ for name in sorted(needed):
         models += ['    [JsonPropertyName(' + json.dumps(prop) + ')]', '    public ' + typ + ('?' if nullable else '') + ' ' + pascal(prop) + ' { get; init; }' + default]
     models += ['}', '']
 (dotnet / 'Models.g.cs').write_text('\n'.join(models))
-for group, cls in groups.items():
+for group, cls in [*groups.items(), *((g, c) for g, (c, _) in dotnet_groups.items())]:
     lines = [header, 'using System.Globalization;', 'using AxonPush.Internal;', '', 'namespace AxonPush.Operations;', '', 'public sealed class ' + cls + 'Resource', '{', '    private readonly AxonPushTransport _transport;', '    internal ' + cls + 'Resource(AxonPushTransport transport) => _transport = transport;']
     for x in ops[group]:
         # Preserve the previously published positional cancellation-token overload
@@ -208,7 +210,7 @@ for group, cls in groups.items():
             lines.append('        path = AddQuery(path, "' + q['name'] + '", ' + cs_ident(q['name']) + ');')
         sender = 'SendObservationAsync' if x['oid'] == 'observations.accept' else 'SendAsync'
         lines += ['        return _transport.' + sender + '<' + (x['response'] or 'object') + '>(HttpMethod.' + x['verb'].title() + ', path, ' + ('body' if x['body'] else 'null') + ', cancellationToken);', '    }']
-    lines += ['', '    private static string AddQuery(string path, string key, object? value)', '    {', '        if (value is null) return path;', '        var text = Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty;', '        return path + (path.Contains(\'?\') ? "&" : "?") + Uri.EscapeDataString(key) + "=" + Uri.EscapeDataString(text);', '    }', '}', '']
+    lines += ['', '    private static string AddQuery(string path, string key, object? value)', '    {', '        if (value is null) return path;', '        if (value is System.Collections.IEnumerable items and not string)', '        {', '            foreach (var item in items) path = AddQuery(path, key, item);', '            return path;', '        }', '        var text = value is bool flag ? (flag ? "true" : "false") : Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty;', '        return path + (path.Contains(\'?\') ? "&" : "?") + Uri.EscapeDataString(key) + "=" + Uri.EscapeDataString(text);', '    }', '}', '']
     (dotnet / (cls + 'Resource.g.cs')).write_text('\n'.join(lines))
 print(f'Generated {sum(map(len, ops.values()))} operations for Python, TypeScript and .NET')
 

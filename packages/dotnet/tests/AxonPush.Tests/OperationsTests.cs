@@ -36,7 +36,38 @@ public sealed class OperationsTests
         await sdk.Telemetry.TimelineAsync("session", cursor: "cursor+a", replayOnly: true);
         Assert.DoesNotContain("cursor=", paths[0]);
         Assert.Contains("cursor=cursor%2Ba", paths[1]);
-        Assert.Contains("replayOnly=True", paths[1]);
+        Assert.Contains("replayOnly=true", paths[1]);
+    }
+
+    [Fact]
+    public async Task TracesAndErrors_SendFiltersAndParseResponses()
+    {
+        var paths = new List<string>();
+        var handler = new Handler((request) =>
+        {
+            var uri = request.RequestUri!.PathAndQuery.TrimStart('/');
+            paths.Add(request.Method + " " + uri);
+            var body = uri.StartsWith("traces?", StringComparison.Ordinal)
+                ? "{\"traces\":[{\"traceId\":\"0af7651916cd43dd8448eb211c80319c\",\"agents\":[\"planner\"],\"totalTokens\":165,\"costUsd\":0.0123}]}"
+                : uri.StartsWith("traces/", StringComparison.Ordinal)
+                    ? "{\"traceId\":\"0af7651916cd43dd8448eb211c80319c\",\"spans\":[],\"spanCount\":0,\"logCount\":0,\"hasMore\":false}"
+                    : "{\"issues\":[{\"fingerprint\":\"fp\",\"errorType\":\"System.TimeoutException\",\"count\":2}]}";
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(body) });
+        });
+        using var http = new HttpClient(handler) { BaseAddress = new Uri("http://operations.example.test/") };
+        using var sdk = new AxonPushClient(new AxonPushOptions { ApiKey = "ak_synthetic", MaxRetries = 0 }, http);
+
+        var traces = await sdk.Traces.ListAsync(limit: 5, agent: new[] { "planner", "booker" }, errorsOnly: true);
+        var trace = await sdk.Traces.GetAsync("0af7651916cd43dd8448eb211c80319c");
+        var errors = await sdk.Errors.ListAsync(status: "all", q: "timeout");
+
+        Assert.Equal("GET traces?limit=5&agent=planner&agent=booker&errorsOnly=true", paths[0]);
+        Assert.Equal("GET traces/0af7651916cd43dd8448eb211c80319c", paths[1]);
+        Assert.Equal("GET errors?status=all&q=timeout", paths[2]);
+        Assert.Equal(165, traces!.Traces![0].TotalTokens);
+        Assert.Equal(new[] { "planner" }, traces.Traces[0].Agents);
+        Assert.Equal("0af7651916cd43dd8448eb211c80319c", trace!.TraceId);
+        Assert.Equal("System.TimeoutException", errors!.Issues![0].ErrorType);
     }
 
     [Fact]

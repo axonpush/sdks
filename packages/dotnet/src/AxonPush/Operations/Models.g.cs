@@ -1292,6 +1292,22 @@ public sealed record AuditCapability
     public IReadOnlyList<string>? Formats { get; init; } = default!;
 }
 
+public sealed record BreadcrumbDTO
+{
+    [JsonPropertyName("category")]
+    public string? Category { get; init; }
+    [JsonPropertyName("level")]
+    public string? Level { get; init; }
+    [JsonPropertyName("message")]
+    public string? Message { get; init; }
+    [JsonPropertyName("synthesized")]
+    public bool Synthesized { get; init; }
+    [JsonPropertyName("timestamp")]
+    public string? Timestamp { get; init; }
+    [JsonPropertyName("type")]
+    public string? Type { get; init; }
+}
+
 public sealed record Bundle
 {
     [JsonPropertyName("compiler_version")]
@@ -1856,6 +1872,42 @@ public sealed record EraseEvidenceOutputBody
     public string Status { get; init; } = default!;
 }
 
+public sealed record ErrorIssueDTO
+{
+    [JsonPropertyName("assignee")]
+    public string? Assignee { get; init; }
+    [JsonPropertyName("count")]
+    public long Count { get; init; }
+    [JsonPropertyName("culprit")]
+    public string Culprit { get; init; } = default!;
+    [JsonPropertyName("errorType")]
+    public string ErrorType { get; init; } = default!;
+    [JsonPropertyName("fingerprint")]
+    public string Fingerprint { get; init; } = default!;
+    [JsonPropertyName("firstSeen")]
+    public string FirstSeen { get; init; } = default!;
+    [JsonPropertyName("lastSeen")]
+    public string LastSeen { get; init; } = default!;
+    [JsonPropertyName("message")]
+    public string Message { get; init; } = default!;
+    [JsonPropertyName("operation")]
+    public string Operation { get; init; } = default!;
+    [JsonPropertyName("regressed")]
+    public bool Regressed { get; init; }
+    [JsonPropertyName("serviceName")]
+    public string ServiceName { get; init; } = default!;
+    [JsonPropertyName("sparkline")]
+    public IReadOnlyList<IssueBucketDTO>? Sparkline { get; init; } = default!;
+    [JsonPropertyName("status")]
+    public string Status { get; init; } = default!;
+    [JsonPropertyName("title")]
+    public string Title { get; init; } = default!;
+    [JsonPropertyName("traceCount")]
+    public long TraceCount { get; init; }
+    [JsonPropertyName("userCount")]
+    public long UserCount { get; init; }
+}
+
 public sealed record EventDTO
 {
     [JsonPropertyName("activityClass")]
@@ -1958,6 +2010,16 @@ public sealed record EventDTO
     public string? UserId { get; init; }
 }
 
+public sealed record ExceptionDTO
+{
+    [JsonPropertyName("message")]
+    public string? Message { get; init; }
+    [JsonPropertyName("stack")]
+    public IReadOnlyList<StackFrameDTO>? Stack { get; init; } = default!;
+    [JsonPropertyName("type")]
+    public string? Type { get; init; }
+}
+
 public sealed record Fact
 {
     [JsonPropertyName("case_id")]
@@ -2010,6 +2072,22 @@ public sealed record FeatureFlags
     public bool McpServer { get; init; }
     [JsonPropertyName("sentryIngest")]
     public bool SentryIngest { get; init; }
+}
+
+public sealed record GetTraceOutputBody
+{
+    [JsonPropertyName("archived")]
+    public bool? Archived { get; init; }
+    [JsonPropertyName("category")]
+    public string? Category { get; init; }
+    [JsonPropertyName("hasMore")]
+    public bool HasMore { get; init; }
+    [JsonPropertyName("nextCursor")]
+    public string? NextCursor { get; init; }
+    [JsonPropertyName("spans")]
+    public IReadOnlyList<EventDTO>? Spans { get; init; } = default!;
+    [JsonPropertyName("traceId")]
+    public string TraceId { get; init; } = default!;
 }
 
 public sealed record GovernanceInputBody
@@ -2114,6 +2192,60 @@ public sealed record Input
     public IReadOnlyList<Obligation>? Previous { get; init; }
     [JsonPropertyName("subjects")]
     public IReadOnlyDictionary<string, string>? Subjects { get; init; }
+}
+
+public sealed record IssueBucketDTO
+{
+    [JsonPropertyName("bucket")]
+    public string Bucket { get; init; } = default!;
+    [JsonPropertyName("count")]
+    public long Count { get; init; }
+}
+
+public sealed record IssueDetailDTO
+{
+    [JsonPropertyName("affectedTraceIds")]
+    public IReadOnlyList<string>? AffectedTraceIds { get; init; } = default!;
+    [JsonPropertyName("breadcrumbs")]
+    public IReadOnlyList<BreadcrumbDTO>? Breadcrumbs { get; init; } = default!;
+    [JsonPropertyName("breadcrumbsTruncated")]
+    public bool? BreadcrumbsTruncated { get; init; }
+    [JsonPropertyName("exceptionChain")]
+    public IReadOnlyList<ExceptionDTO>? ExceptionChain { get; init; }
+    [JsonPropertyName("issue")]
+    public ErrorIssueDTO Issue { get; init; } = default!;
+    [JsonPropertyName("occurrences")]
+    public IReadOnlyList<IssueBucketDTO>? Occurrences { get; init; } = default!;
+    [JsonPropertyName("resolvedAt")]
+    public string? ResolvedAt { get; init; }
+    [JsonPropertyName("resolvedInRelease")]
+    public string? ResolvedInRelease { get; init; }
+    [JsonPropertyName("sampleEvent")]
+    public EventDTO? SampleEvent { get; init; }
+    [JsonPropertyName("snoozeUntil")]
+    public string? SnoozeUntil { get; init; }
+    [JsonPropertyName("stack")]
+    public IReadOnlyList<StackFrameDTO>? Stack { get; init; } = default!;
+    [JsonPropertyName("tags")]
+    public IReadOnlyList<TagDistributionDTO>? Tags { get; init; } = default!;
+}
+
+public sealed record IssueTriageDTO
+{
+    [JsonPropertyName("assignee")]
+    public string? Assignee { get; init; }
+    [JsonPropertyName("fingerprint")]
+    public string Fingerprint { get; init; } = default!;
+    [JsonPropertyName("regressed")]
+    public bool Regressed { get; init; }
+    [JsonPropertyName("resolvedAt")]
+    public string? ResolvedAt { get; init; }
+    [JsonPropertyName("resolvedInRelease")]
+    public string? ResolvedInRelease { get; init; }
+    [JsonPropertyName("snoozeUntil")]
+    public string? SnoozeUntil { get; init; }
+    [JsonPropertyName("status")]
+    public string Status { get; init; } = default!;
 }
 
 public sealed record LedgerHold
@@ -2262,6 +2394,18 @@ public sealed record Link
     public string Url { get; init; } = default!;
 }
 
+public sealed record ListErrorEventsOutputBody
+{
+    [JsonPropertyName("events")]
+    public IReadOnlyList<EventDTO>? Events { get; init; } = default!;
+}
+
+public sealed record ListErrorsOutputBody
+{
+    [JsonPropertyName("issues")]
+    public IReadOnlyList<ErrorIssueDTO>? Issues { get; init; } = default!;
+}
+
 public sealed record ListJobsOutputBody
 {
     [JsonPropertyName("jobs")]
@@ -2292,6 +2436,12 @@ public sealed record ListOutputBody4
     public IReadOnlyList<ComplianceRecord>? Items { get; init; } = default!;
     [JsonPropertyName("nextCursor")]
     public string? NextCursor { get; init; }
+}
+
+public sealed record ListTracesOutputBody
+{
+    [JsonPropertyName("traces")]
+    public IReadOnlyList<TraceSummaryDTO>? Traces { get; init; } = default!;
 }
 
 public sealed record LogDTO
@@ -2468,6 +2618,22 @@ public sealed record OpsInputBody
     public IReadOnlyList<ActivityDraftOp>? Ops { get; init; } = default!;
     [JsonPropertyName("version")]
     public long Version { get; init; }
+}
+
+public sealed record PatchErrorInputBody
+{
+    [JsonPropertyName("action")]
+    public string Action { get; init; } = default!;
+    [JsonPropertyName("assignee")]
+    public string? Assignee { get; init; }
+    [JsonPropertyName("resolvedInRelease")]
+    public string? ResolvedInRelease { get; init; }
+    [JsonPropertyName("snoozeUntil")]
+    public string? SnoozeUntil { get; init; }
+    [JsonPropertyName("snoozeUntilCount")]
+    public long? SnoozeUntilCount { get; init; }
+    [JsonPropertyName("snoozeUntilUsers")]
+    public long? SnoozeUntilUsers { get; init; }
 }
 
 public sealed record PatchInputBody
@@ -2836,6 +3002,28 @@ public sealed record SourcesOutputBody
     public IReadOnlyList<SourceBinding>? Sources { get; init; } = default!;
 }
 
+public sealed record StackFrameDTO
+{
+    [JsonPropertyName("column")]
+    public long? Column { get; init; }
+    [JsonPropertyName("contextLine")]
+    public string? ContextLine { get; init; }
+    [JsonPropertyName("file")]
+    public string? File { get; init; }
+    [JsonPropertyName("function")]
+    public string? Function { get; init; }
+    [JsonPropertyName("inApp")]
+    public bool InApp { get; init; }
+    [JsonPropertyName("line")]
+    public long? Line { get; init; }
+    [JsonPropertyName("postContext")]
+    public IReadOnlyList<string>? PostContext { get; init; }
+    [JsonPropertyName("preContext")]
+    public IReadOnlyList<string>? PreContext { get; init; }
+    [JsonPropertyName("variables")]
+    public IReadOnlyDictionary<string, JsonElement>? Variables { get; init; }
+}
+
 public sealed record Stage
 {
     [JsonPropertyName("id")]
@@ -2922,6 +3110,22 @@ public sealed record StorageOutputBody
     public IReadOnlyList<LedgerStorageTier>? Tiers { get; init; } = default!;
 }
 
+public sealed record TagDistributionDTO
+{
+    [JsonPropertyName("key")]
+    public string Key { get; init; } = default!;
+    [JsonPropertyName("values")]
+    public IReadOnlyList<TagValueCountDTO>? Values { get; init; } = default!;
+}
+
+public sealed record TagValueCountDTO
+{
+    [JsonPropertyName("count")]
+    public long Count { get; init; }
+    [JsonPropertyName("value")]
+    public string Value { get; init; } = default!;
+}
+
 public sealed record TasksOutputBody
 {
     [JsonPropertyName("items")]
@@ -2942,6 +3146,156 @@ public sealed record Tier
     public double? InputPerMTok { get; init; }
     [JsonPropertyName("outputPerMTok")]
     public double? OutputPerMTok { get; init; }
+}
+
+public sealed record TraceGroupDTO
+{
+    [JsonPropertyName("activityClass")]
+    public string ActivityClass { get; init; } = default!;
+    [JsonPropertyName("appId")]
+    public string AppId { get; init; } = default!;
+    [JsonPropertyName("environment")]
+    public string Environment { get; init; } = default!;
+    [JsonPropertyName("failed")]
+    public bool Failed { get; init; }
+    [JsonPropertyName("failedCount")]
+    public long FailedCount { get; init; }
+    [JsonPropertyName("firstErrorType")]
+    public string FirstErrorType { get; init; } = default!;
+    [JsonPropertyName("firstSeen")]
+    public string FirstSeen { get; init; } = default!;
+    [JsonPropertyName("groupKey")]
+    public string GroupKey { get; init; } = default!;
+    [JsonPropertyName("lastSeen")]
+    public string LastSeen { get; init; } = default!;
+    [JsonPropertyName("maxDurationMs")]
+    public double MaxDurationMs { get; init; }
+    [JsonPropertyName("minDurationMs")]
+    public double MinDurationMs { get; init; }
+    [JsonPropertyName("outcome")]
+    public string Outcome { get; init; } = default!;
+    [JsonPropertyName("refusedCount")]
+    public long RefusedCount { get; init; }
+    [JsonPropertyName("representativeTraceId")]
+    public string RepresentativeTraceId { get; init; } = default!;
+    [JsonPropertyName("rootSpanName")]
+    public string RootSpanName { get; init; } = default!;
+    [JsonPropertyName("serviceName")]
+    public string ServiceName { get; init; } = default!;
+    [JsonPropertyName("traceCount")]
+    public long TraceCount { get; init; }
+    [JsonPropertyName("value")]
+    public string? Value { get; init; }
+}
+
+public sealed record TraceGroupMembersOutputBody
+{
+    [JsonPropertyName("totalTraces")]
+    public long TotalTraces { get; init; }
+    [JsonPropertyName("traces")]
+    public IReadOnlyList<TraceSummaryDTO>? Traces { get; init; } = default!;
+}
+
+public sealed record TraceGroupsBody
+{
+    [JsonPropertyName("by")]
+    public string By { get; init; } = default!;
+    [JsonPropertyName("failedTraces")]
+    public long FailedTraces { get; init; }
+    [JsonPropertyName("finishedTraces")]
+    public long FinishedTraces { get; init; }
+    [JsonPropertyName("groups")]
+    public IReadOnlyList<TraceGroupDTO>? Groups { get; init; } = default!;
+    [JsonPropertyName("namedGroups")]
+    public long NamedGroups { get; init; }
+    [JsonPropertyName("since")]
+    public string Since { get; init; } = default!;
+    [JsonPropertyName("totalGroups")]
+    public long TotalGroups { get; init; }
+    [JsonPropertyName("totalTraces")]
+    public long TotalTraces { get; init; }
+    [JsonPropertyName("until")]
+    public string Until { get; init; } = default!;
+}
+
+public sealed record TraceSummaryDTO
+{
+    [JsonPropertyName("activityClass")]
+    public string ActivityClass { get; init; } = default!;
+    [JsonPropertyName("agentId")]
+    public string? AgentId { get; init; }
+    [JsonPropertyName("agentName")]
+    public string? AgentName { get; init; }
+    [JsonPropertyName("agents")]
+    public IReadOnlyList<string>? Agents { get; init; } = default!;
+    [JsonPropertyName("category")]
+    public string Category { get; init; } = default!;
+    [JsonPropertyName("clientName")]
+    public string ClientName { get; init; } = default!;
+    [JsonPropertyName("clientVersion")]
+    public string ClientVersion { get; init; } = default!;
+    [JsonPropertyName("companyId")]
+    public string? CompanyId { get; init; }
+    [JsonPropertyName("conversationId")]
+    public string ConversationId { get; init; } = default!;
+    [JsonPropertyName("costUsd")]
+    public double CostUsd { get; init; }
+    [JsonPropertyName("customer")]
+    public string Customer { get; init; } = default!;
+    [JsonPropertyName("durationMs")]
+    public double DurationMs { get; init; }
+    [JsonPropertyName("endedAt")]
+    public string EndedAt { get; init; } = default!;
+    [JsonPropertyName("environment")]
+    public string Environment { get; init; } = default!;
+    [JsonPropertyName("errorCount")]
+    public long ErrorCount { get; init; }
+    [JsonPropertyName("firstErrorType")]
+    public string FirstErrorType { get; init; } = default!;
+    [JsonPropertyName("inputPreview")]
+    public string InputPreview { get; init; } = default!;
+    [JsonPropertyName("modelCallCount")]
+    public long ModelCallCount { get; init; }
+    [JsonPropertyName("models")]
+    public IReadOnlyList<string>? Models { get; init; } = default!;
+    [JsonPropertyName("outcome")]
+    public string Outcome { get; init; } = default!;
+    [JsonPropertyName("outputPreview")]
+    public string OutputPreview { get; init; } = default!;
+    [JsonPropertyName("providers")]
+    public IReadOnlyList<string>? Providers { get; init; } = default!;
+    [JsonPropertyName("rejectedCount")]
+    public long RejectedCount { get; init; }
+    [JsonPropertyName("release")]
+    public string Release { get; init; } = default!;
+    [JsonPropertyName("rootKind")]
+    public string RootKind { get; init; } = default!;
+    [JsonPropertyName("rootSpanName")]
+    public string RootSpanName { get; init; } = default!;
+    [JsonPropertyName("serviceName")]
+    public string ServiceName { get; init; } = default!;
+    [JsonPropertyName("sessionId")]
+    public string SessionId { get; init; } = default!;
+    [JsonPropertyName("source")]
+    public string Source { get; init; } = default!;
+    [JsonPropertyName("spanCount")]
+    public long SpanCount { get; init; }
+    [JsonPropertyName("startedAt")]
+    public string StartedAt { get; init; } = default!;
+    [JsonPropertyName("title")]
+    public string Title { get; init; } = default!;
+    [JsonPropertyName("toolCallCount")]
+    public long ToolCallCount { get; init; }
+    [JsonPropertyName("tools")]
+    public IReadOnlyList<string>? Tools { get; init; } = default!;
+    [JsonPropertyName("totalTokens")]
+    public long TotalTokens { get; init; }
+    [JsonPropertyName("traceId")]
+    public string TraceId { get; init; } = default!;
+    [JsonPropertyName("userId")]
+    public string? UserId { get; init; }
+    [JsonPropertyName("workflow")]
+    public string Workflow { get; init; } = default!;
 }
 
 public sealed record TrustOutputBody

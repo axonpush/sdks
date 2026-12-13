@@ -171,6 +171,19 @@ On serverless hosts (AWS Lambda and friends) the batch processor's exit flush is
 
 The OTel-native path above is the recommended way to send traces. The legacy per-framework event-model exporter (`AxonPushSpanExporter` / `AddAxonPushExporter`, which maps `Activity` events to `/event` payloads) still works and is kept for compatibility, but it is being superseded by OTel-native. Frame it as the compatibility path: keep it if you already depend on channel fan-out on the events plane, otherwise reach for `AxonPush.Otel.Telemetry`. Traces from both land in the same trace views (`GET /traces`); the server reconciles them through the OTLP normalizer, so you can migrate call sites incrementally without a gap in your traces.
 
+## Reading traces and errors
+
+`client.Traces` and `client.Errors` read what was ingested, with the same filters as the API and the Python SDK. List filters such as `agent` or `model` take several values.
+
+```csharp
+var traces = await client.Traces.ListAsync(agent: new[] { "planner" }, errorsOnly: true, limit: 20);
+var trace = await client.Traces.GetAsync(traces!.Traces![0].TraceId);
+var issues = await client.Errors.ListAsync(status: "unresolved", q: "timeout");
+var samples = await client.Errors.EventsAsync(issues!.Issues![0].Fingerprint);
+```
+
+`Traces.GroupsAsync` / `GroupMembersAsync` group traces by operation, agent, client or user. `Errors.TriageAsync` resolves, ignores or assigns an issue.
+
 ## Environment variables
 
 `AxonPushOptions.FromEnvironment` (called internally) reads:
