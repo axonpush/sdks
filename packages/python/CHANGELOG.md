@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- New trace ids are W3C 32-hex instead of UUID4 and reuse the active OpenTelemetry span's trace id, so published events join the spans of the same run. Log records from the logging and structlog handlers carry the active span's ids.
 - **Breaking:** telemetry is always sent in full. Removed `content_capture_mode`, `max_content_length`, the `redacted` preview mode and the `AXONPUSH_CONTENT_CAPTURE` / `AXONPUSH_MAX_CONTENT_LENGTH` environment variables, along with `content_capture` on `configure_telemetry` and `content_capture_default` on integration manifests. Nothing is dropped, previewed or truncated on the client.
 - Credential masking now matches the server: secret-named keys (including dotted forms such as `http.request.header.authorization`), Bearer tokens, JWTs, `ak_` keys, PEM private keys and the values of secret query parameters (other parameters stay visible) become `[REDACTED]`. `redact_keys` / `AXONPUSH_REDACT_KEYS` still masks further keys.
 - **Breaking:** `record_genai_content` takes `input_messages`, `output_messages`, `system_instructions`, `tool_definitions`, `tool_call_arguments` and `tool_call_result` and sets the matching `gen_ai.*` span attributes instead of emitting `gen_ai.content.prompt` / `gen_ai.content.completion` events.
