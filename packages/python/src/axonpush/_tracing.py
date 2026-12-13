@@ -1,6 +1,6 @@
 """Trace propagation primitives for the AxonPush SDK.
 
-A :class:`TraceContext` carries a UUID4 ``trace_id`` plus a random W3C-compatible span-id
+A :class:`TraceContext` carries a W3C 32-hex ``trace_id`` plus a random W3C-compatible span-id
 generator. The current context is stored in a :class:`~contextvars.ContextVar`
 so each asyncio task — and each thread that copies the parent's context —
 sees its own value.
@@ -20,15 +20,29 @@ from dataclasses import dataclass, field
 _current_trace: ContextVar["TraceContext | None"] = ContextVar("_current_trace", default=None)
 
 
+def _new_trace_id() -> str:
+    """The active OpenTelemetry trace id when a span is running, else a fresh W3C trace id."""
+    try:
+        from opentelemetry import trace as otel_trace
+
+        ctx = otel_trace.get_current_span().get_span_context()
+        if ctx.is_valid:
+            return format(ctx.trace_id, "032x")
+    except ImportError:
+        pass
+    return uuid.uuid4().hex
+
+
 @dataclass
 class TraceContext:
     """A correlation context shared across SDK calls.
 
     Attributes:
-        trace_id: A UUID4 string. Generated automatically when not supplied.
+        trace_id: A W3C 32-hex trace id. Generated automatically when not supplied,
+            from the active OpenTelemetry span when there is one.
     """
 
-    trace_id: str = field(default_factory=lambda: str(uuid.uuid4()))
+    trace_id: str = field(default_factory=_new_trace_id)
 
     def next_span_id(self) -> str:
         """Return a fresh W3C-compatible span identifier.

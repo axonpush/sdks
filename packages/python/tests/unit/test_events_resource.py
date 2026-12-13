@@ -66,9 +66,9 @@ class TestPublishBody:
         assert body.identifier == "greet"
         assert body.channel_id == CHANNEL_ID
         assert body.payload.additional_properties == {"hello": "world"}
-        # trace_id auto-generated when none was provided (UUID4 string)
         assert isinstance(body.trace_id, str)
-        assert len(body.trace_id) == 36 and body.trace_id.count("-") == 4
+        assert len(body.trace_id) == 32
+        int(body.trace_id, 16)
         # Optional fields default to UNSET
         assert body.agent_id is UNSET
         assert isinstance(body.span_id, str)
