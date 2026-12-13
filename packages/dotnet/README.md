@@ -171,6 +171,28 @@ On serverless hosts (AWS Lambda and friends) the batch processor's exit flush is
 
 The OTel-native path above is the recommended way to send traces. The legacy per-framework event-model exporter (`AxonPushSpanExporter` / `AddAxonPushExporter`, which maps `Activity` events to `/event` payloads) still works and is kept for compatibility, but it is being superseded by OTel-native. Frame it as the compatibility path: keep it if you already depend on channel fan-out on the events plane, otherwise reach for `AxonPush.Otel.Telemetry`. Traces from both land in the same trace views (`GET /traces`); the server reconciles them through the OTLP normalizer, so you can migrate call sites incrementally without a gap in your traces.
 
+## Agent runs
+
+`client.Agents` records an agent run with GenAI semantic-convention names, without setting up OpenTelemetry. A run sends `agent.start` and `agent.end`; model calls become `chat` spans with token usage and cost; tool calls become `execute_tool` spans with arguments, result and duration; `SubAgentAsync` records an `agent.handoff` and runs the sub-agent as a child. An exception thrown in a run or tool marks it failed, is reported once as `agent.error`, and is rethrown.
+
+```csharp
+using AxonPush.Agents;
+
+var answer = await client.Agents.RunAsync("planner", async run =>
+{
+    run.ModelCall("gpt-4o-mini", provider: "openai", inputTokens: 120, outputTokens: 45, costUsd: 0.0123,
+        inputMessages: messages, outputMessages: reply, duration: elapsed);
+
+    var flights = await run.ToolAsync("search_flights", new { from = "CCU", to = "LBA" },
+        () => flightApi.SearchAsync("CCU", "LBA"));
+
+    await run.SubAgentAsync("booker", booker => BookAsync(booker, flights));
+    return "Booked";
+}, input: "Plan a trip to Leeds");
+```
+
+Each run and tool call is the current `Activity` while it executes, so `ILogger` records and other events inside it attach to its span, and a run started inside an OpenTelemetry span joins that trace. Events are sent in the background and awaited when the outermost run finishes; publishing failures never fail the agent. When `costUsd` is omitted the server estimates it from the model price list. See [`samples/AgentRun`](samples/AgentRun).
+
 ## Logging (`ILogger`)
 
 `AddAxonPush()` on `ILoggingBuilder` sends `Microsoft.Extensions.Logging` records as `app.log` events. Each record carries its level (as OTel severity), formatted message, message template, structured state, scope values and exception (`exception.type`, `exception.message`, `exception.stacktrace`). Records logged inside an `Activity` or OpenTelemetry span take its trace and span ids, so they appear on that span in the trace view. Records are buffered and sent in the background; logging never waits on the network.
@@ -226,7 +248,7 @@ Spans carry the OpenTelemetry GenAI semantic-convention attributes: `gen_ai.syst
 
 ## Sample app
 
-See [`samples/SemanticKernelChat`](samples/SemanticKernelChat) for an end-to-end console REPL with Azure OpenAI as the default backend and an inline `GetTime` kernel function for function-call spans.
+[`samples/AgentRun`](samples/AgentRun) records a planner agent with a model call, a tool call and a failing sub-agent through `client.Agents` and `ILogger`. See [`samples/SemanticKernelChat`](samples/SemanticKernelChat) for an end-to-end console REPL with Azure OpenAI as the default backend and an inline `GetTime` kernel function for function-call spans.
 
 ## Telemetry is sent in full
 

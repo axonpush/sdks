@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Add `client.Agents`: `RunAsync` records an agent run (`agent.start` / `agent.end`), `ModelCall` a `chat` span with tokens and cost, `ToolAsync` an `execute_tool` span with arguments, result and duration, and `SubAgentAsync` an `agent.handoff` plus a child run. Runs and tool calls are the current `Activity` while they execute, exceptions are reported once and rethrown, and publishing happens in the background. New `samples/AgentRun`.
 - Add an `ILogger` provider: `ILoggingBuilder.AddAxonPush(...)` publishes log records as `app.log` events with severity, message, template, structured state, scopes and exception attributes, joined to the active Activity's trace and span. Records are queued and sent in the background.
 - `AxonPushSpanExporterOptions.ChannelId` is optional. The legacy span exporter falls back to the client's `ChannelId`, then to the organization's default channel, instead of throwing.
 - Add `client.Traces` (`ListAsync`, `GetAsync`, `GroupsAsync`, `GroupMembersAsync`) and `client.Errors` (`ListAsync`, `GetAsync`, `EventsAsync`, `TriageAsync`), generated from the server contract. Multi-value query filters are sent as repeated parameters and booleans as `true`/`false`.

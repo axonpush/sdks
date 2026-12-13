@@ -29,6 +29,7 @@ public sealed class AxonPushClient : IDisposable, IAsyncDisposable
         ArgumentNullException.ThrowIfNull(options);
         _transport = new AxonPushTransport(options, httpClient, loggerFactory);
         Events = new EventsResource(_transport);
+        Agents = new Agents.AgentsResource(Events);
         Audit = new AuditResource(_transport);
         AuditProduct = new AuditProductResource(_transport);
         Workspaces = new WorkspacesResource(_transport);
@@ -45,6 +46,9 @@ public sealed class AxonPushClient : IDisposable, IAsyncDisposable
 
     /// <summary>The events resource (POST /event).</summary>
     public EventsResource Events { get; }
+
+    /// <summary>Agent runs, model calls, tool calls and sub-agent handoffs as GenAI events.</summary>
+    public Agents.AgentsResource Agents { get; }
     public AuditResource Audit { get; }
     public AuditProductResource AuditProduct { get; }
     public WorkspacesResource Workspaces { get; }
