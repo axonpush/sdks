@@ -70,7 +70,7 @@ public static class AxonPushServiceCollectionExtensions
                 .ConfigureResource(r => r.AddService(serviceName, serviceVersion: serviceVersion))
                 .AddAxonPushExporter(client, opts =>
                 {
-                    var configured = new AxonPushSpanExporterOptions { ChannelId = string.Empty };
+                    var configured = new AxonPushSpanExporterOptions();
                     configureExporter(configured);
                     opts.ChannelId = configured.ChannelId;
                     opts.ServiceName = configured.ServiceName ?? serviceName;

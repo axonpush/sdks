@@ -52,12 +52,8 @@ public static class AxonPushExporterTracerProviderBuilderExtensions
 
     private static AxonPushSpanExporterOptions CreateExporterOptions(Action<AxonPushSpanExporterOptions> configure)
     {
-        var options = new AxonPushSpanExporterOptions { ChannelId = string.Empty };
+        var options = new AxonPushSpanExporterOptions();
         configure(options);
-        if (string.IsNullOrWhiteSpace(options.ChannelId))
-        {
-            throw new InvalidOperationException("AxonPushSpanExporterOptions.ChannelId must be set.");
-        }
         return options;
     }
 }

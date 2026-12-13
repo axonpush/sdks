@@ -26,10 +26,6 @@ public sealed class AxonPushSpanExporter : BaseExporter<Activity>
     {
         ArgumentNullException.ThrowIfNull(client);
         ArgumentNullException.ThrowIfNull(options);
-        if (string.IsNullOrWhiteSpace(options.ChannelId))
-        {
-            throw new ArgumentException("ChannelId is required.", nameof(options));
-        }
 
         _client = client;
         _options = options;
@@ -64,7 +60,7 @@ public sealed class AxonPushSpanExporter : BaseExporter<Activity>
             {
                 Identifier = activity.SpanId.ToHexString(),
                 Payload = payload,
-                ChannelId = _options.ChannelId,
+                ChannelId = string.IsNullOrWhiteSpace(_options.ChannelId) ? null : _options.ChannelId,
                 EventType = EventType.AppSpan,
                 TraceId = activity.TraceId.ToHexString(),
                 SpanId = activity.SpanId.ToHexString(),

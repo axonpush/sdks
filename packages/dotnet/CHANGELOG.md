@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- `AxonPushSpanExporterOptions.ChannelId` is optional. The legacy span exporter falls back to the client's `ChannelId`, then to the organization's default channel, instead of throwing.
 - Add `client.Traces` (`ListAsync`, `GetAsync`, `GroupsAsync`, `GroupMembersAsync`) and `client.Errors` (`ListAsync`, `GetAsync`, `EventsAsync`, `TriageAsync`), generated from the server contract. Multi-value query filters are sent as repeated parameters and booleans as `true`/`false`.
 - Published events always carry W3C trace and span ids. Without an explicit `TraceId` they join the active `Activity` (OpenTelemetry span): logs (`app.log`, `agent.log`) take its span id and other events become its children. With no Activity a fresh 32-hex trace id is minted. Events used to go out with no trace id at all, so they never appeared in trace views or next to the spans of the same run. Request contexts also ignore non-W3C (hierarchical) Activities instead of recording an all-zero trace id.
 - `PublishRequest.ChannelId` is optional. It falls back to `AxonPushOptions.ChannelId` (`AXONPUSH_CHANNEL_ID`), which was read but never used, then to the organization's default channel.
