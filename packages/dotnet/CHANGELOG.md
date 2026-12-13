@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.0.9] - 2026-12-14
 
 - Telemetry is sent in full. Remove `ContentCaptureMode`, `AxonPushTelemetryOptions.ContentCapture`, `AxonPushTelemetryOptions.MaxContentLength`, `AxonPushSpanExporterOptions.ContentCapture`, `TelemetryHandle.ContentCapture` and `TelemetryHandle.MaxContentLength`. Nothing is dropped, previewed (`[REDACTED_PREVIEW]`) or truncated (`[TRUNCATED]`) any more.
 - Credential masking now matches the server: secret-named keys (including dotted forms such as `http.request.header.authorization`), Bearer tokens, JWTs, `ak_` keys, PEM private keys and the values of secret-looking URL query parameters become `[REDACTED]`. Other query parameters stay visible. `RedactKeys` still adds extra key names.

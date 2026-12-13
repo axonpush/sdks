@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.0.22] - 2026-12-14
 
 - New trace ids are W3C 32-hex instead of UUID4 and reuse the active OpenTelemetry span's trace id, so published events join the spans of the same run. Log records from the logging and structlog handlers carry the active span's ids.
 - **Breaking:** telemetry is always sent in full. Removed `content_capture_mode`, `max_content_length`, the `redacted` preview mode and the `AXONPUSH_CONTENT_CAPTURE` / `AXONPUSH_MAX_CONTENT_LENGTH` environment variables, along with `content_capture` on `configure_telemetry` and `content_capture_default` on integration manifests. Nothing is dropped, previewed or truncated on the client.

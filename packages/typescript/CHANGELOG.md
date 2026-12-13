@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.0.15] - 2026-12-14
 
 - **Breaking:** telemetry is sent in full, as given. Removed `contentCaptureMode`, `maxContentLength`, the `AXONPUSH_CONTENT_CAPTURE` and `AXONPUSH_MAX_CONTENT_LENGTH` environment variables, the `redacted` preview mode (`[REDACTED_PREVIEW]`) and `[TRUNCATED]` cutting. `configureTelemetry` no longer takes `contentCapture`.
 - Credential masking now matches the server: secret-named keys (including dotted forms such as `http.request.header.authorization`), Bearer tokens, JWTs, `ak_` keys and private keys are masked, and only the values of secret-looking URL query parameters are replaced, keeping other parameters. `redactKeys` / `AXONPUSH_REDACT_KEYS` still mask extra keys. New exports in `redaction.ts`: `maskCredentials`, `maskText`, `isSecretKey`; `redactTelemetry` in that module is removed (`client.redactTelemetry` remains).
