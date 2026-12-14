@@ -20,6 +20,18 @@ from dataclasses import dataclass, field
 _current_trace: ContextVar["TraceContext | None"] = ContextVar("_current_trace", default=None)
 
 
+def active_otel_span_ids() -> tuple[str, str] | None:
+    """Trace and span id of the active OpenTelemetry span, when there is one."""
+    try:
+        from opentelemetry import trace as otel_trace
+    except ImportError:
+        return None
+    ctx = otel_trace.get_current_span().get_span_context()
+    if not ctx.is_valid:
+        return None
+    return format(ctx.trace_id, "032x"), format(ctx.span_id, "016x")
+
+
 def _new_trace_id() -> str:
     """The active OpenTelemetry trace id when a span is running, else a fresh W3C trace id."""
     try:

@@ -1,11 +1,11 @@
 import type { EventType } from "../index.js";
 import { logger as sdkLogger } from "../logger.js";
 import type { PublishParams } from "../resources/events.js";
+import { logTraceIds } from "../tracing.js";
 import {
   coerceChannelId,
   dispatchPublish,
   type IntegrationConfig,
-  initTrace,
   inPublisherScope,
   makePublisher,
 } from "./_base.js";
@@ -105,7 +105,6 @@ export async function createAxonPushWinstonTransport(
 
   const client = config.client;
   const channelId = coerceChannelId(config.channelId);
-  const trace = initTrace(config.traceId);
   const eventType: EventType = "app.log";
   const holder = makePublisher(client, config, "winstonTransport");
 
@@ -156,8 +155,7 @@ export async function createAxonPushWinstonTransport(
           identifier: "winston",
           payload: payload as Record<string, never>,
           channelId,
-          traceId: trace.traceId,
-          spanId: trace.nextSpanId(),
+          ...logTraceIds(config.traceId),
           eventType,
           metadata: { framework: "winston" } as unknown as Record<string, never>,
         };

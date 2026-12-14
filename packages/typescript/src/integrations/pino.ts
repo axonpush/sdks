@@ -2,12 +2,12 @@ import type { AxonPush } from "../client.js";
 import type { EventType } from "../index.js";
 import { logger as sdkLogger } from "../logger.js";
 import type { PublishParams } from "../resources/events.js";
+import { logTraceIds } from "../tracing.js";
 import {
   type ChannelIdInput,
   coerceChannelId,
   dispatchPublish,
   type IntegrationConfig,
-  initTrace,
   inPublisherScope,
   makePublisher,
   type PublisherHolder,
@@ -76,7 +76,6 @@ export interface AxonPushPinoStream {
 export function createAxonPushPinoStream(config: PinoStreamConfig): AxonPushPinoStream {
   const client = config.client;
   const channelId = coerceChannelId(config.channelId);
-  const trace = initTrace(config.traceId);
   const eventType: EventType = "app.log";
   const holder = makePublisher(client, config, "pinoStream");
 
@@ -96,7 +95,7 @@ export function createAxonPushPinoStream(config: PinoStreamConfig): AxonPushPino
     try {
       record = JSON.parse(trimmed);
     } catch {
-      emit(client, holder, channelId, trace, eventType, {
+      emit(client, holder, channelId, config.traceId, eventType, {
         severityNumber: 9,
         severityText: "INFO",
         body: trimmed,
@@ -117,7 +116,7 @@ export function createAxonPushPinoStream(config: PinoStreamConfig): AxonPushPino
     if (hostname !== undefined) attributes["host.name"] = hostname;
     if (pid !== undefined) attributes["process.pid"] = pid;
 
-    emit(client, holder, channelId, trace, eventType, {
+    emit(client, holder, channelId, config.traceId, eventType, {
       timeUnixNano: typeof time === "number" ? String(time * 1_000_000) : undefined,
       severityNumber: severity.number,
       severityText: severity.text,
@@ -142,7 +141,7 @@ function emit(
   client: AxonPush,
   holder: PublisherHolder,
   channelId: ChannelIdInput,
-  trace: ReturnType<typeof initTrace>,
+  traceId: string | undefined,
   eventType: EventType,
   payload: Record<string, unknown>,
 ): void {
@@ -151,8 +150,7 @@ function emit(
       identifier: "pino",
       payload: payload as Record<string, never>,
       channelId: coerceChannelId(channelId),
-      traceId: trace.traceId,
-      spanId: trace.nextSpanId(),
+      ...logTraceIds(traceId),
       eventType,
       metadata: { framework: "pino" } as unknown as Record<string, never>,
     };

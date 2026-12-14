@@ -17,7 +17,7 @@ from axonpush._internal.api.models import (
 )
 from axonpush._internal.api.types import UNSET
 from axonpush._internal.transport import environment_header
-from axonpush._tracing import get_or_create_trace
+from axonpush._tracing import active_otel_span_ids, current_trace, get_or_create_trace
 from axonpush._evidence_context import task_metadata
 from axonpush.request_context import capture_event
 from axonpush.models import Event, EventType
@@ -59,6 +59,9 @@ def _build_event_body(
     expires_at: datetime | None = None,
 ) -> EventBody:
     """Assemble the generated :class:`EventBody` with ``UNSET`` for omitted optionals."""
+    otel = active_otel_span_ids() if trace_id is None and current_trace() is None else None
+    if parent_span_id is None and otel is not None:
+        parent_span_id = otel[1]
     trace = get_or_create_trace(trace_id)
     resolved_trace = trace.trace_id
     resolved_span = span_id if span_id is not None else trace.next_span_id()

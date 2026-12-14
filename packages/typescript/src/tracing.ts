@@ -1,6 +1,44 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { createHash, randomBytes } from "node:crypto";
 
+const OTEL_API = Symbol.for("opentelemetry.js.api.1");
+const OTEL_SPAN = Symbol.for("OpenTelemetry Context Key SPAN");
+
+/** Trace and span id of the active OpenTelemetry span, when the app runs one. */
+export interface OtelSpanIds {
+  traceId: string;
+  spanId: string;
+}
+
+/**
+ * Read the active OpenTelemetry span through the API's global registry, so
+ * the SDK needs no hard dependency on `@opentelemetry/api`.
+ */
+export function activeOtelSpan(): OtelSpanIds | undefined {
+  try {
+    const api = (
+      globalThis as Record<symbol, { context?: { active?: () => unknown } } | undefined>
+    )[OTEL_API];
+    const ctx = api?.context?.active?.() as { getValue?: (key: symbol) => unknown } | undefined;
+    const span = ctx?.getValue?.(OTEL_SPAN) as
+      | { spanContext?: () => { traceId?: string; spanId?: string } }
+      | undefined;
+    const sc = span?.spanContext?.();
+    const traceId = sc?.traceId ?? "";
+    const spanId = sc?.spanId ?? "";
+    if (
+      /^[0-9a-f]{32}$/.test(traceId) &&
+      !/^0+$/.test(traceId) &&
+      /^[0-9a-f]{16}$/.test(spanId) &&
+      !/^0+$/.test(spanId)
+    )
+      return { traceId, spanId };
+  } catch {
+    return undefined;
+  }
+  return undefined;
+}
+
 /**
  * Per-async-flow trace context using W3C-compatible trace and span ids.
  */
@@ -9,17 +47,17 @@ export class TraceContext {
   readonly traceId: string;
 
   /**
-   * @param traceId Optional seed trace id; when omitted a fresh UUID is
-   *   generated. Useful for stitching together upstream and downstream traces.
+   * @param traceId Optional seed trace id. When omitted, the active
+   *   OpenTelemetry span's trace id is used, else a fresh 32-hex id.
    */
   constructor(traceId?: string) {
-    this.traceId = traceId ?? randomBytes(16).toString("hex");
+    this.traceId = traceId ?? activeOtelSpan()?.traceId ?? randomBytes(16).toString("hex");
   }
 
   /**
    * Mint a fresh span id within this trace.
    *
-   * @returns A UUID identifying a single logical operation under {@link traceId}.
+   * @returns A 16-hex id identifying a single logical operation under {@link traceId}.
    */
   nextSpanId(): string {
     return randomBytes(8).toString("hex");
@@ -97,4 +135,20 @@ export function withTrace<T>(seedTraceId: string | undefined, fn: () => T): T {
 /** Run detached worker work without inheriting its creator's request trace. */
 export function withoutTrace<T>(work: () => T): T {
   return storage.exit(work);
+}
+
+/**
+ * Trace and span id for one log record: the configured trace when given, else
+ * the active OpenTelemetry span (the log takes its span id), else the bound
+ * trace, else a fresh trace.
+ */
+export function logTraceIds(configuredTraceId?: string): OtelSpanIds {
+  if (configuredTraceId) {
+    const t = new TraceContext(configuredTraceId);
+    return { traceId: t.traceId, spanId: t.nextSpanId() };
+  }
+  const otel = activeOtelSpan();
+  if (otel) return otel;
+  const t = currentTrace() ?? new TraceContext();
+  return { traceId: t.traceId, spanId: t.nextSpanId() };
 }

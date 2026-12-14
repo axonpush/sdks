@@ -4,6 +4,7 @@ import type { EventBody, EventsSearchData } from "../_internal/api/types.gen.js"
 import { taskMetadata } from "../evidence-context.js";
 import type { Event, EventDetails, EventType, SearchEventsOutputBody } from "../models.js";
 import { captureContextEvent } from "../request-context.js";
+import { activeOtelSpan, currentTrace } from "../tracing.js";
 import type { ResourceClient } from "./_client.js";
 
 /** Parameters accepted by {@link EventsResource.publish}. */
@@ -18,6 +19,8 @@ export interface PublishParams {
   channelId: string;
   /** Logical agent that produced this event. */
   agentId?: string;
+  /** Agent name, sent as `gen_ai.agent.name` so the event is grouped under that agent. */
+  agentName?: string;
   /** Trace UUID to attach this event to. Auto-generated when omitted. */
   traceId?: string;
   /** Span ID. Auto-generated from the trace context when omitted. */
@@ -116,10 +119,12 @@ export class EventsResource {
    */
   async publish(params: PublishParams): Promise<Event | null> {
     params = captureContextEvent(this.client, params);
+    const otel = params.traceId === undefined && !currentTrace() ? activeOtelSpan() : undefined;
     const trace = this.client.getOrCreateTrace(params.traceId);
 
     const hasMeta =
       params.metadata !== undefined ||
+      params.agentName !== undefined ||
       params.promptId !== undefined ||
       params.promptVersionId !== undefined ||
       params.parentEventId !== undefined;
@@ -129,6 +134,7 @@ export class EventsResource {
         ? {
             ...contextMeta,
             ...(params.metadata ?? {}),
+            ...(params.agentName === undefined ? {} : { "gen_ai.agent.name": params.agentName }),
             ...(params.promptId === undefined ? {} : { "gen_ai.prompt.id": params.promptId }),
             ...(params.promptVersionId === undefined
               ? {}
@@ -148,7 +154,9 @@ export class EventsResource {
       eventType: params.eventType ?? "custom",
       sync: params.sync ?? false,
       ...(params.agentId !== undefined ? { agentId: params.agentId } : {}),
-      ...(params.parentSpanId !== undefined ? { parentSpanId: params.parentSpanId } : {}),
+      ...((params.parentSpanId ?? otel?.spanId) !== undefined
+        ? { parentSpanId: params.parentSpanId ?? otel?.spanId }
+        : {}),
       dedupKey: params.dedupKey || randomUUID(),
       ...(params.occurredAt !== undefined ? { occurredAt: params.occurredAt } : {}),
       ...(params.expiresAt !== undefined ? { expiresAt: params.expiresAt } : {}),

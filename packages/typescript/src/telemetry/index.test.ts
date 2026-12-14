@@ -300,3 +300,38 @@ it("native OTLP exporter does not forward credentials to redirect targets", asyn
     await destination.close();
   }
 });
+
+describe("configureTelemetry on an OpenTelemetry 2.x provider", () => {
+  it("appends to the provider's span processors when addSpanProcessor is gone", async () => {
+    const processors: unknown[] = [];
+    const tracer = new NodeTracerProvider().getTracer("x");
+    const provider = {
+      _activeSpanProcessor: { _spanProcessors: processors },
+      getTracer: () => tracer,
+    } as unknown as TracerProvider;
+    const handle = await configureTelemetry({
+      baseUrl: "http://127.0.0.1:9",
+      apiKey: "ak_test",
+      channelId: "ch_test",
+      tracerProvider: provider,
+    });
+    try {
+      expect(processors).toHaveLength(1);
+    } finally {
+      await handle.shutdown();
+    }
+  });
+
+  it("refuses a provider it cannot attach to", async () => {
+    const provider = {
+      getTracer: () => new NodeTracerProvider().getTracer("x"),
+    } as unknown as TracerProvider;
+    await expect(
+      configureTelemetry({
+        baseUrl: "http://127.0.0.1:9",
+        apiKey: "ak_test",
+        tracerProvider: provider,
+      }),
+    ).rejects.toThrow("does not support installing a span processor");
+  });
+});

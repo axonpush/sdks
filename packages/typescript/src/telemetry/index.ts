@@ -127,6 +127,8 @@ const INSTALLED = new WeakMap<
 
 interface ProviderLike extends TracerProvider {
   addSpanProcessor?(processor: OtelProcessor): void;
+  register?(): void;
+  _activeSpanProcessor?: { _spanProcessors?: OtelProcessor[] };
 }
 
 /**
@@ -206,8 +208,9 @@ interface Otel {
     getTracerProvider(): TracerProvider;
     setGlobalTracerProvider(provider: TracerProvider): boolean;
   };
-  Resource: new (attrs: Record<string, string>) => unknown;
-  NodeTracerProvider: new (config?: { resource?: unknown }) => TracerProvider;
+  Resource?: new (attrs: Record<string, string>) => unknown;
+  resourceFromAttributes?: (attrs: Record<string, string>) => unknown;
+  NodeTracerProvider: new (config?: { resource?: unknown }) => ProviderLike;
   BatchSpanProcessor: new (exporter: unknown) => OtelProcessor;
   OTLPTraceExporter: new (config: {
     url: string;
@@ -247,6 +250,7 @@ async function loadOtel(): Promise<Otel> {
   return {
     trace: api.trace as Otel["trace"],
     Resource: resources.Resource as Otel["Resource"],
+    resourceFromAttributes: resources.resourceFromAttributes as Otel["resourceFromAttributes"],
     NodeTracerProvider: node.NodeTracerProvider as Otel["NodeTracerProvider"],
     BatchSpanProcessor: base.BatchSpanProcessor as Otel["BatchSpanProcessor"],
     OTLPTraceExporter: exporter.OTLPTraceExporter as Otel["OTLPTraceExporter"],
@@ -264,10 +268,31 @@ function resolveProvider(otel: Otel, options: ConfigureTelemetryOptions): Tracer
   if (options.environment) attrs["deployment.environment.name"] = options.environment;
   if (options.serviceVersion) attrs["service.version"] = options.serviceVersion;
 
-  const resource = new otel.Resource(attrs);
-  const provider = new otel.NodeTracerProvider({ resource });
-  otel.trace.setGlobalTracerProvider(provider);
+  const resource = otel.resourceFromAttributes
+    ? otel.resourceFromAttributes(attrs)
+    : otel.Resource
+      ? new otel.Resource(attrs)
+      : undefined;
+  const provider = new otel.NodeTracerProvider(resource === undefined ? {} : { resource });
+  if (typeof provider.register === "function") provider.register();
+  else otel.trace.setGlobalTracerProvider(provider);
   return provider;
+}
+
+// OpenTelemetry JS 2.x removed addSpanProcessor; processors go in the
+// constructor. For a provider that already exists we append to its
+// MultiSpanProcessor, which every tracer it hands out shares.
+function attachProcessor(provider: ProviderLike, processor: OtelProcessor): boolean {
+  if (typeof provider.addSpanProcessor === "function") {
+    provider.addSpanProcessor(processor);
+    return true;
+  }
+  const list = provider._activeSpanProcessor?._spanProcessors;
+  if (Array.isArray(list)) {
+    list.push(processor);
+    return true;
+  }
+  return false;
 }
 
 function unwrapDelegate(provider: TracerProvider): TracerProvider {
@@ -276,7 +301,11 @@ function unwrapDelegate(provider: TracerProvider): TracerProvider {
 }
 
 function isSdkProvider(provider: TracerProvider): provider is ProviderLike {
-  return typeof (provider as ProviderLike).addSpanProcessor === "function";
+  const p = provider as ProviderLike;
+  return (
+    typeof p.addSpanProcessor === "function" ||
+    Array.isArray(p._activeSpanProcessor?._spanProcessors)
+  );
 }
 
 function installProcessor(
@@ -299,7 +328,7 @@ function installProcessor(
   if (entry && (entry.apiKey !== cfg.apiKey || entry.client !== cfg.client))
     throw new Error("Telemetry provider already configured with different credentials");
   if (!entry) {
-    if (typeof provider.addSpanProcessor !== "function")
+    if (!isSdkProvider(provider))
       throw new Error("Tracer provider does not support installing a span processor");
     const headers: Record<string, string> = {};
     if (cfg.apiKey) headers["X-API-Key"] = cfg.apiKey;
@@ -323,7 +352,7 @@ function installProcessor(
         originalStart?.(span, parent);
       };
     }
-    provider.addSpanProcessor(processor);
+    attachProcessor(provider, processor);
     entry = { processor, apiKey: cfg.apiKey, refs: 0, client: cfg.client };
     registry.set(key, entry);
   }
