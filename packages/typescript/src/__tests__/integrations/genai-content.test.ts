@@ -244,6 +244,16 @@ describe("full GenAI content under semconv names", () => {
     ]);
   });
 
+  it("Google ADK callbacks name the running agent", async () => {
+    const { client, payload } = fake();
+    const callbacks = axonPushADKCallbacks({ client, channelId: "ch" });
+    callbacks.beforeAgent({ name: "assistant" });
+    callbacks.beforeTool({ name: "lookup" }, { id: 1 });
+    await settle();
+    expect(payload("agent.start")["gen_ai.agent.name"]).toBe("assistant");
+    expect(payload("tool.lookup.start")["gen_ai.agent.name"]).toBe("assistant");
+  });
+
   it("Google ADK callbacks", async () => {
     const { client, payload } = fake();
     const callbacks = axonPushADKCallbacks({ client, channelId: "ch" });
