@@ -30,6 +30,11 @@ class TestSyncHandler:
         assert call["span_id"] == str(run_id)
         assert call["metadata"]["langchain_run_id"] == str(run_id)
 
+    def test_events_carry_the_agent_name(self, fake_sync_client: FakeSyncClient) -> None:
+        h = AxonPushCallbackHandler(fake_sync_client, "ch_x", agent_id="support", mode="sync")
+        h.on_chain_start({"name": "MyChain"}, {"q": "hi"}, run_id=uuid.uuid4())
+        assert fake_sync_client.events.calls[0]["agent_name"] == "support"
+
     def test_parent_run_id_becomes_parent_span_id(self, fake_sync_client: FakeSyncClient) -> None:
         h = AxonPushCallbackHandler(fake_sync_client, "ch_x", mode="sync")
         run_id = uuid.uuid4()

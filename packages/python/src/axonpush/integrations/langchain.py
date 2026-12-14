@@ -117,6 +117,7 @@ def _publish_kwargs(
         "payload": payload,
         "channel_id": channel_id,
         "agent_id": agent_id,
+        "agent_name": agent_id,
         "trace_id": trace_id,
         "span_id": span_id,
         "event_type": event_type,

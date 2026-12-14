@@ -2,6 +2,7 @@
 
 ## [0.0.22] - 2026-12-14
 
+- The LangChain, LangGraph, Deep Agents, CrewAI, OpenAI Agents and Anthropic integrations send the agent as `agent_name`, so their events appear under that agent instead of with no agent.
 - `events.publish` takes `agent_name`, sent as `gen_ai.agent.name`, so published events are grouped under that agent. `agent_id` stays the agent's id.
 - `AxonPushLoggingHandler` built without `client=` and the RQ publisher no longer require `AXONPUSH_TENANT_ID`; the API key already names its organization.
 - Events published inside an active OpenTelemetry span now nest under it (`parent_span_id` is the span's id) as well as joining its trace, matching the .NET and TypeScript SDKs.

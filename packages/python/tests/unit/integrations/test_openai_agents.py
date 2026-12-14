@@ -35,6 +35,7 @@ class TestRunHooks:
         assert call["identifier"] == "agent.run.start"
         assert call["event_type"].value == "agent.start"
         assert call["agent_id"] == "planner"
+        assert call["agent_name"] == "planner"
         assert call["payload"]["model"] == "gpt-4"
         await hooks.close()
 

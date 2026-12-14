@@ -225,6 +225,7 @@ class AxonPushRunHooks(RunHooks[Any]):
                 "payload": payload,
                 "channel_id": self._channel_id,
                 "agent_id": agent_id or self._default_agent_id or "openai-agent",
+                "agent_name": agent_id or self._default_agent_id or "openai-agent",
                 "trace_id": self._trace.trace_id,
                 "span_id": self._trace.next_span_id(),
                 "event_type": event_type,

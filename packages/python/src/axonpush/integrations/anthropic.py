@@ -163,6 +163,7 @@ class AxonPushAnthropicTracer:
             "payload": payload,
             "channel_id": self._channel_id,
             "agent_id": self._agent_id,
+            "agent_name": self._agent_id,
             "trace_id": self._trace.trace_id,
             "span_id": self._trace.next_span_id(),
             "event_type": event_type,
