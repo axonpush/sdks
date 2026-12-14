@@ -14,7 +14,7 @@ import {
  * Returns a `LanguageModelMiddleware` you can pass to `wrapLanguageModel`
  * (`ai` package) to record `generateText` / `streamText` lifecycles.
  *
- * Tested against `ai@^4`. Install:
+ * Tested against `ai` 7. Install:
  *   npm install ai
  *
  * Usage:

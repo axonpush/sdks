@@ -31,7 +31,7 @@ import { type DeclaredTaskGoal, FrameworkTaskLifecycle } from "./_task_lifecycle
  * trace metadata so that traces stitched across LangChain's own runtree
  * remain navigable in the AxonPush UI.
  *
- * Tested against `langchain@^0.3` / `@langchain/core@^0.3`. Install:
+ * Tested against `@langchain/core` 1.5. Install:
  *   npm install @langchain/core
  */
 export class AxonPushCallbackHandler {

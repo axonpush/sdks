@@ -18,7 +18,7 @@ import {
  * or per-query `Callbacks` object. Each hook emits a single AxonPush
  * event tagged with `framework: "llamaindex"`.
  *
- * Tested against `llamaindex@^0.8`. Install:
+ * Tested against `llamaindex` 0.12. Install:
  *   npm install llamaindex
  */
 export class AxonPushLlamaIndexHandler {

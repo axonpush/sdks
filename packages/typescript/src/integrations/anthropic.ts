@@ -21,7 +21,7 @@ import {
  * tool_use blocks, and any tool results the caller forwards via
  * {@link sendToolResult}.
  *
- * Tested against `@anthropic-ai/sdk@^0.30` and the Messages API
+ * Tested against `@anthropic-ai/sdk` 1.20 and the Messages API
  * streaming surface (`messages.stream({...})`).
  *
  * Install:

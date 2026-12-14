@@ -34,7 +34,7 @@ export { flushAfterInvocation } from "./_publisher.js";
  * the SDK's `consola` instance), records produced inside the publisher
  * scope are skipped so logs cannot loop back through this transport.
  *
- * Tested against `pino@^9`. Pino is an OPTIONAL peer dependency:
+ * Tested against `pino` 10. Pino is an OPTIONAL peer dependency:
  *   npm install pino
  *
  * Usage:
