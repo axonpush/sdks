@@ -179,7 +179,7 @@ class _DropTracker:
         with self._lock:
             return self._dropped
 
-    def record(self) -> None:
+    def record(self, *, at_shutdown: bool = False) -> None:
         with self._lock:
             self._dropped += 1
             now = time.monotonic()
@@ -187,9 +187,17 @@ class _DropTracker:
                 return
             dropped = self._dropped
             self._last_warn = now
+        if at_shutdown:
+            _internal_logger.warning(
+                "axonpush %s closed with records still queued; %d records dropped so far. "
+                "Call flush() before exit, or close with a longer timeout",
+                self._what,
+                dropped,
+            )
+            return
         _internal_logger.warning(
-            "axonpush %s queue full; %d records dropped so far (capacity=%d) "
-            "— consider increasing queue size or switching overflow policy",
+            "axonpush %s queue full; %d records dropped so far (capacity=%d). "
+            "Increase the queue size or change the overflow policy",
             self._what,
             dropped,
             self._capacity,
@@ -325,7 +333,7 @@ class BackgroundPublisher:
                     item = self._queue.get_nowait()
                     self._queue.task_done()
                     if item is not None:
-                        self._drops.record()
+                        self._drops.record(at_shutdown=True)
                 except queue.Empty:
                     break
         thread = self._thread
@@ -391,7 +399,7 @@ class AsyncBackgroundPublisher:
                 try:
                     await self._client.events.publish(**item)
                 except asyncio.CancelledError:
-                    self._drops.record()
+                    self._drops.record(at_shutdown=True)
                     raise
                 except Exception as exc:
                     _log_publish_failure(exc)
@@ -469,7 +477,7 @@ class AsyncBackgroundPublisher:
                 item = self._queue.get_nowait()
                 self._queue.task_done()
                 if item is not None:
-                    self._drops.record()
+                    self._drops.record(at_shutdown=True)
         self._worker = None
 
     async def close(self, timeout: Optional[float] = None) -> None:

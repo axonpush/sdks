@@ -100,7 +100,7 @@ class AxonPushRunHooks(RunHooks[Any]):
         self._publish(
             "agent.run.start",
             EventType.AGENT_START,
-            {"agent_name": agent_name, "model": getattr(agent, "model", None)},
+            {"agent_name": agent_name, "model": _model_name(getattr(agent, "model", None))},
             agent_id=agent_name,
         )
 
@@ -288,3 +288,13 @@ def _agent_tools(agent: Any) -> Any:
             entry["parameters"] = schema
         tools.append(entry)
     return tools or None
+
+
+def _model_name(model: Any) -> Optional[str]:
+    if model is None or isinstance(model, str):
+        return model
+    for attr in ("model", "model_name", "name"):
+        value = getattr(model, attr, None)
+        if isinstance(value, str) and value:
+            return value
+    return type(model).__name__

@@ -12,7 +12,7 @@ from .conftest import FakeAsyncClient  # noqa: E402
 
 
 class _FakeAgent:
-    def __init__(self, name: str, model: str | None = None) -> None:
+    def __init__(self, name: str, model: object = None) -> None:
         self.name = name
         self.model = model
 
@@ -37,6 +37,16 @@ class TestRunHooks:
         assert call["agent_id"] == "planner"
         assert call["agent_name"] == "planner"
         assert call["payload"]["model"] == "gpt-4"
+        await hooks.close()
+
+    async def test_model_objects_are_sent_by_name(self, fake_async_client: FakeAsyncClient) -> None:
+        class _Model:
+            model = "gpt-5-mini"
+
+        hooks = AxonPushRunHooks(fake_async_client, "ch_x", mode="background")
+        await hooks.on_agent_start(_Ctx(), _FakeAgent("planner", _Model()))
+        await hooks.flush(timeout=1.0)
+        assert fake_async_client.events.calls[0]["payload"]["model"] == "gpt-5-mini"
         await hooks.close()
 
     async def test_on_tool_start_and_end(self, fake_async_client: FakeAsyncClient) -> None:

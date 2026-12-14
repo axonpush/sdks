@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import os
 import sys
@@ -218,6 +219,26 @@ class TestAsyncBackgroundPublisher:
             pub.submit(_publish_kwargs(f"r_{i}"))
         await pub.aclose(timeout=2.0)
         assert len(client.events.calls) == 3
+
+    async def test_aclose_with_unsent_records_says_so(
+        self, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        class Slow:
+            async def publish(self, **_: Any) -> None:
+                await asyncio.sleep(1.0)
+
+        class SlowClient:
+            def __init__(self) -> None:
+                self.events = Slow()
+
+        caplog.set_level(logging.WARNING)
+        pub = AsyncBackgroundPublisher(SlowClient())
+        for i in range(5):
+            pub.submit(_publish_kwargs(f"q_{i}"))
+        await pub.aclose(timeout=0.05)
+        messages = [r.getMessage() for r in caplog.records]
+        assert any("closed with records still queued" in m for m in messages)
+        assert not any("queue full" in m for m in messages)
 
     async def test_aclose_is_idempotent(self) -> None:
         client = FakeAsyncClient()
