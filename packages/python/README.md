@@ -165,7 +165,7 @@ client.events.publish(
 )
 ```
 
-`get_or_create_trace()` reads the active context (set via `with TraceContext(...):`) when one exists, so framework integrations propagate the trace automatically.
+`get_or_create_trace()` returns the trace bound to the current task or thread, creating one if there is none, so framework integrations propagate the trace automatically. Pass `trace_id=` to bind a specific trace for the rest of the current context.
 
 ### Integrations
 
@@ -403,7 +403,7 @@ The SDK supports two ingest credentials:
 
 | Credential | Header | Prefix | Use |
 |---|---|---|---|
-| API key | `X-API-Key` | `ak_` | Server-side ingestion and management according to the key’s scopes. |
+| API key | `x-axonpush-api-key` | `ak_` | Server-side ingestion and management according to the key’s scopes. |
 | Public ingest token | `X-Public-Token` | `pt_` | Browser and untrusted clients. Publish-only, safe to ship in a frontend. |
 
 ```python
@@ -414,7 +414,7 @@ client = AxonPush(api_key="ak_…")
 client = AxonPush(api_key="pt_…")
 ```
 
-Both are passed via the `api_key` argument (or `AXONPUSH_API_KEY`); the SDK sends `ak_` values on `X-API-Key` and `pt_` values on `X-Public-Token`.
+Both are passed via the `api_key` argument (or `AXONPUSH_API_KEY`); the SDK sends `ak_` values on `x-axonpush-api-key` and `pt_` values on `X-Public-Token`. The server also accepts `X-API-Key` for API keys, which is what the OTLP exporter in `axonpush.telemetry` sends.
 
 ### Customer identity and request context
 

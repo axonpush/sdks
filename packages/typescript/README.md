@@ -596,11 +596,12 @@ Two ingest credentials are supported, both passed via `apiKey` (or
 
 | Credential | Header | Prefix | Use |
 |---|---|---|---|
-| API key | `X-API-Key` | `ak_` | Server-side ingestion and management according to the key’s scopes. |
+| API key | `x-axonpush-api-key` | `ak_` | Server-side ingestion and management according to the key’s scopes. |
 | Public ingest token | `X-Public-Token` | `pt_` | Browser and untrusted clients. Publish-only, safe to ship in a frontend. |
 
-The SDK routes `ak_` values to `X-API-Key` and `pt_` values to
-`X-Public-Token` by prefix. Workflow deployment, facts and workers need an `ak_` key.
+The SDK routes `ak_` values to `x-axonpush-api-key` and `pt_` values to
+`X-Public-Token` by prefix. The server also accepts `X-API-Key` for API keys,
+which is what the OTLP exporter in `@axonpush/sdk/telemetry` sends. Workflow deployment, facts and workers need an `ak_` key.
 
 ### Customer identity and request context
 
