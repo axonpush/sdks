@@ -1,7 +1,7 @@
 {
   "source": "axonpush/server",
-  "sha": "d1af706d20c47991cc78ba35801a07359207d02d",
+  "sha": "2e5acc02829bb293a4ed0b1b725027b5429ceda0",
   "ref": "master",
-  "sha256": "e39478102a6f19eddf1f4e15fdc0f4cfa8658f331159eeebe50d876f9bb27b70",
-  "workflow": "48292246858"
+  "sha256": "17e9f2eb842d35683a3277fe9b43886744e48190b5686886850759d4cc7ac719",
+  "workflow": "49307478564"
 }
