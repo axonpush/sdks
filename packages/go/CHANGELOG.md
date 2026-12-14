@@ -1,0 +1,42 @@
+# Changelog
+
+All notable changes to the axonpush Go SDK are documented here. The format
+follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning is
+[SemVer](https://semver.org/spec/v2.0.0.html).
+
+Releases are tagged `packages/go/vX.Y.Z` for the core module and
+`packages/go/otel/vX.Y.Z` for the OpenTelemetry module, as the Go toolchain
+requires for modules in a subdirectory.
+
+## [0.0.1] - Unreleased
+
+First release, at feature parity with the Python, TypeScript and .NET SDKs.
+
+- `axonpush.New` with functional options and the shared `AXONPUSH_*`
+  configuration (`AXONPUSH_TIMEOUT` in seconds, `AXONPUSH_ORG_ID` as an alias
+  of `AXONPUSH_TENANT_ID`). No organization id is required.
+- Services and models generated from `contract/openapi.sdk.json` for every
+  operation the other SDKs wrap, plus the server surfaces they reach only
+  through their generated clients (datasets, dataset exports, annotation
+  queues, evaluators, experiments, prompts, scores, monitors, insights and
+  more). `go generate` regenerates them; CI fails when they are stale.
+- `Events.Publish` with W3C trace ids that join the active span, agent name,
+  prompt ids, parent events, dedup keys and environment override. Without a
+  channel the server uses the organization's default channel.
+- Retries with the shared 250ms to 4s ladder for reads and idempotent ingest,
+  honouring `Retry-After`, inside one timeout budget. Redirects are never
+  followed, so credentials stay on the configured host.
+- Typed `*Error` with `errors.Is` sentinels (`ErrNotFound`, `ErrRateLimited`,
+  `ErrConnection`, ...), problem-details parsing and request ids.
+- Fail-open telemetry ingest: publishing, observations, identify, logs and
+  agent runs swallow connection failures by default. Management calls never do.
+- `Client.Agents.Run` records agent runs, model calls, tool calls and
+  sub-agent handoffs as GenAI events.
+- `NewLogHandler`, a `log/slog` handler that publishes `app.log` events linked
+  to the active trace.
+- `Observe`, `Identify`, `Group`, `WithRequestContext` and `EvidenceRecorder`.
+- Credential masking that matches the server, webhook signature helpers, and
+  `iter.Seq2` pagination helpers.
+- `github.com/axonpush/sdks/packages/go/otel`: OTLP/HTTP trace export to
+  `/v1/traces` with gzip and axonpush headers, GenAI span helpers and a trace
+  source that joins events and logs to the active OpenTelemetry span.
