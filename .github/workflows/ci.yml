@@ -26,6 +26,7 @@ jobs:
       ts: ${{ github.event_name == 'workflow_dispatch' && 'true' || steps.filter.outputs.ts }}
       py: ${{ github.event_name == 'workflow_dispatch' && 'true' || steps.filter.outputs.py }}
       dotnet: ${{ github.event_name == 'workflow_dispatch' && 'true' || steps.filter.outputs.dotnet }}
+      go: ${{ github.event_name == 'workflow_dispatch' && 'true' || steps.filter.outputs.go }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         if: github.event_name == 'push'
@@ -50,6 +51,11 @@ jobs:
             dotnet:
               - '.github/workflows/ci.yml'
               - 'packages/dotnet/**'
+              - 'tools/**'
+              - 'contract/**'
+            go:
+              - '.github/workflows/ci.yml'
+              - 'packages/go/**'
               - 'tools/**'
               - 'contract/**'
 
@@ -242,3 +248,44 @@ jobs:
       - run: dotnet format --no-restore --verify-no-changes
       - run: dotnet build --no-restore -warnaserror
       - run: dotnet test --no-build
+
+  go:
+    needs: changes
+    if: needs.changes.outputs.go == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: packages/go
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-go@v6
+        with:
+          go-version: '1.27.4'
+          cache-dependency-path: packages/go/otel/go.sum
+      - name: Generated client matches the contract
+        run: |
+          go generate ./...
+          if ! git diff --exit-code -- .; then
+            echo "::error::The Go client is out of date. Run go generate ./... in packages/go."
+            exit 1
+          fi
+      - name: Format
+        run: |
+          unformatted=$(gofmt -l .)
+          if [ -n "$unformatted" ]; then
+            echo "::error::gofmt needed: $unformatted"
+            exit 1
+          fi
+      - name: Vet
+        run: |
+          go vet ./...
+          (cd otel && go vet ./...)
+      - name: Staticcheck
+        run: |
+          go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./...
+          (cd otel && go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./...)
+      - name: Test
+        run: |
+          go test -race ./...
+          (cd otel && go test -race ./...)
