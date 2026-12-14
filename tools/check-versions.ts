@@ -73,7 +73,10 @@ const checks: Check[] = [
       },
       {
         file: "packages/go/otel/go.mod",
-        version: extract("packages/go/otel/go.mod", /github\.com\/axonpush\/sdks\/packages\/go v([^\s]+)/),
+        version: extract(
+          "packages/go/otel/go.mod",
+          /github\.com\/axonpush\/sdks\/packages\/go v([^\s]+)/,
+        ),
       },
     ],
   },
