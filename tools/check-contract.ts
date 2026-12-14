@@ -79,6 +79,16 @@ for (const id of operationIds) {
   if (!unwrapped.has(id) && !new RegExp(`\\b${camel(id)}\\b`).test(wrappers))
     throw new Error(`Operation ${id} needs a wrapper or an explicit unwrapped decision`);
 }
+const goCovered = new Set(
+  read("packages/go/internal/gen/operations.txt")
+    .split("\n")
+    .filter((line) => line && !line.startsWith("#"))
+    .map((line) => line.split(" ")[0]),
+);
+for (const id of operationIds) {
+  if (!unwrapped.has(id) && !goCovered.has(id))
+    throw new Error(`Operation ${id} has no Go method in packages/go/internal/gen/operations.txt`);
+}
 const legacy = operationIds.filter((id) =>
   /^(dashboards|moderation|governPolicies|spendPolicies|gateway)\./.test(id),
 );

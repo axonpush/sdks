@@ -60,6 +60,23 @@ const checks: Check[] = [
       },
     ],
   },
+  {
+    package: "github.com/axonpush/sdks/packages/go",
+    sources: [
+      {
+        file: "packages/go/version.go",
+        version: extract("packages/go/version.go", /Version = "([^"]+)"/),
+      },
+      {
+        file: "packages/go/CHANGELOG.md",
+        version: extract("packages/go/CHANGELOG.md", /^## \[(\d[^\]]*)\]/m),
+      },
+      {
+        file: "packages/go/otel/go.mod",
+        version: extract("packages/go/otel/go.mod", /github\.com\/axonpush\/sdks\/packages\/go v([^\s]+)/),
+      },
+    ],
+  },
 ];
 
 let failed = false;

@@ -74,6 +74,32 @@ function dotnetOperationsSurface(): Map<string, Set<string>> {
   return out;
 }
 
+/** TypeScript methods marked `@deprecated` are aliases newer SDKs need not copy. */
+function typescriptDeprecated(): Set<string> {
+  const out = new Set<string>();
+  for (const file of readDir("packages/typescript/src/resources", ".ts")) {
+    const text = readFileSync(join(root, "packages/typescript/src/resources", file), "utf-8");
+    for (const m of text.matchAll(/@deprecated[^\n]*\*\/\s*\n\s*(?:async\s+)?([a-zA-Z]\w*)\s*\(/g))
+      out.add(`${normalise(file.replace(/\.ts$/, ""))}.${normalise(m[1])}`);
+  }
+  return out;
+}
+
+/** Go services are `XService` types with methods across generated and hand-written files. */
+function goSurface(): Map<string, Set<string>> {
+  const out = new Map<string, Set<string>>();
+  const files = readDir("packages/go", ".go").filter((f) => !f.endsWith("_test.go"));
+  for (const file of files) {
+    const text = readFileSync(join(root, "packages/go", file), "utf-8");
+    for (const m of text.matchAll(/^func \(\w+ \*(\w+)Service\) ([A-Z]\w*)\(/gm)) {
+      const resource = normalise(m[1]);
+      if (!out.has(resource)) out.set(resource, new Set());
+      out.get(resource)?.add(normalise(m[2]));
+    }
+  }
+  return out;
+}
+
 const ts = typescriptSurface();
 const py = pythonSurface();
 
@@ -135,6 +161,23 @@ for (const resource of [
     failed = true;
   } else console.log(`  ok    dotnet ${resource} (${actual.size} methods)`);
 }
+
+const go = goSurface();
+const deprecated = typescriptDeprecated();
+for (const [resource, methods] of [...ts.entries()].sort()) {
+  if (methods.size === 0) continue;
+  const actual = go.get(resource);
+  const missing = [...methods].filter(
+    (m) => !actual?.has(m) && !deprecated.has(`${resource}.${m}`),
+  );
+  if (missing.length > 0) {
+    console.log(`  FAIL  go ${resource}: missing ${missing.sort().join(", ")}`);
+    failed = true;
+  } else console.log(`  ok    go ${resource} (${actual?.size ?? 0} methods)`);
+}
+const goOnly = [...go.keys()].filter((r) => !ts.has(r)).sort();
+if (goOnly.length > 0)
+  console.log(`  info  go also exposes generated services: ${goOnly.join(", ")}`);
 
 if (failed) {
   console.log("\nthe SDKs have drifted apart");
