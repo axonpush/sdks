@@ -4,6 +4,7 @@ node = "22"
 python = "3.12"
 uv = "latest"
 dotnet = "9"
+go = "1.27"
 
 # Codegen needs no running backend: contract/ is mirrored in from the server and
 # committed, so a fresh clone can regenerate offline.
@@ -29,8 +30,14 @@ run = [
   "mv _internal_api src/axonpush/_internal/api",
 ]
 
+[tasks."codegen:go"]
+dir = "packages/go"
+sources = ["../../contract/openapi.sdk.json", "internal/gen/main.go"]
+outputs = ["services_gen.go", "models_gen.go", "internal/gen/operations.txt"]
+run = "go generate ./..."
+
 [tasks.codegen]
-depends = ["codegen:ts", "codegen:py"]
+depends = ["codegen:ts", "codegen:py", "codegen:go"]
 run = "python3 tools/generate-operations.py"
 
 [tasks."install:ts"]
@@ -54,8 +61,12 @@ run = ["uv run ruff check .", "uv run ruff format --check ."]
 dir = "packages/dotnet"
 run = "dotnet format --verify-no-changes"
 
+[tasks."lint:go"]
+dir = "packages/go"
+run = ["test -z \"$(gofmt -l .)\"", "go vet ./...", "cd otel && go vet ./..."]
+
 [tasks.lint]
-depends = ["lint:ts", "lint:py", "lint:dotnet"]
+depends = ["lint:ts", "lint:py", "lint:dotnet", "lint:go"]
 
 [tasks."typecheck:ts"]
 dir = "packages/typescript"
@@ -80,8 +91,12 @@ run = "uv run pytest"
 dir = "packages/dotnet"
 run = "dotnet test"
 
+[tasks."test:go"]
+dir = "packages/go"
+run = ["go test ./...", "cd otel && go test ./..."]
+
 [tasks.test]
-depends = ["test:ts", "test:py", "test:dotnet"]
+depends = ["test:ts", "test:py", "test:dotnet", "test:go"]
 
 [tasks.parity]
 run = "bun run tools/surface-diff.ts"
