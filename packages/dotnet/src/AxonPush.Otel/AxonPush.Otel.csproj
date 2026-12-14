@@ -4,7 +4,7 @@
     <TargetFramework>net8.0</TargetFramework>
     <RootNamespace>AxonPush.Otel</RootNamespace>
     <AssemblyName>AxonPush.Otel</AssemblyName>
-    <Description>OpenTelemetry span exporter for AxonPush.</Description>
+    <Description>OpenTelemetry export to axonpush: OTLP traces with GenAI semantic-convention helpers.</Description>
   </PropertyGroup>
 
   <ItemGroup>

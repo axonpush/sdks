@@ -4,7 +4,7 @@
     <TargetFramework>net8.0</TargetFramework>
     <RootNamespace>AxonPush</RootNamespace>
     <AssemblyName>AxonPush</AssemblyName>
-    <Description>HTTP client for the AxonPush events API.</Description>
+    <Description>axonpush client for .NET: trace AI agent runs, publish events, send ILogger records and read traces and errors.</Description>
   </PropertyGroup>
 
   <ItemGroup>
