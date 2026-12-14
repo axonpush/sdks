@@ -1,6 +1,5 @@
 import type { AxonPush } from "../client.js";
-import type { TraceContext } from "../tracing.js";
-import { coerceChannelId, type IntegrationConfig, initTrace, safePublish } from "./_base.js";
+import { coerceChannelId, type IntegrationConfig, safePublish } from "./_base.js";
 import { jsonSafe } from "./_genai.js";
 import { AxonPushCallbackHandler } from "./langchain.js";
 
@@ -12,21 +11,19 @@ import { AxonPushCallbackHandler } from "./langchain.js";
  * traversal of a `StateGraph`. The callback uses LangChain's run-tree
  * `runId`/`parentRunId` for trace stitching.
  *
- * Tested against `@langchain/langgraph@^0.4` (which still consumes
- * LangChain.js's callback interface).
+ * Node events share the handler's trace, so one graph run is one trace.
+ * Tested against `@langchain/langgraph` 1.8.
  */
 export class AxonPushLangGraphHandler extends AxonPushCallbackHandler {
   private _client: AxonPush;
   private _channelId: string;
   private _agentId: string;
-  private _trace: TraceContext;
 
   constructor(config: IntegrationConfig) {
     super({ ...config, agentId: config.agentId ?? "langgraph" });
     this._client = config.client;
     this._channelId = coerceChannelId(config.channelId);
     this._agentId = config.agentId ?? "langgraph";
-    this._trace = initTrace(config.traceId);
   }
 
   override handleChainStart(
@@ -64,7 +61,7 @@ export class AxonPushLangGraphHandler extends AxonPushCallbackHandler {
         {
           agentId: this._agentId,
           agentName: this._agentId,
-          trace: this._trace,
+          trace: this.trace,
           metadata: {
             framework: "langgraph",
             node: nodeName,
@@ -92,7 +89,7 @@ export class AxonPushLangGraphHandler extends AxonPushCallbackHandler {
       {
         agentId: this._agentId,
         agentName: this._agentId,
-        trace: this._trace,
+        trace: this.trace,
         metadata: {
           framework: "langgraph",
           ...(runId ? { langchain_run_id: runId } : {}),

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { AxonPush } from "../../client.js";
 import { axonPushADKCallbacks } from "../../integrations/google-adk.js";
 import { AxonPushCallbackHandler } from "../../integrations/langchain.js";
+import { AxonPushLangGraphHandler } from "../../integrations/langgraph.js";
 import { AxonPushLlamaIndexHandler } from "../../integrations/llamaindex.js";
 import { AxonPushMastraExporter, AxonPushMastraHooks } from "../../integrations/mastra.js";
 import { AxonPushRunHooks } from "../../integrations/openai-agents.js";
@@ -259,6 +260,18 @@ describe("full GenAI content under semconv names", () => {
       expect.arrayContaining(["support", "writer"]),
     );
     expect(published.every((p) => p.agentName === p.agentId)).toBe(true);
+  });
+
+  it("LangGraph node and chain events share one trace", async () => {
+    const { client, published } = fake();
+    const handler = new AxonPushLangGraphHandler({ client, channelId: "ch" });
+    handler.handleChainStart({ name: "graph" }, {}, "r1", undefined, [], {
+      langgraph_node: "agent",
+    });
+    handler.handleChainEnd({}, "r1");
+    await settle();
+    expect(published.length).toBeGreaterThanOrEqual(3);
+    expect(new Set(published.map((p) => p.traceId)).size).toBe(1);
   });
 
   it("Google ADK callbacks name the running agent", async () => {

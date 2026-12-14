@@ -40,7 +40,7 @@ export class AxonPushCallbackHandler {
   private client: AxonPush;
   private channelId: string;
   private agentId: string;
-  private trace: TraceContext;
+  protected trace: TraceContext;
   private baseMeta: Record<string, unknown>;
   private tasks: FrameworkTaskLifecycle;
 
