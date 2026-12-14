@@ -1,14 +1,19 @@
 # @axonpush/sdk
 
-[AxonPush](https://axonpush.xyz) verifies that automation providers delivered what
-they promised. Deploy a workflow contract per customer process, run the handlers
-that perform side effects, send the facts your systems observe, and inspect each
-case to see whether the promised outcome was confirmed. This is the TypeScript SDK.
+TypeScript SDK for [axonpush](https://axonpush.xyz), AI agent tracing and LLM
+observability built on OpenTelemetry. Send OpenTelemetry traces from any agent
+and axonpush keeps every run whole: model calls, tool calls, hand-offs and cost
+in one trace, with the run's logs and errors linked to it. The same traces are
+what axonpush turns into de-identified training datasets you own, with lineage
+back to the source runs. When an agent claims it did something, outcome checks
+verify the claim against your system of record and alert on a mismatch.
 ESM-only, Node 20+ and Bun.
 
-Zod and Effect Schema are optional ways to author contracts. Telemetry, agent
-operations, OpenTelemetry traces and framework integrations remain supported as
-diagnostics; see [Diagnostics](#diagnostics).
+This package covers sending traces (OpenTelemetry-native export, event
+publishing, and integrations for LangChain.js, LangGraph, LlamaIndex.ts, the
+Vercel AI SDK, Mastra, Google ADK, OpenAI Agents, Anthropic, pino, winston and
+Sentry), reading traces and errors back, and the [outcome check](#outcome-checks)
+runtime with its Zod and Effect Schema contract providers.
 
 ## Install
 
@@ -18,7 +23,336 @@ npm install @axonpush/sdk
 bun add @axonpush/sdk
 ```
 
-## Workflow runtime
+The OpenTelemetry export in `@axonpush/sdk/telemetry` needs the OpenTelemetry
+JS SDK alongside it. OpenTelemetry JS 1.x and 2.x are both supported
+(`^1.18.0 || ^2.0.0` for the SDK packages):
+
+```bash
+npm install @opentelemetry/api @opentelemetry/sdk-trace-node \
+  @opentelemetry/exporter-trace-otlp-http @opentelemetry/resources
+```
+
+## Quickstart: your first trace
+
+Set an API key and the channel the trace should land in:
+
+```bash
+export AXONPUSH_API_KEY=ak_...
+export AXONPUSH_CHANNEL_ID=...   # channel UUID
+```
+
+Then configure OpenTelemetry export once at startup and wrap your model calls in
+GenAI spans. Events you publish inside an active span join that span's trace, so
+a tool call shows up in the same run as the model call around it.
+
+```ts
+import { trace } from "@opentelemetry/api";
+import { AxonPush } from "@axonpush/sdk";
+import { configureTelemetry, genaiSpan, recordGenaiResponse } from "@axonpush/sdk/telemetry";
+
+const handle = await configureTelemetry({ serviceName: "support-agent", environment: "production" });
+const client = new AxonPush();
+
+await trace.getTracer("support-agent").startActiveSpan("invoke_agent support-agent", async (run) => {
+  try {
+    const span = genaiSpan(handle.tracer(), { operation: "chat", requestModel: "gpt-4o", system: "openai" });
+    try {
+      // ... call the model ...
+      recordGenaiResponse(span, { responseModel: "gpt-4o", inputTokens: 12, outputTokens: 48 });
+    } finally {
+      span.end();
+    }
+
+    await client.events.publish({
+      identifier: "lookup_order",
+      channelId: process.env.AXONPUSH_CHANNEL_ID!,
+      agentName: "support-agent",
+      eventType: "agent.tool_call.start",
+      payload: { order_id: "o_42" },
+    });
+  } finally {
+    run.end();
+  }
+});
+
+await handle.flush();
+client.close();
+```
+
+Open the trace in the axonpush dashboard, or read it back with
+[`client.traces`](#reading-traces-and-errors). If you already use a framework, one
+of the [integrations](#integrations) records these spans and events for you.
+
+## Tracing
+
+### OpenTelemetry-native telemetry
+
+`@axonpush/sdk/telemetry` ships GenAI spans as real OTLP over HTTP to
+`${base}/v1/traces`, routed by the `X-Axonpush-Channel` header and authenticated
+by `X-API-Key`. Spans follow the OpenTelemetry GenAI semantic conventions
+(`gen_ai.*`), so they are portable to any OTLP backend, not just axonpush.
+This is the recommended way to send traces.
+
+The OpenTelemetry SDK peers load lazily, so the base SDK runs without them.
+`configureTelemetry()` reuses an existing SDK `TracerProvider` when one is
+already registered (it never replaces it) and only creates and registers a
+`NodeTracerProvider` when the app does not own OpenTelemetry. You can also
+pass `tracerProvider` explicitly. Config resolves from options, then the
+matching `AXONPUSH_BASE_URL` / `AXONPUSH_API_KEY` / `AXONPUSH_CHANNEL_ID` env
+var. Unlike Python's context manager, the caller owns the span lifecycle: call
+`span.end()`, typically in a `finally`.
+
+```ts
+import {
+  configureTelemetry,
+  genaiSpan,
+  recordGenaiResponse,
+  recordGenaiContent,
+} from "@axonpush/sdk/telemetry";
+
+// Reuses or creates a TracerProvider, attaches a batch OTLP/HTTP exporter,
+// and stamps a Resource with service.name / deployment.environment.name / service.version.
+const handle = await configureTelemetry({
+  serviceName: "my-agent",
+  environment: "prod",
+  serviceVersion: "1.4.0",
+});
+const tracer = handle.tracer();
+
+const span = genaiSpan(tracer, {
+  operation: "chat",
+  requestModel: "gpt-4o",
+  system: "openai",
+});
+try {
+  // ... call the model ...
+  recordGenaiResponse(span, {
+    responseModel: "gpt-4o",
+    inputTokens: 12,
+    outputTokens: 48,
+    cacheWriteTokens: 0,
+  });
+  recordGenaiContent(span, {
+    inputMessages: [{ role: "user", parts: [{ type: "text", content: "…" }] }],
+    outputMessages: [{ role: "assistant", parts: [{ type: "text", content: "…" }] }],
+    handle,
+  });
+} finally {
+  span.end();
+}
+
+await handle.flush(); // or handle.shutdown() on clean exit
+```
+
+`genaiSpan` also takes `agentName`, recorded as `gen_ai.agent.name`.
+`recordGenaiResponse` records usage as `gen_ai.usage.input_tokens`,
+`gen_ai.usage.output_tokens`, `gen_ai.usage.reasoning.output_tokens`,
+`gen_ai.usage.cache_read.input_tokens` and
+`gen_ai.usage.cache_creation.input_tokens`. `recordGenaiContent` sets
+`gen_ai.input.messages`, `gen_ai.output.messages`,
+`gen_ai.system_instructions`, `gen_ai.tool.definitions`,
+`gen_ai.tool.call.arguments` and `gen_ai.tool.call.result`.
+
+Content is sent in full: nothing is dropped, previewed or truncated. Only
+credentials are masked (secret-named keys including dotted forms such as
+`http.request.header.authorization`, Bearer tokens, JWTs, `ak_` keys, private
+keys and the values of secret-looking URL query parameters), with the same
+rules as the axonpush server. Pass `redactKeys` (or set `AXONPUSH_REDACT_KEYS`)
+to mask further keys.
+
+On serverless (AWS Lambda, Cloud Functions, Azure Functions) the batch
+processor's exit-time flush is unreliable because the container is frozen
+between invocations. `configureTelemetry()` logs a note when it detects
+one; call `handle.flush()` at the end of each invocation, or wrap the
+handler with `flushAfterInvocation`:
+
+```ts
+import { flushAfterInvocation } from "@axonpush/sdk/telemetry";
+
+export const handler = flushAfterInvocation(handle, async (event) => {
+  const span = genaiSpan(handle.tracer(), { operation: "chat", requestModel: "gpt-4o" });
+  try {
+    // ...
+  } finally {
+    span.end();
+  }
+});
+```
+
+### Publishing events
+
+`client.events.publish()` sends one event to a channel. Use it for tool calls,
+hand-offs and application events that are not already spans. Run the fuller
+example in `examples/01-quickstart.ts`.
+
+```ts
+import { AxonPush } from "@axonpush/sdk";
+
+const client = new AxonPush();
+const event = await client.events.publish({
+  identifier: "web_search",
+  channelId: process.env.AXONPUSH_CHANNEL_ID!,
+  agentName: "researcher",
+  eventType: "agent.tool_call.start",
+  payload: { attributes: { "operation.kind": "search" } },
+});
+console.log("published event:", event);
+client.close();
+```
+
+`agentName` is sent as `gen_ai.agent.name`, so the event is grouped under that
+agent; `agentId` is a separate optional id. `publish` also takes `traceId`,
+`spanId`, `parentSpanId`, `parentEventId` (to model hand-offs between agents),
+`dedupKey`, `metadata` and a per-event `environment`. It resolves `null`
+instead of throwing on a connection failure while `failOpen` is on (the
+default).
+
+### Trace ids
+
+Trace ids are W3C 32-hex. When you do not pass `traceId`, `publish` uses the
+trace bound to the current async flow if there is one. Otherwise it reuses the
+active OpenTelemetry span's trace id, so an event published inside a span joins
+that trace and nests under it (`parentSpanId` is the span's id). With neither,
+it mints a new trace id. To pin related events to one logical request yourself:
+
+```ts
+import { getOrCreateTrace } from "@axonpush/sdk";
+
+const trace = getOrCreateTrace();
+await client.events.publish({
+  identifier: "plan",
+  channelId,
+  traceId: trace.traceId,
+  eventType: "app.span",
+  payload: { attributes: { "operation.kind": "planning" } },
+});
+```
+
+`traceId` is propagated as `X-Axonpush-Trace-Id` and stored on every event, so
+the trace view can stitch agent runs across services.
+
+### Integrations
+
+The framework integrations live behind optional peer deps. The package
+will load fine without any of them; install the host library you want to
+wire up:
+
+```bash
+npm install @langchain/core         # for AxonPushCallbackHandler
+npm install winston winston-transport
+npm install pino
+npm install @opentelemetry/api @opentelemetry/sdk-trace-base
+npm install @sentry/node
+npm install bullmq
+npm install @anthropic-ai/sdk
+```
+
+Every integration is reachable from the package root and as a sub-path
+import for tree-shaking:
+
+```ts
+import { AxonPushCallbackHandler } from "@axonpush/sdk";
+import { AxonPushCallbackHandler } from "@axonpush/sdk/integrations/langchain";
+```
+
+| Import | What it wires up |
+|---|---|
+| `AxonPushCallbackHandler` | LangChain.js callback handler. |
+| `AxonPushLangGraphHandler` | LangGraph node lifecycle hook. |
+| `AxonPushLlamaIndexHandler` | LlamaIndex.ts callback. |
+| `AxonPushAnthropicTracer` | Wraps `@anthropic-ai/sdk` calls; records token usage and `streamMessage()`. |
+| `AxonPushRunHooks` | OpenAI Agents SDK lifecycle hooks. |
+| `axonPushMiddleware` | Vercel AI SDK middleware. |
+| `AxonPushMastraHooks` | Mastra agent hooks. |
+| `axonPushADKCallbacks` | Google ADK callback bundle. |
+| `AxonPushSpanExporter` | OTel `SpanExporter` on the event model (see [Which should I use](#which-should-i-use)). |
+| `installSentry(Sentry, opts)` | Builds the axonpush DSN from a `pt_` public ingest token (`publicToken` or `AXONPUSH_PUBLIC_TOKEN`) and calls `Sentry.init`. API keys are refused by Sentry ingest. |
+| `createAxonPushPinoStream` | pino transport stream. |
+| `createAxonPushWinstonTransport` | winston transport. |
+| `setupConsoleCapture` | Mirror `console.*` to axonpush. |
+| `BackgroundPublisher` | Bounded in-memory publish queue (used by transports). |
+| `BullMQPublisher` / `createBullMQWorker` | Forward events through a BullMQ queue (`@axonpush/sdk/integrations/bullmq`). |
+| `safePublish` / `coerceChannelId` | Building blocks for custom integrations. |
+
+The agent framework integrations send full request and response content under
+the GenAI semconv names (`gen_ai.input.messages`, `gen_ai.output.messages`,
+`gen_ai.system_instructions`, `gen_ai.tool.definitions`,
+`gen_ai.tool.call.arguments`, `gen_ai.tool.call.result`) plus `gen_ai.usage.*`
+tokens. The pino and winston transports pick a trace per record: the configured
+`traceId`, else the active OpenTelemetry span (the log takes its span id), else
+the bound trace, else a fresh one.
+
+```ts
+import pino from "pino";
+import { createAxonPushPinoStream } from "@axonpush/sdk/integrations/pino";
+
+const stream = createAxonPushPinoStream({ client, channelId, serviceName: "support-agent" });
+const log = pino({ level: "info" }, stream);
+```
+
+Each integration accepts the same `IntegrationConfig`:
+
+```ts
+{ client, channelId, agentId?, traceId?, mode?, queueSize?, overflowPolicy?, shutdownTimeoutMs?, concurrency?, bullmqOptions? }
+```
+
+`mode` is `"background"` (default), `"sync"`, or `"bullmq"`.
+
+See [declared framework task lifecycles](../../docs/framework-task-lifecycle.md) for opt-in root goals, failure boundaries and callback correlation.
+
+### Which should I use
+
+`@axonpush/sdk/telemetry` is the recommended way to send traces. The older
+event-model exporter (`AxonPushSpanExporter` from
+`@axonpush/sdk/integrations/otel`, which maps spans to `/event` payloads) still
+works and is kept for compatibility: keep it if you already depend on channel
+fan-out on the events plane, otherwise use `@axonpush/sdk/telemetry`. Traces
+from both land in the same trace views (`GET /traces`); the server reconciles
+them, so you can migrate call sites one at a time without a gap in your traces.
+
+If a framework integration (LangChain, Mastra, the Vercel AI middleware,
+`AxonPushSpanExporter`, …) already emits GenAI spans or events for a call,
+do not also wrap that call with `genaiSpan` / `recordGenai*`. Pick one
+path per call so it is not recorded twice.
+
+## Reading traces and errors
+
+`client.traces` and `client.errors` read back what was ingested, with the same
+filters as the API. List filters such as `agent` or `model` take several values.
+
+```ts
+const listing = await client.traces.list({ agent: ["support-agent"], errorsOnly: true, limit: 20 });
+const first = listing?.traces?.[0];
+if (first) {
+  const detail = await client.traces.get(first.traceId); // one page of spans
+  console.log(first.traceId, first.costUsd, detail?.spans?.length);
+}
+
+const issues = await client.errors.list({ status: "unresolved", q: "timeout" });
+if (issues?.[0]) {
+  const samples = await client.errors.events(issues[0].fingerprint);
+}
+```
+
+`traces.groups` / `traces.groupMembers` group traces. `errors.get` returns one
+issue and `errors.triage` resolves, ignores or assigns it. `client.analytics`
+covers overview, breakdowns, time series and latency.
+
+## Dataset exports
+
+Dataset exports turn chosen runs into de-identified training datasets you own,
+with lineage back to the source traces. They are built from the traces this SDK
+sends; the SDK itself does not wrap the dataset export API yet.
+
+## Outcome checks
+
+Outcome checks verify an agent's claimed result against the system of record
+and alert on a mismatch. You deploy a workflow contract per process, run the
+handlers that perform side effects, send the facts your systems observe, and
+inspect each case to see whether the promised outcome was confirmed. Zod and
+Effect Schema are optional ways to author contracts.
+
+### Workflow runtime
 
 Run `npx axonpush workflow version` to check the bundled CLI. Try a packaged
 scenario in a new directory with `npx axonpush workflow init --template booking-reschedule --out booking`, then
@@ -64,7 +398,7 @@ await runtime.run({ signal: stop.signal });
   show whether outcomes happened.
 
 The runtime requires HTTPS (loopback HTTP is allowed for local development).
-Keep provider credentials in your app; the runtime does not send them to AxonPush.
+Keep provider credentials in your app; the runtime does not send them to axonpush.
 
 For local `validate`, `test` and `diff` without network calls, use `runWorkflow`
 from the same entrypoint. Version `0.0.15` includes CLI/compiler `0.1.1` for Windows,
@@ -79,7 +413,7 @@ await runWorkflow(["generate", "--file", "workflow.yaml", "--language", "typescr
 
 Run as an ES module (`node example.mjs`). No credentials are needed locally.
 
-## Workflow quickstart
+### Workflow quickstart
 
 The path from contract to evaluated case. `workspaceId` is your workspace UUID,
 `new AxonPush()` reads credentials from `AXONPUSH_*` env vars (see
@@ -147,12 +481,12 @@ Useful next calls:
 | Review, propose or decide typed actions | `workflows.actions` / `proposeAction` / `decideAction` |
 | Close ingestion for a case (does not verify it) | `workflows.close` |
 
-## Authoring workflows
+### Authoring workflows
 
 Zod and Effect Schema are optional authoring providers. Both compile through the
 same pinned compiler as the server.
 
-### Zod provider
+#### Zod provider
 
 The `@axonpush/sdk/workflow/zod` entrypoint provides `defineZodWorkflow`,
 `compileZodWorkflow` and `verifyZodWorkflow`. Define fact schemas as strict Zod 4
@@ -176,7 +510,7 @@ For native parity tests, set the binary environment variable and run
 The parity test is skipped when the executable is not configured; schema rejection
 and source determinism tests always run.
 
-### Effect Schema provider
+#### Effect Schema provider
 
 `@axonpush/sdk/workflow/effect` exports `defineEffectWorkflow`,
 `compileEffectWorkflow`, `verifyEffectWorkflow` and `WorkflowTimestamp`. Install
@@ -190,79 +524,14 @@ See [the runnable example](examples/workflow-effect.ts) and
 `bunx vitest run src/__tests__/workflow-effect.test.ts` with that variable set.
 Native tests skip when no executable is configured; schema tests always run.
 
-### Offline compiler commands
+#### Offline compiler commands
 
 `@axonpush/sdk/workflow` exports `runWorkflow(args)`, a shell-free wrapper over the
 pinned compiler's `init`, `validate`, `generate`, `test`, `action-test` and `diff` commands,
 plus `resolveWorkflowBinary()`. It makes no network calls and refuses a compiler
 whose version is not `workflowCompilerVersion`.
 
-## Configuration
-
-| Field | Env var | Default | Notes |
-|---|---|---|---|
-| `apiKey` | `AXONPUSH_API_KEY` | - | Required. An `ak_` API key or a `pt_` public ingest token. |
-| `tenantId` | `AXONPUSH_TENANT_ID` | - | Org UUID; falls back to `AXONPUSH_ORG_ID`. |
-| `orgId` | `AXONPUSH_ORG_ID` | mirrors `tenantId` | |
-| `appId` | `AXONPUSH_APP_ID` | - | Default app for resources that need one. |
-| `baseUrl` | `AXONPUSH_BASE_URL` | `https://api.axonpush.xyz` | REST API root. |
-| `environment` | `AXONPUSH_ENVIRONMENT` | - | Logical env slug (`production`, `staging`). |
-| `timeout` | `AXONPUSH_TIMEOUT` | `30000` ms / `30` s | Total invocation budget, including retries and response reading. The option is milliseconds; the environment variable is seconds. |
-| `maxRetries` | `AXONPUSH_MAX_RETRIES` | `3` | Additional attempts for eligible reads and deduplicated event/observation writes. Other mutations run once. |
-| `failOpen` | `AXONPUSH_FAIL_OPEN` | `true` | Swallow `APIConnectionError` and resolve `null`, so telemetry cannot take your app down. |
-
-Caller-supplied options always win when defined. Because `failOpen` defaults to
-`true`, workflow reads can resolve `null` on a connection failure; check for it, or
-set `failOpen: false` on clients that deploy workflows or record decisions.
-
-### Authentication
-
-Two ingest credentials are supported, both passed via `apiKey` (or
-`AXONPUSH_API_KEY`):
-
-| Credential | Header | Prefix | Use |
-|---|---|---|---|
-| API key | `X-API-Key` | `ak_` | Server-side ingestion and management according to the key’s scopes. |
-| Public ingest token | `X-Public-Token` | `pt_` | Browser and untrusted clients. Publish-only, safe to ship in a frontend. |
-
-The SDK routes `ak_` values to `X-API-Key` and `pt_` values to
-`X-Public-Token` by prefix. Workflow deployment, facts and workers need an `ak_` key.
-
-## Errors
-
-```ts
-import {
-  AxonPushError,
-  AuthenticationError,
-  NotFoundError,
-  RateLimitError,
-  RetryableError,
-  ValidationError,
-} from "@axonpush/sdk";
-
-try {
-  await client.apps.get(id);
-} catch (err) {
-  if (err instanceof RateLimitError) {
-    await new Promise((r) => setTimeout(r, (err.retryAfter ?? 1) * 1000));
-  } else if (err instanceof AuthenticationError) {
-    rotateApiKey();
-  } else if (err instanceof RetryableError) {
-    // The transport budget was exhausted. Retry only an idempotent operation.
-  } else if (err instanceof NotFoundError || err instanceof ValidationError) {
-    throw err; // not retryable
-  }
-}
-```
-
-The p-retry transport uses jittered backoff with a 250ms base and 4s cap, respecting `Retry-After` within the invocation deadline. `RetryableError` classifies a transient failure; it does not make arbitrary mutations safe to repeat. Avoid nesting a second retry loop around the built-in policy. When retrying a publish in a later SDK call, preserve its original deduplication key or observation identity. Caller cancellation is never swallowed by `failOpen`. See [transport and queue behavior](../../docs/infrastructure-libraries.md).
-
-## Diagnostics
-
-Use these to debug the automation behind a workflow, or on their own. None of them
-is required to deploy or verify workflows.
-
-### Agent operations
+## Workspace observations and profiles
 
 Each workspace declares its own data dictionary and entities (usually drafted by
 your coding agent over MCP). Your app then sends observations and profile traits.
@@ -298,243 +567,103 @@ The lower-level `workspaces`, `templates`, `observations` and `activity`
 resources cover drafts, revisions and activity queries. See the
 [shared operations contract](../../AGENT_OPERATIONS.md).
 
-### Publishing events
+## Configuration
 
-Run the fuller example in `examples/01-quickstart.ts`.
+| Field | Env var | Default | Notes |
+|---|---|---|---|
+| `apiKey` | `AXONPUSH_API_KEY` | - | Required. An `ak_` API key or a `pt_` public ingest token. |
+| `tenantId` | `AXONPUSH_TENANT_ID` | - | Org UUID; falls back to `AXONPUSH_ORG_ID`. |
+| `orgId` | `AXONPUSH_ORG_ID` | mirrors `tenantId` | |
+| `appId` | `AXONPUSH_APP_ID` | - | Default app for resources that need one. |
+| `baseUrl` | `AXONPUSH_BASE_URL` | `https://api.axonpush.xyz` | REST API root. |
+| `environment` | `AXONPUSH_ENVIRONMENT` | - | Logical env slug (`production`, `staging`). |
+| `timeout` | `AXONPUSH_TIMEOUT` | `30000` ms / `30` s | Total invocation budget, including retries and response reading. The option is milliseconds; the environment variable is seconds. |
+| `maxRetries` | `AXONPUSH_MAX_RETRIES` | `3` | Additional attempts for eligible reads and deduplicated event/observation writes. Other mutations run once. |
+| `failOpen` | `AXONPUSH_FAIL_OPEN` | `true` | Swallow `APIConnectionError` and resolve `null`, so telemetry cannot take your app down. |
+| `redactKeys` | `AXONPUSH_REDACT_KEYS` | `[]` | Extra key names to mask. Credentials are always masked. |
 
-```ts
-import { AxonPush } from "@axonpush/sdk";
+`AXONPUSH_CHANNEL_ID` is read by `configureTelemetry()`; `events.publish` and
+the integrations take the channel as an option.
 
-const client = new AxonPush();
-const event = await client.events.publish({
-  identifier: `quickstart-${Date.now()}`,
-  channelId: process.env.AXONPUSH_CHANNEL_ID!,
-  eventType: "custom",
-  payload: { hello: "world", source: "examples/01-quickstart" },
-});
-console.log("published event:", event);
-client.close();
-```
+Caller-supplied options always win when defined. Because `failOpen` defaults to
+`true`, reads can resolve `null` on a connection failure; check for it, or
+set `failOpen: false` on clients that deploy workflows or record decisions.
 
-### Integrations
+### Authentication
 
-The framework integrations live behind optional peer deps. The package
-will load fine without any of them; install the host library you want to
-wire up:
+Two ingest credentials are supported, both passed via `apiKey` (or
+`AXONPUSH_API_KEY`):
 
-```bash
-npm install @langchain/core         # for AxonPushCallbackHandler
-npm install winston winston-transport
-npm install pino
-npm install @opentelemetry/api @opentelemetry/sdk-trace-base
-npm install @sentry/node
-npm install bullmq
-npm install @anthropic-ai/sdk
-```
+| Credential | Header | Prefix | Use |
+|---|---|---|---|
+| API key | `X-API-Key` | `ak_` | Server-side ingestion and management according to the key’s scopes. |
+| Public ingest token | `X-Public-Token` | `pt_` | Browser and untrusted clients. Publish-only, safe to ship in a frontend. |
 
-Every integration is reachable from the package root **and** as a
-sub-path import for tree-shaking:
+The SDK routes `ak_` values to `X-API-Key` and `pt_` values to
+`X-Public-Token` by prefix. Workflow deployment, facts and workers need an `ak_` key.
 
-```ts
-import { AxonPushCallbackHandler } from "@axonpush/sdk";
-import { AxonPushCallbackHandler } from "@axonpush/sdk/integrations/langchain";
-```
+### Customer identity and request context
 
-| Import | What it wires up |
-|---|---|
-| `AxonPushCallbackHandler` | LangChain.js callback handler. |
-| `AxonPushLangGraphHandler` | LangGraph node lifecycle hook. |
-| `AxonPushLlamaIndexHandler` | LlamaIndex.ts callback. |
-| `AxonPushAnthropicTracer` | Wraps `@anthropic-ai/sdk` calls; records token usage and `streamMessage()`. |
-| `AxonPushRunHooks` | OpenAI Agents SDK lifecycle hooks. |
-| `axonPushMiddleware` | Vercel AI SDK middleware. |
-| `AxonPushMastraHooks` | Mastra agent hooks. |
-| `axonPushADKCallbacks` | Google ADK callback bundle. |
-| `AxonPushSpanExporter` | OTel `SpanExporter`. |
-| `installSentry(Sentry, opts)` | Builds the axonpush DSN from a `pt_` public ingest token (`publicToken` or `AXONPUSH_PUBLIC_TOKEN`) and calls `Sentry.init`. API keys are refused by Sentry ingest. |
-| `createAxonPushPinoStream` | pino transport stream. |
-| `createAxonPushWinstonTransport` | winston transport. |
-| `setupConsoleCapture` | Mirror `console.*` to axonpush. |
-| `BackgroundPublisher` | Bounded in-memory publish queue (used by transports). |
-| `BullMQPublisher` / `createBullMQWorker` | Forward events through a BullMQ queue (`@axonpush/sdk/integrations/bullmq`). |
-| `safePublish` / `coerceChannelId` | Building blocks for custom integrations. |
+Identify profiles separately from request attribution. Use TypeScript `withContext` (Python `with_context`, .NET `BeginContext`) after authentication to link customer subjects to observations, diagnostic events and workflow cases. Capture context before queued jobs and restore it in the worker. Generated workflow publishing helpers accept the same scope; the deterministic verifier is unchanged.
 
-Each integration accepts the same `IntegrationConfig`:
+See the [customer attribution guide](https://docs.axonpush.xyz/customer-attribution) for sync/async examples, explicit business reference mappings, OpenTelemetry integration, background work and local validation.
 
-```ts
-{ client, channelId, agentId?, traceId?, mode?, queueSize?, overflowPolicy?, shutdownTimeoutMs?, concurrency?, bullmqOptions? }
-```
-
-`mode` is `"background"` (default), `"sync"`, or `"bullmq"`.
-
-See [declared framework task lifecycles](../../docs/framework-task-lifecycle.md) for opt-in root goals, failure boundaries and callback correlation.
-
-### Tracing
-
-```ts
-import { getOrCreateTrace } from "@axonpush/sdk";
-
-const trace = getOrCreateTrace();
-await client.events.publish({
-  identifier: "plan",
-  channelId,
-  traceId: trace.traceId,
-  eventType: "app.span",
-  payload: { attributes: { "operation.kind": "planning" } },
-});
-```
-
-`traceId` is propagated as `X-Axonpush-Trace-Id` and stored on every
-event, so the UI can stitch agent runs across services. Pass
-`parentEventId` to model hand-offs between agents.
-
-### OpenTelemetry-native telemetry
-
-`@axonpush/sdk/telemetry` ships GenAI spans as real OTLP over HTTP to
-`${base}/v1/traces`, routed by the `X-Axonpush-Channel` header and authed
-by `X-API-Key`. Spans follow the OpenTelemetry GenAI semantic conventions
-(`gen_ai.*`), so they are portable to any OTLP backend, not just axonpush.
-This is the recommended way to send traces.
-
-The OpenTelemetry SDK peers load lazily, so the base SDK runs without them.
-Install them alongside the SDK to use this module:
-
-```bash
-npm install @opentelemetry/api @opentelemetry/sdk-trace-node \
-  @opentelemetry/exporter-trace-otlp-http @opentelemetry/resources
-```
-
-`configureTelemetry()` reuses an existing SDK `TracerProvider` when one is
-already registered (it never replaces it) and only creates a
-`NodeTracerProvider` when the app does not own OpenTelemetry. Config
-resolves from options, then the matching `AXONPUSH_BASE_URL` /
-`AXONPUSH_API_KEY` / `AXONPUSH_CHANNEL_ID` env var. Unlike Python's context
-manager, the caller owns the span lifecycle. Call `span.end()`, typically
-in a `finally`.
+## Errors
 
 ```ts
 import {
-  configureTelemetry,
-  genaiSpan,
-  recordGenaiResponse,
-  recordGenaiContent,
-} from "@axonpush/sdk/telemetry";
+  AxonPushError,
+  AuthenticationError,
+  NotFoundError,
+  RateLimitError,
+  RetryableError,
+  ValidationError,
+} from "@axonpush/sdk";
 
-// Reuses or creates a TracerProvider, attaches a batch OTLP/HTTP exporter,
-// and stamps a Resource with service.name / deployment.environment.name / service.version.
-const handle = await configureTelemetry({
-  serviceName: "my-agent",
-  environment: "prod",
-  serviceVersion: "1.4.0",
-});
-const tracer = handle.tracer();
-
-const span = genaiSpan(tracer, {
-  operation: "chat",
-  requestModel: "gpt-4o",
-  system: "openai",
-});
 try {
-  // ... call the model ...
-  recordGenaiResponse(span, {
-    responseModel: "gpt-4o",
-    inputTokens: 12,
-    outputTokens: 48,
-    cacheWriteTokens: 0,
-  });
-  recordGenaiContent(span, {
-    inputMessages: [{ role: "user", parts: [{ type: "text", content: "…" }] }],
-    outputMessages: [{ role: "assistant", parts: [{ type: "text", content: "…" }] }],
-    handle,
-  });
-} finally {
-  span.end();
-}
-
-await handle.flush(); // or handle.shutdown() on clean exit
-```
-
-`recordGenaiContent` sets the semconv attributes `gen_ai.input.messages`,
-`gen_ai.output.messages`, `gen_ai.system_instructions`,
-`gen_ai.tool.definitions`, `gen_ai.tool.call.arguments` and
-`gen_ai.tool.call.result`. Content is sent in full: nothing is dropped,
-previewed or truncated. Only credentials are masked (secret-named keys,
-Bearer tokens, JWTs, `ak_` keys, private keys and the values of
-secret-looking URL query parameters), with the same rules as the axonpush
-server. Pass `redactKeys` (or set `AXONPUSH_REDACT_KEYS`) to mask further
-keys.
-
-On serverless (AWS Lambda, Cloud Functions, Azure Functions) the batch
-processor's exit-time flush is unreliable because the container is frozen
-between invocations. `configureTelemetry()` logs a note when it detects
-one; call `handle.flush()` at the end of each invocation, or wrap the
-handler with `flushAfterInvocation`:
-
-```ts
-import { flushAfterInvocation } from "@axonpush/sdk/telemetry";
-
-export const handler = flushAfterInvocation(handle, async (event) => {
-  const span = genaiSpan(handle.tracer(), { operation: "chat", requestModel: "gpt-4o" });
-  try {
-    // ...
-  } finally {
-    span.end();
+  await client.apps.get(id);
+} catch (err) {
+  if (err instanceof RateLimitError) {
+    await new Promise((r) => setTimeout(r, (err.retryAfter ?? 1) * 1000));
+  } else if (err instanceof AuthenticationError) {
+    rotateApiKey();
+  } else if (err instanceof RetryableError) {
+    // The transport budget was exhausted. Retry only an idempotent operation.
+  } else if (err instanceof ValidationError) {
+    console.error(err.message, err.errors); // [{ location, message }]
+    throw err;
+  } else if (err instanceof NotFoundError) {
+    throw err; // not retryable
   }
-});
+}
 ```
 
-#### Which should I use
+The API answers with RFC 9457 problem details, and the error message is its
+`detail` (or `title`) followed by each failing field, such as
+`validation failed: body.name: expected length >= 1`. `AxonPushError.errors`
+(`FieldError[]`) lists the field problems. Errors also carry `statusCode`,
+`code`, `hint` and `requestId` when the response provides them.
 
-The OTel-native path above is the recommended way to send traces. The
-legacy per-framework event-model exporter
-(`AxonPushSpanExporter` from `@axonpush/sdk/integrations/otel`, which maps
-calls to `/event` payloads) still works and is kept for compatibility, but
-it is being superseded by OTel-native. Frame it as the compatibility path:
-keep it if you already depend on channel fan-out on the events plane,
-otherwise reach for `@axonpush/sdk/telemetry`. Traces from both land in the
-same trace views (`GET /traces`); the server reconciles them through the OTLP
-normalizer, so you can migrate call sites incrementally without a gap in
-your traces.
-
-If a framework integration (LangChain, Mastra, the Vercel AI middleware,
-`AxonPushSpanExporter`, …) already emits GenAI spans or events for a call,
-do not also wrap that call with `genaiSpan` / `recordGenai*`. Pick one
-plane so the operation is not recorded twice.
-
-## Migration to 1.0.0
-
-- **All IDs are `string` UUIDs.** `numeric` ids are gone from the public
-  boundary; integrations still accept `number` for `channelId` with a
-  one-time `console.warn` and migrate it for you.
-- **Realtime is removed.** The backend no longer exposes MQTT, SSE,
-  WebSocket, or `/auth/iot-credentials`, so `connectRealtime()`,
-  `RealtimeClient`, the topic builders, the `iotEndpoint` / `wsUrl`
-  options, and the `mqtt` dependency are gone. Ingest over the REST
-  client, OTLP, or the Sentry DSN compat path instead.
-- **`events.search()` returns the server search envelope.** Read `.events`
-  for the events; use `.entities` and `.nextCursor` for workspace entity pages.
-- **Models live in flat re-exports.** Import `App`, `Channel`, `Event`,
-  `EventType`, etc. from `@axonpush/sdk` directly.
-- **Zero-arg constructor.** `new AxonPush()` reads `AXONPUSH_*` env
-  vars; the explicit options bag is optional.
-
-See [`CHANGELOG.md`](./CHANGELOG.md) for the full list, including the
-new exception envelope and the audit improvements that landed alongside
-the rewrite.
+The p-retry transport uses jittered backoff with a 250ms base and 4s cap, respecting `Retry-After` within the invocation deadline. `RetryableError` classifies a transient failure; it does not make arbitrary mutations safe to repeat. Avoid nesting a second retry loop around the built-in policy. When retrying a publish in a later SDK call, preserve its original deduplication key or observation identity. Caller cancellation is never swallowed by `failOpen`. See [transport and queue behavior](../../docs/infrastructure-libraries.md).
 
 ## Examples
 
 Runnable examples live in [`examples/`](./examples). Each one is a single file you
-can run with `bun run examples/<name>.ts`. Start with the workflow providers
-(`workflow-zod.ts`, `workflow-effect.ts`); the numbered files cover diagnostics:
-quickstart, tracing, multi-agent fan-out, webhooks, error handling, and the framework
-integrations.
+can run with `bun run examples/<name>.ts`. The numbered files cover tracing:
+quickstart, agent tracing, multi-agent fan-out, webhooks, error handling, and the
+framework integrations. `workflow-zod.ts` and `workflow-effect.ts` cover the
+outcome check contract providers.
 
 ## Advanced topics
 
 For how the SDK is generated from the shared contract, the transport
 chokepoint, the exception envelope, and generated-layer ownership, see
 [`SHARED-CONTRACT.md`](./SHARED-CONTRACT.md).
+
+Upgrading from an older 0.0.x release? Breaking changes are listed per version
+in [`CHANGELOG.md`](./CHANGELOG.md). Realtime (MQTT, SSE, WebSocket) was
+removed in 0.0.10; ingest over the REST client, OTLP, or the Sentry DSN compat
+path instead.
 
 ## License
 
@@ -545,9 +674,3 @@ MIT.
 Issues and PRs welcome at [github.com/axonpush/sdks](https://github.com/axonpush/sdks).
 Please run `bun run lint && bun run typecheck && bun run test` before
 sending a PR.
-
-## Customer identity and request context
-
-Identify profiles separately from request attribution. Use TypeScript `withContext`, Python `with_context`, or .NET `BeginContext` after authentication to link customer subjects to observations, diagnostic events and workflow cases. Capture context before queued jobs and restore it in the worker. Generated workflow publishing helpers accept the same scope; the deterministic verifier is unchanged.
-
-See the [customer attribution guide](https://docs.axonpush.xyz/customer-attribution) for sync/async examples, explicit business reference mappings, OpenTelemetry integration, background work and local validation.
