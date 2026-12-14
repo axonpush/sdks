@@ -27,14 +27,20 @@ using (client.BeginContext(new RequestContext
     {
         await client.Agents.RunAsync("planner", async run =>
         {
-            logger.LogInformation("Planning a trip for {User}", user);
+            if (logger.IsEnabled(LogLevel.Information))
+            {
+                logger.LogInformation("Planning a trip for {User}", user);
+            }
             run.ModelCall("gpt-4o-mini", provider: "openai", inputTokens: 120, outputTokens: 45, costUsd: 0.0123,
                 inputMessages: "Find me a flight from Kolkata to Leeds", outputMessages: "Searching flights.",
                 duration: TimeSpan.FromMilliseconds(850));
 
             var flights = await run.ToolAsync("search_flights", new { from = "CCU", to = "LBA" },
                 () => Task.FromResult(new[] { "AI-161", "BA-256" }));
-            logger.LogInformation("Found {Count} flights", flights.Length);
+            if (logger.IsEnabled(LogLevel.Information))
+            {
+                logger.LogInformation("Found {Count} flights", flights.Length);
+            }
 
             await run.SubAgentAsync("booker", async booker =>
             {
