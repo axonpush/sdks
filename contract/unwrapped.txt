@@ -257,3 +257,32 @@ traces.causality
 traces.histogram
 traces.related
 traces.scores
+
+# Studio surfaces backing the dashboard's client portal: branding, client
+# reports, client member access and the admin activation funnel. They serve the
+# hosted app for people, not a programmatic client.
+admin.activation
+branding.apps.logo.delete
+branding.apps.logo.get
+branding.apps.logo.put
+branding.apps.update
+branding.get
+branding.logo.delete
+branding.logo.get
+branding.logo.put
+branding.update
+organization.members.credentials
+organization.members.offboard
+organization.members.setApps
+reports.generate
+reports.get
+reports.list
+reports.public.get
+reports.public.logo
+reports.send
+reports.settings.get
+reports.settings.update
+reports.shares.create
+reports.shares.list
+reports.shares.revoke
+reports.update

@@ -1660,6 +1660,20 @@ public sealed record Coverage
     public string Source { get; init; } = default!;
 }
 
+public sealed record CreateDashboardInputBody
+{
+    [JsonPropertyName("description")]
+    public string? Description { get; init; }
+    [JsonPropertyName("environmentId")]
+    public string? EnvironmentId { get; init; }
+    [JsonPropertyName("spec")]
+    public DashboardSpec Spec { get; init; } = default!;
+    [JsonPropertyName("title")]
+    public string Title { get; init; } = default!;
+    [JsonPropertyName("workspaceId")]
+    public string? WorkspaceId { get; init; }
+}
+
 public sealed record CreateHoldInputBody
 {
     [JsonPropertyName("agentId")]
@@ -1680,6 +1694,104 @@ public sealed record CreateInputBody1
     public string AppId { get; init; } = default!;
     [JsonPropertyName("spec")]
     public ActivityWorkspaceSpec Spec { get; init; } = default!;
+}
+
+public sealed record Dashboard
+{
+    [JsonPropertyName("appId")]
+    public string AppId { get; init; } = default!;
+    [JsonPropertyName("createdAt")]
+    public string CreatedAt { get; init; } = default!;
+    [JsonPropertyName("createdBy")]
+    public string CreatedBy { get; init; } = default!;
+    [JsonPropertyName("description")]
+    public string Description { get; init; } = default!;
+    [JsonPropertyName("environmentId")]
+    public string EnvironmentId { get; init; } = default!;
+    [JsonPropertyName("id")]
+    public string Id { get; init; } = default!;
+    [JsonPropertyName("panelCount")]
+    public long PanelCount { get; init; }
+    [JsonPropertyName("spec")]
+    public DashboardSpec Spec { get; init; } = default!;
+    [JsonPropertyName("title")]
+    public string Title { get; init; } = default!;
+    [JsonPropertyName("updatedAt")]
+    public string UpdatedAt { get; init; } = default!;
+    [JsonPropertyName("updatedBy")]
+    public string UpdatedBy { get; init; } = default!;
+    [JsonPropertyName("warnings")]
+    public IReadOnlyList<SpecProblem>? Warnings { get; init; } = default!;
+    [JsonPropertyName("workspaceId")]
+    public string WorkspaceId { get; init; } = default!;
+}
+
+public sealed record DashboardPanel
+{
+    [JsonPropertyName("description")]
+    public string? Description { get; init; }
+    [JsonPropertyName("id")]
+    public string Id { get; init; } = default!;
+    [JsonPropertyName("layout")]
+    public PanelLayout Layout { get; init; } = default!;
+    [JsonPropertyName("query")]
+    public string Query { get; init; } = default!;
+    [JsonPropertyName("stacked")]
+    public bool? Stacked { get; init; }
+    [JsonPropertyName("thresholds")]
+    public IReadOnlyList<PanelThreshold>? Thresholds { get; init; }
+    [JsonPropertyName("title")]
+    public string Title { get; init; } = default!;
+    [JsonPropertyName("type")]
+    public string Type { get; init; } = default!;
+    [JsonPropertyName("unit")]
+    public string? Unit { get; init; }
+}
+
+public sealed record DashboardSpec
+{
+    [JsonPropertyName("panels")]
+    public IReadOnlyList<DashboardPanel>? Panels { get; init; } = default!;
+    [JsonPropertyName("timeRange")]
+    public string? TimeRange { get; init; }
+    [JsonPropertyName("variables")]
+    public IReadOnlyList<DashboardVariable>? Variables { get; init; }
+    [JsonPropertyName("version")]
+    public long? Version { get; init; }
+}
+
+public sealed record DashboardSummary
+{
+    [JsonPropertyName("appId")]
+    public string AppId { get; init; } = default!;
+    [JsonPropertyName("createdAt")]
+    public string CreatedAt { get; init; } = default!;
+    [JsonPropertyName("createdBy")]
+    public string CreatedBy { get; init; } = default!;
+    [JsonPropertyName("description")]
+    public string Description { get; init; } = default!;
+    [JsonPropertyName("environmentId")]
+    public string EnvironmentId { get; init; } = default!;
+    [JsonPropertyName("id")]
+    public string Id { get; init; } = default!;
+    [JsonPropertyName("panelCount")]
+    public long PanelCount { get; init; }
+    [JsonPropertyName("title")]
+    public string Title { get; init; } = default!;
+    [JsonPropertyName("updatedAt")]
+    public string UpdatedAt { get; init; } = default!;
+    [JsonPropertyName("updatedBy")]
+    public string UpdatedBy { get; init; } = default!;
+    [JsonPropertyName("workspaceId")]
+    public string WorkspaceId { get; init; } = default!;
+}
+
+public sealed record DashboardVariable
+{
+    [JsonPropertyName("default")]
+    public string? Default { get; init; }
+    [JsonPropertyName("name")]
+    public string Name { get; init; } = default!;
 }
 
 public sealed record DataAccessCapability
@@ -1710,6 +1822,12 @@ public sealed record DefinitionListBody
 {
     [JsonPropertyName("definitions")]
     public IReadOnlyList<Definition>? Definitions { get; init; } = default!;
+}
+
+public sealed record DeleteDashboardOutputBody
+{
+    [JsonPropertyName("deleted")]
+    public bool Deleted { get; init; }
 }
 
 public sealed record DeploymentApplyInputBody
@@ -1899,7 +2017,7 @@ public sealed record ErrorIssueDTO
     [JsonPropertyName("sparkline")]
     public IReadOnlyList<IssueBucketDTO>? Sparkline { get; init; } = default!;
     [JsonPropertyName("status")]
-    public string Status { get; init; } = default!;
+    public string? Status { get; init; }
     [JsonPropertyName("title")]
     public string Title { get; init; } = default!;
     [JsonPropertyName("traceCount")]
@@ -2082,8 +2200,12 @@ public sealed record GetTraceOutputBody
     public string? Category { get; init; }
     [JsonPropertyName("hasMore")]
     public bool HasMore { get; init; }
+    [JsonPropertyName("logCount")]
+    public long? LogCount { get; init; }
     [JsonPropertyName("nextCursor")]
     public string? NextCursor { get; init; }
+    [JsonPropertyName("spanCount")]
+    public long? SpanCount { get; init; }
     [JsonPropertyName("spans")]
     public IReadOnlyList<EventDTO>? Spans { get; init; } = default!;
     [JsonPropertyName("traceId")]
@@ -2394,6 +2516,12 @@ public sealed record Link
     public string Url { get; init; } = default!;
 }
 
+public sealed record ListDashboardsOutputBody
+{
+    [JsonPropertyName("dashboards")]
+    public IReadOnlyList<DashboardSummary>? Dashboards { get; init; } = default!;
+}
+
 public sealed record ListErrorEventsOutputBody
 {
     [JsonPropertyName("events")]
@@ -2618,6 +2746,26 @@ public sealed record OpsInputBody
     public IReadOnlyList<ActivityDraftOp>? Ops { get; init; } = default!;
     [JsonPropertyName("version")]
     public long Version { get; init; }
+}
+
+public sealed record PanelLayout
+{
+    [JsonPropertyName("h")]
+    public long H { get; init; }
+    [JsonPropertyName("w")]
+    public long W { get; init; }
+    [JsonPropertyName("x")]
+    public long X { get; init; }
+    [JsonPropertyName("y")]
+    public long Y { get; init; }
+}
+
+public sealed record PanelThreshold
+{
+    [JsonPropertyName("color")]
+    public string Color { get; init; } = default!;
+    [JsonPropertyName("value")]
+    public double Value { get; init; }
 }
 
 public sealed record PatchErrorInputBody
@@ -3002,6 +3150,16 @@ public sealed record SourcesOutputBody
     public IReadOnlyList<SourceBinding>? Sources { get; init; } = default!;
 }
 
+public sealed record SpecProblem
+{
+    [JsonPropertyName("message")]
+    public string Message { get; init; } = default!;
+    [JsonPropertyName("panelId")]
+    public string? PanelId { get; init; }
+    [JsonPropertyName("path")]
+    public string Path { get; init; } = default!;
+}
+
 public sealed record StackFrameDTO
 {
     [JsonPropertyName("column")]
@@ -3239,7 +3397,7 @@ public sealed record TraceSummaryDTO
     [JsonPropertyName("conversationId")]
     public string ConversationId { get; init; } = default!;
     [JsonPropertyName("costUsd")]
-    public double CostUsd { get; init; }
+    public double? CostUsd { get; init; }
     [JsonPropertyName("customer")]
     public string Customer { get; init; } = default!;
     [JsonPropertyName("durationMs")]
@@ -3250,10 +3408,14 @@ public sealed record TraceSummaryDTO
     public string Environment { get; init; } = default!;
     [JsonPropertyName("errorCount")]
     public long ErrorCount { get; init; }
+    [JsonPropertyName("eventCount")]
+    public long EventCount { get; init; }
     [JsonPropertyName("firstErrorType")]
     public string FirstErrorType { get; init; } = default!;
     [JsonPropertyName("inputPreview")]
     public string InputPreview { get; init; } = default!;
+    [JsonPropertyName("logCount")]
+    public long LogCount { get; init; }
     [JsonPropertyName("modelCallCount")]
     public long ModelCallCount { get; init; }
     [JsonPropertyName("models")]
@@ -3326,6 +3488,38 @@ public sealed record UnregisteredOutputBody
 {
     [JsonPropertyName("items")]
     public IReadOnlyList<IReadOnlyDictionary<string, JsonElement>>? Items { get; init; } = default!;
+}
+
+public sealed record UpdateDashboardInputBody
+{
+    [JsonPropertyName("description")]
+    public string? Description { get; init; }
+    [JsonPropertyName("environmentId")]
+    public string? EnvironmentId { get; init; }
+    [JsonPropertyName("expectedUpdatedAt")]
+    public string? ExpectedUpdatedAt { get; init; }
+    [JsonPropertyName("spec")]
+    public DashboardSpec? Spec { get; init; }
+    [JsonPropertyName("title")]
+    public string? Title { get; init; }
+    [JsonPropertyName("workspaceId")]
+    public string? WorkspaceId { get; init; }
+}
+
+public sealed record ValidateDashboardInputBody
+{
+    [JsonPropertyName("spec")]
+    public DashboardSpec Spec { get; init; } = default!;
+}
+
+public sealed record ValidateDashboardOutputBody
+{
+    [JsonPropertyName("errors")]
+    public IReadOnlyList<SpecProblem>? Errors { get; init; } = default!;
+    [JsonPropertyName("ok")]
+    public bool Ok { get; init; }
+    [JsonPropertyName("warnings")]
+    public IReadOnlyList<SpecProblem>? Warnings { get; init; } = default!;
 }
 
 public sealed record ValidateOutputBody

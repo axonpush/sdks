@@ -8,7 +8,7 @@ Releases are tagged `packages/go/vX.Y.Z` for the core module and
 `packages/go/otel/vX.Y.Z` for the OpenTelemetry module, as the Go toolchain
 requires for modules in a subdirectory.
 
-## [0.0.1] - Unreleased
+## [0.0.1] - 2026-12-14
 
 First release, at feature parity with the Python, TypeScript and .NET SDKs.
 
@@ -20,6 +20,10 @@ First release, at feature parity with the Python, TypeScript and .NET SDKs.
   through their generated clients (datasets, dataset exports, annotation
   queues, evaluators, experiments, prompts, scores, monitors, insights and
   more). `go generate` regenerates them; CI fails when they are stale.
+- `Client.Dashboards` lists, reads, validates, creates, updates and deletes
+  saved dashboards.
+- Optional string fields of PATCH request bodies are `*string`, so an update
+  sends only the fields you set and can clear one by setting it to `""`.
 - `Events.Publish` with W3C trace ids that join the active span, agent name,
   prompt ids, parent events, dedup keys and environment override. Without a
   channel the server uses the organization's default channel.

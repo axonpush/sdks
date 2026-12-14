@@ -2,6 +2,8 @@
 
 ## [0.0.9] - 2026-12-14
 
+- Add `client.Dashboards` (`ListAsync`, `GetAsync`, `ValidateAsync`, `CreateAsync`, `UpdateAsync`, `DeleteAsync`) for saved dashboards. Writes need an API key with the `dashboards:manage` scope.
+- `Errors.ListAsync`, `Errors.GetAsync`, `Errors.EventsAsync` and `Traces.GetAsync` take an `appId` filter.
 - `PublishRequest.AgentName` sends `gen_ai.agent.name`, so published events are grouped under that agent, as in Python and TypeScript.
 - `AxonPushException` carries the API's explanation: `Detail` and `Errors` (new `AxonPushFieldError`) are read from the problem-details body, and the message ends with them, such as `validation failed: body.name: expected length >= 1`. Before, only the status line and the raw `ResponseBody` were kept.
 - Add `client.Agents`: `RunAsync` records an agent run (`agent.start` / `agent.end`), `ModelCall` a `chat` span with tokens and cost, `ToolAsync` an `execute_tool` span with arguments, result and duration, and `SubAgentAsync` an `agent.handoff` plus a child run. Runs and tool calls are the current `Activity` while they execute, exceptions are reported once and rethrown, and publishing happens in the background. New `samples/AgentRun`.

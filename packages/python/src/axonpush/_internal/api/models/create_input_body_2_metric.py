@@ -9,6 +9,7 @@ class CreateInputBody2Metric(str, Enum):
     LATENCY_MS = "latency_ms"
     LIFECYCLE_OPEN = "lifecycle_open"
     MONITOR_FAILED = "monitor_failed"
+    OUTCOME_FAILED = "outcome_failed"
     REFUSAL_RATE = "refusal_rate"
     SCORE = "score"
     TOKENS = "tokens"

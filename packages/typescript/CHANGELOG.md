@@ -2,6 +2,8 @@
 
 ## [0.0.15] - 2026-12-14
 
+- Add `client.dashboards`: `list`, `get`, `validate`, `create`, `update` and `delete` for saved dashboards. Writes need an API key with the `dashboards:manage` scope.
+- `errors.list`, `errors.get`, `errors.events` and `traces.get` accept `appId` to read one app's data.
 - OpenAI Agents tool-call and hand-off events, and every Google ADK event, carry `gen_ai.agent.name`, so they appear under their agent instead of with no agent. Checked live against `@openai/agents` 0.23 and `@google/adk` 2.6.
 - The LangChain, LangGraph, LlamaIndex, Mastra, Vercel AI and Anthropic integrations send their `agentId` as the agent name too, for the same reason.
 - `AxonPushLangGraphHandler` no longer splits one graph run across two traces when no `traceId` is given: its node events now share the LangChain events' trace.

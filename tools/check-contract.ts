@@ -48,6 +48,7 @@ for (const id of operationIds) {
       "capabilities",
       "audit",
       "auditProduct",
+      "dashboards",
     ].includes(group)
   )
     continue;
@@ -90,7 +91,7 @@ for (const id of operationIds) {
     throw new Error(`Operation ${id} has no Go method in packages/go/internal/gen/operations.txt`);
 }
 const legacy = operationIds.filter((id) =>
-  /^(dashboards|moderation|governPolicies|spendPolicies|gateway)\./.test(id),
+  /^(moderation|governPolicies|spendPolicies|gateway)\./.test(id),
 );
 if (legacy.length) throw new Error(`Retired controls are still public: ${legacy.join(", ")}`);
 console.log(

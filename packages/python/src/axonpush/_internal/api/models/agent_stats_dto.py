@@ -20,8 +20,8 @@ class AgentStatsDTO:
     """
     Attributes:
         agent (str):
-        cost_per_run (float):
-        cost_usd (float):
+        cost_per_run (float | None): Null when the cost is unknown
+        cost_usd (float | None): Null when no run reported or priced a cost
         failed (int):
         failure_rate (float): failed / runs, 0..1
         last_seen (str):
@@ -35,8 +35,8 @@ class AgentStatsDTO:
     """
 
     agent: str
-    cost_per_run: float
-    cost_usd: float
+    cost_per_run: float | None
+    cost_usd: float | None
     failed: int
     failure_rate: float
     last_seen: str
@@ -53,8 +53,10 @@ class AgentStatsDTO:
 
         agent = self.agent
 
+        cost_per_run: float | None
         cost_per_run = self.cost_per_run
 
+        cost_usd: float | None
         cost_usd = self.cost_usd
 
         failed = self.failed
@@ -114,9 +116,19 @@ class AgentStatsDTO:
         d = dict(src_dict)
         agent = d.pop("agent")
 
-        cost_per_run = d.pop("costPerRun")
+        def _parse_cost_per_run(data: object) -> float | None:
+            if data is None:
+                return data
+            return cast(float | None, data)
 
-        cost_usd = d.pop("costUsd")
+        cost_per_run = _parse_cost_per_run(d.pop("costPerRun"))
+
+        def _parse_cost_usd(data: object) -> float | None:
+            if data is None:
+                return data
+            return cast(float | None, data)
+
+        cost_usd = _parse_cost_usd(d.pop("costUsd"))
 
         failed = d.pop("failed")
 

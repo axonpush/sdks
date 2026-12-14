@@ -23,6 +23,8 @@ class DatasetExportGates:
         exclude_failed (bool):
         exclude_refused (bool):
         human_reviewed_only (bool):
+        exclude_providers (list[str] | None | Unset): Leave out records holding output from these model providers, e.g.
+            openai, anthropic, google
         min_scores (list[DatasetExportScoreGate] | None | Unset):
     """
 
@@ -30,6 +32,7 @@ class DatasetExportGates:
     exclude_failed: bool
     exclude_refused: bool
     human_reviewed_only: bool
+    exclude_providers: list[str] | None | Unset = UNSET
     min_scores: list[DatasetExportScoreGate] | None | Unset = UNSET
 
     def to_dict(self) -> dict[str, Any]:
@@ -42,6 +45,15 @@ class DatasetExportGates:
         exclude_refused = self.exclude_refused
 
         human_reviewed_only = self.human_reviewed_only
+
+        exclude_providers: list[str] | None | Unset
+        if isinstance(self.exclude_providers, Unset):
+            exclude_providers = UNSET
+        elif isinstance(self.exclude_providers, list):
+            exclude_providers = self.exclude_providers
+
+        else:
+            exclude_providers = self.exclude_providers
 
         min_scores: list[dict[str, Any]] | None | Unset
         if isinstance(self.min_scores, Unset):
@@ -65,6 +77,8 @@ class DatasetExportGates:
                 "humanReviewedOnly": human_reviewed_only,
             }
         )
+        if exclude_providers is not UNSET:
+            field_dict["excludeProviders"] = exclude_providers
         if min_scores is not UNSET:
             field_dict["minScores"] = min_scores
 
@@ -82,6 +96,23 @@ class DatasetExportGates:
         exclude_refused = d.pop("excludeRefused")
 
         human_reviewed_only = d.pop("humanReviewedOnly")
+
+        def _parse_exclude_providers(data: object) -> list[str] | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, list):
+                    raise TypeError()
+                exclude_providers_type_0 = cast(list[str], data)
+
+                return exclude_providers_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(list[str] | None | Unset, data)
+
+        exclude_providers = _parse_exclude_providers(d.pop("excludeProviders", UNSET))
 
         def _parse_min_scores(
             data: object,
@@ -114,6 +145,7 @@ class DatasetExportGates:
             exclude_failed=exclude_failed,
             exclude_refused=exclude_refused,
             human_reviewed_only=human_reviewed_only,
+            exclude_providers=exclude_providers,
             min_scores=min_scores,
         )
 

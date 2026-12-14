@@ -35,6 +35,7 @@ public sealed class AxonPushClient : IDisposable, IAsyncDisposable
         Workspaces = new WorkspacesResource(_transport);
         Workflows = new WorkflowsResource(_transport);
         Templates = new TemplatesResource(_transport);
+        Dashboards = new DashboardsResource(_transport);
         Observations = new ObservationsResource(_transport);
         Activity = new ActivityResource(_transport);
         Telemetry = new TelemetryResource(_transport);
@@ -54,6 +55,7 @@ public sealed class AxonPushClient : IDisposable, IAsyncDisposable
     public WorkspacesResource Workspaces { get; }
     public WorkflowsResource Workflows { get; }
     public TemplatesResource Templates { get; }
+    public DashboardsResource Dashboards { get; }
     public ObservationsResource Observations { get; }
     public ActivityResource Activity { get; }
     public TelemetryResource Telemetry { get; }

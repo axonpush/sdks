@@ -22,6 +22,10 @@ jobs:
           token: ${{ secrets.GITHUB_TOKEN }}
       - uses: oven-sh/setup-bun@v2
       - uses: astral-sh/setup-uv@v10.2.0
+      - uses: actions/setup-go@v6
+        with:
+          go-version: '1.27.4'
+          cache: false
       - run: bun install --frozen-lockfile
       - name: Regenerate the TypeScript client
         working-directory: packages/typescript
@@ -36,6 +40,9 @@ jobs:
           mv _internal_api src/axonpush/_internal/api
       - name: Regenerate shared business resources and .NET DTOs
         run: python3 tools/generate-operations.py
+      - name: Regenerate the Go client
+        working-directory: packages/go
+        run: go generate ./...
       - name: Verify contract and resource parity
         run: |
           bun run tools/check-contract.ts

@@ -134,9 +134,10 @@ public sealed class TracesResource
     }
 
     /// <summary>Get a trace's spans, ordered by time.</summary>
-    public Task<GetTraceOutputBody?> GetAsync(string traceId, long? limit = null, string? cursor = null, CancellationToken cancellationToken = default)
+    public Task<GetTraceOutputBody?> GetAsync(string traceId, string? appId = null, long? limit = null, string? cursor = null, CancellationToken cancellationToken = default)
     {
         var path = $"traces/{Uri.EscapeDataString(traceId)}";
+        path = AddQuery(path, "appId", appId);
         path = AddQuery(path, "limit", limit);
         path = AddQuery(path, "cursor", cursor);
         return _transport.SendAsync<GetTraceOutputBody>(HttpMethod.Get, path, null, cancellationToken);

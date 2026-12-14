@@ -14,11 +14,14 @@ from ...types import UNSET, Response, Unset
 def _get_kwargs(
     trace_id: str,
     *,
+    app_id: str | Unset = UNSET,
     limit: int | Unset = UNSET,
     cursor: str | Unset = UNSET,
 ) -> dict[str, Any]:
 
     params: dict[str, Any] = {}
+
+    params["appId"] = app_id
 
     params["limit"] = limit
 
@@ -65,6 +68,7 @@ def sync_detailed(
     trace_id: str,
     *,
     client: AuthenticatedClient | Client,
+    app_id: str | Unset = UNSET,
     limit: int | Unset = UNSET,
     cursor: str | Unset = UNSET,
 ) -> Response[ErrorModel | GetTraceOutputBody]:
@@ -72,6 +76,7 @@ def sync_detailed(
 
     Args:
         trace_id (str):
+        app_id (str | Unset): Confine the trace to one application
         limit (int | Unset): Span page size (default 500)
         cursor (str | Unset): Continuation cursor from the previous page
 
@@ -85,6 +90,7 @@ def sync_detailed(
 
     kwargs = _get_kwargs(
         trace_id=trace_id,
+        app_id=app_id,
         limit=limit,
         cursor=cursor,
     )
@@ -100,6 +106,7 @@ def sync(
     trace_id: str,
     *,
     client: AuthenticatedClient | Client,
+    app_id: str | Unset = UNSET,
     limit: int | Unset = UNSET,
     cursor: str | Unset = UNSET,
 ) -> ErrorModel | GetTraceOutputBody | None:
@@ -107,6 +114,7 @@ def sync(
 
     Args:
         trace_id (str):
+        app_id (str | Unset): Confine the trace to one application
         limit (int | Unset): Span page size (default 500)
         cursor (str | Unset): Continuation cursor from the previous page
 
@@ -121,6 +129,7 @@ def sync(
     return sync_detailed(
         trace_id=trace_id,
         client=client,
+        app_id=app_id,
         limit=limit,
         cursor=cursor,
     ).parsed
@@ -130,6 +139,7 @@ async def asyncio_detailed(
     trace_id: str,
     *,
     client: AuthenticatedClient | Client,
+    app_id: str | Unset = UNSET,
     limit: int | Unset = UNSET,
     cursor: str | Unset = UNSET,
 ) -> Response[ErrorModel | GetTraceOutputBody]:
@@ -137,6 +147,7 @@ async def asyncio_detailed(
 
     Args:
         trace_id (str):
+        app_id (str | Unset): Confine the trace to one application
         limit (int | Unset): Span page size (default 500)
         cursor (str | Unset): Continuation cursor from the previous page
 
@@ -150,6 +161,7 @@ async def asyncio_detailed(
 
     kwargs = _get_kwargs(
         trace_id=trace_id,
+        app_id=app_id,
         limit=limit,
         cursor=cursor,
     )
@@ -163,6 +175,7 @@ async def asyncio(
     trace_id: str,
     *,
     client: AuthenticatedClient | Client,
+    app_id: str | Unset = UNSET,
     limit: int | Unset = UNSET,
     cursor: str | Unset = UNSET,
 ) -> ErrorModel | GetTraceOutputBody | None:
@@ -170,6 +183,7 @@ async def asyncio(
 
     Args:
         trace_id (str):
+        app_id (str | Unset): Confine the trace to one application
         limit (int | Unset): Span page size (default 500)
         cursor (str | Unset): Continuation cursor from the previous page
 
@@ -185,6 +199,7 @@ async def asyncio(
         await asyncio_detailed(
             trace_id=trace_id,
             client=client,
+            app_id=app_id,
             limit=limit,
             cursor=cursor,
         )

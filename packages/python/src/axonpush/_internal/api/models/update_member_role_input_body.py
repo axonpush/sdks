@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import TYPE_CHECKING, Any, BinaryIO, Generator, TextIO, TypeVar
+from typing import TYPE_CHECKING, Any, BinaryIO, Generator, TextIO, TypeVar, cast
 
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
@@ -18,15 +18,26 @@ class UpdateMemberRoleInputBody:
     Attributes:
         role (UpdateMemberRoleInputBodyRole):
         schema (str | Unset): A URL to the JSON Schema for this object.
+        app_ids (list[str] | None | Unset): Required when the role becomes client
     """
 
     role: UpdateMemberRoleInputBodyRole
     schema: str | Unset = UNSET
+    app_ids: list[str] | None | Unset = UNSET
 
     def to_dict(self) -> dict[str, Any]:
         role = self.role.value
 
         schema = self.schema
+
+        app_ids: list[str] | None | Unset
+        if isinstance(self.app_ids, Unset):
+            app_ids = UNSET
+        elif isinstance(self.app_ids, list):
+            app_ids = self.app_ids
+
+        else:
+            app_ids = self.app_ids
 
         field_dict: dict[str, Any] = {}
 
@@ -37,6 +48,8 @@ class UpdateMemberRoleInputBody:
         )
         if schema is not UNSET:
             field_dict["$schema"] = schema
+        if app_ids is not UNSET:
+            field_dict["appIds"] = app_ids
 
         return field_dict
 
@@ -47,9 +60,27 @@ class UpdateMemberRoleInputBody:
 
         schema = d.pop("$schema", UNSET)
 
+        def _parse_app_ids(data: object) -> list[str] | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, list):
+                    raise TypeError()
+                app_ids_type_0 = cast(list[str], data)
+
+                return app_ids_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(list[str] | None | Unset, data)
+
+        app_ids = _parse_app_ids(d.pop("appIds", UNSET))
+
         update_member_role_input_body = cls(
             role=role,
             schema=schema,
+            app_ids=app_ids,
         )
 
         return update_member_role_input_body

@@ -319,7 +319,12 @@ class Traces:
         )
 
     def get(
-        self, trace_id: str, *, limit: int | None = None, cursor: str | None = None
+        self,
+        trace_id: str,
+        *,
+        limit: int | None = None,
+        cursor: str | None = None,
+        app_id: str | None = None,
     ) -> GetTraceOutputBody | None:
         """Fetch one span page. Follow ``next_cursor`` explicitly when ``has_more``."""
         params = {k: v for k, v in {"limit": limit, "cursor": cursor}.items() if v is not None}
@@ -330,6 +335,7 @@ class Traces:
                 k: v
                 for k, v in {
                     **params,
+                    "app_id": app_id if app_id is not None else None,
                     "limit": limit if limit is not None else None,
                     "cursor": cursor if cursor is not None else None,
                 }.items()
@@ -625,7 +631,12 @@ class AsyncTraces:
         )
 
     async def get(
-        self, trace_id: str, *, limit: int | None = None, cursor: str | None = None
+        self,
+        trace_id: str,
+        *,
+        limit: int | None = None,
+        cursor: str | None = None,
+        app_id: str | None = None,
     ) -> GetTraceOutputBody | None:
         """Fetch one span page. Follow ``next_cursor`` explicitly when ``has_more``."""
         params = {k: v for k, v in {"limit": limit, "cursor": cursor}.items() if v is not None}
@@ -636,6 +647,7 @@ class AsyncTraces:
                 k: v
                 for k, v in {
                     **params,
+                    "app_id": app_id if app_id is not None else None,
                     "limit": limit if limit is not None else None,
                     "cursor": cursor if cursor is not None else None,
                 }.items()

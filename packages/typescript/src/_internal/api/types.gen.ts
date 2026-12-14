@@ -1380,6 +1380,54 @@ export type AddItemsOutputBody = {
     skipped: number;
 };
 
+export type AdminActivationByType = {
+    /**
+     * agency, company, individual, other; empty when not answered
+     */
+    accountType: string;
+};
+
+export type AdminActivationFunnel = {
+    /**
+     * Of those, how many completed a dataset export run
+     */
+    firstDatasetExport: number;
+    /**
+     * Of those, how many started a paid subscription
+     */
+    firstPaid: number;
+    /**
+     * Of those, how many have received a trace
+     */
+    firstTrace: number;
+    /**
+     * Organisations created in the window
+     */
+    signedUp: number;
+};
+
+export type AdminActivationOutputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    /**
+     * Organisations created in the window per account type; an empty key means not answered
+     */
+    accountTypes: Array<KeyCount> | null;
+    /**
+     * The funnel split by the organisation's account type
+     */
+    byAccountType: Array<AdminActivationByType> | null;
+    days: number;
+    funnel: AdminActivationFunnel;
+    /**
+     * Sign-up attribution answers from users created in the window; an empty key means not answered
+     */
+    heardFrom: Array<KeyCount> | null;
+    since: string;
+};
+
 export type AgentDto = {
     /**
      * A URL to the JSON Schema for this object.
@@ -1442,8 +1490,14 @@ export type AgentReleaseProfile = {
 
 export type AgentStatsDto = {
     agent: string;
-    costPerRun: number;
-    costUsd: number;
+    /**
+     * Null when the cost is unknown
+     */
+    costPerRun: number | null;
+    /**
+     * Null when no run reported or priced a cost
+     */
+    costUsd: number | null;
     failed: number;
     /**
      * failed / runs, 0..1
@@ -1463,8 +1517,14 @@ export type AgentStatsDto = {
 };
 
 export type AgentVersionDto = {
-    costPerRun: number;
-    costUsd: number;
+    /**
+     * Null when the cost is unknown
+     */
+    costPerRun: number | null;
+    /**
+     * Null when no run reported or priced a cost
+     */
+    costUsd: number | null;
     failed: number;
     /**
      * failed / runs, 0..1
@@ -1576,6 +1636,32 @@ export type ApiKeyScope = {
     category: string;
     description: string;
     scope: string;
+};
+
+export type AppBrandingDto = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    appId: string;
+    appName: string;
+    /**
+     * Client-facing name; the app name when unset
+     */
+    clientName?: string;
+    hasLogo: boolean;
+    logoVersion?: string;
+};
+
+export type AppBrandingInputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    /**
+     * Empty clears it
+     */
+    clientName?: string;
 };
 
 export type AppDto = {
@@ -1699,6 +1785,34 @@ export type BillingEventDto = {
     orgId: string;
     payload?: unknown;
     processedAt?: string;
+};
+
+export type BrandingDto = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    /**
+     * #rrggbb
+     */
+    accentColor?: string;
+    /**
+     * Client-facing names of the applications the caller may see
+     */
+    apps: Array<AppBrandingDto> | null;
+    /**
+     * Studio name shown to clients; the organisation name when unset
+     */
+    displayName: string;
+    hasLogo: boolean;
+    /**
+     * Changes whenever the logo changes; append to the logo URL to bust caches
+     */
+    logoVersion?: string;
+    /**
+     * IANA zone that report months follow; UTC when unset
+     */
+    timezone: string;
 };
 
 export type BreadcrumbDto = {
@@ -1918,6 +2032,14 @@ export type ChangeOutputBody = {
     added: number;
     skipped?: number;
     version: number;
+};
+
+export type Changes = {
+    modelsAdded: Array<string> | null;
+    modelsDropped: Array<string> | null;
+    newErrorGroups: Array<FailureReason> | null;
+    promptVersions: Array<PromptVersion> | null;
+    releases: Array<Release> | null;
 };
 
 export type ChangesOutputBody = {
@@ -2345,7 +2467,10 @@ export type ConversationDto = {
     agents: Array<string> | null;
     clientName: string;
     conversationId: string;
-    costUsd: number;
+    /**
+     * Null when no call reported or priced a cost
+     */
+    costUsd: number | null;
     errorCount: number;
     firstSeen: string;
     lastSeen: string;
@@ -2369,7 +2494,10 @@ export type ConversationDetailDto = {
     agents: Array<string> | null;
     clientName: string;
     conversationId: string;
-    costUsd: number;
+    /**
+     * Null when no call reported or priced a cost
+     */
+    costUsd: number | null;
     errorCount: number;
     firstSeen: string;
     lastSeen: string;
@@ -2447,6 +2575,24 @@ export type CreateCredentialInputBody = {
     embeddingModel?: string;
     name: string;
     provider: 'openai' | 'anthropic' | 'openai_compatible';
+};
+
+export type CreateDashboardInputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    description?: string;
+    /**
+     * Pin to an environment (id or slug); omit for every environment
+     */
+    environmentId?: string;
+    spec: DashboardSpec;
+    title: string;
+    /**
+     * Pin to a workspace; omit for the whole organisation
+     */
+    workspaceId?: string;
 };
 
 export type CreateDestinationInputBody = {
@@ -2579,7 +2725,7 @@ export type CreateInputBody2 = {
     destinationType: 'email' | 'webhook';
     enabled?: boolean;
     environmentId?: string;
-    metric: 'error_count' | 'error_rate' | 'latency_ms' | 'cost_usd' | 'lifecycle_open' | 'monitor_failed' | 'crash_free_rate' | 'tokens' | 'tool_failure_rate' | 'refusal_rate' | 'score';
+    metric: 'error_count' | 'error_rate' | 'latency_ms' | 'cost_usd' | 'lifecycle_open' | 'monitor_failed' | 'outcome_failed' | 'crash_free_rate' | 'tokens' | 'tool_failure_rate' | 'refusal_rate' | 'score';
     mode?: 'threshold' | 'anomaly';
     model?: string;
     /**
@@ -2597,7 +2743,7 @@ export type CreateInputBody2 = {
      */
     scoreName?: string;
     /**
-     * Service name; the workflow stage for lifecycle_open; the monitor slug for monitor_failed
+     * Service name; the workflow stage for lifecycle_open; the monitor slug for monitor_failed; the workflow id for outcome_failed
      */
     service?: string;
     /**
@@ -2665,13 +2811,17 @@ export type CreateInvitationInputBody = {
      */
     readonly $schema?: string;
     /**
+     * Applications a client sees; required for the client role, rejected otherwise
+     */
+    appIds?: Array<string> | null;
+    /**
      * Email to invite
      */
     invitedEmail: string;
     /**
      * Role to grant on accept
      */
-    role: 'user' | 'admin' | 'owner';
+    role: 'user' | 'admin' | 'owner' | 'client';
 };
 
 export type CreateOrganizationInputBody = {
@@ -2679,6 +2829,14 @@ export type CreateOrganizationInputBody = {
      * A URL to the JSON Schema for this object.
      */
     readonly $schema?: string;
+    /**
+     * Onboarding answer: what kind of team this is
+     */
+    accountType?: 'agency' | 'company' | 'individual' | 'other';
+    /**
+     * How many clients an agency serves; only with accountType agency
+     */
+    clientCountBand?: '1-3' | '4-10' | '10+';
     description?: string;
     name: string;
     /**
@@ -2822,7 +2980,7 @@ export type CreateSavedViewInputBody = {
     readonly $schema?: string;
     name: string;
     query: string;
-    scope?: 'traces';
+    scope?: 'traces' | 'logs';
     shared?: boolean;
 };
 
@@ -2864,6 +3022,30 @@ export type CreateScoreInputBody = {
      * A number, boolean or string
      */
     value: unknown;
+};
+
+export type CreateShareInputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    /**
+     * RFC3339; omitted means the link lasts until revoked
+     */
+    expiresAt?: string;
+};
+
+export type CreateShareOutputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    share: ShareDto;
+    /**
+     * Shown once; only its hash is stored
+     */
+    token: string;
+    url?: string;
 };
 
 export type CreateTokenInputBody = {
@@ -2967,6 +3149,127 @@ export type CredentialsOutputBody = {
     readonly $schema?: string;
     available: boolean;
     credentials: Array<LlmCredentialDto> | null;
+};
+
+export type Dashboard = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    /**
+     * Pinned app; empty for every app
+     */
+    appId: string;
+    createdAt: string;
+    createdBy: string;
+    description: string;
+    /**
+     * Pinned environment; empty for every environment
+     */
+    environmentId: string;
+    id: string;
+    panelCount: number;
+    spec: DashboardSpec;
+    title: string;
+    /**
+     * Pass back as expectedUpdatedAt to guard against overwriting someone else's change
+     */
+    updatedAt: string;
+    updatedBy: string;
+    /**
+     * Panels that compile at the spec's range but fail over 30 days
+     */
+    warnings: Array<SpecProblem> | null;
+    /**
+     * Pinned workspace; empty for the whole organisation
+     */
+    workspaceId: string;
+};
+
+export type DashboardPanel = {
+    description?: string;
+    /**
+     * Stable id, unique in the dashboard (lowercase letters, digits, - and _)
+     */
+    id: string;
+    layout: PanelLayout;
+    /**
+     * events.query SQL. $__interval expands to a bin width sized to the time range, as in date_bin($__interval, _time)
+     */
+    query: string;
+    /**
+     * Stack series in area and bar panels
+     */
+    stacked?: boolean;
+    /**
+     * Colour stat values and draw reference lines at or above each value
+     */
+    thresholds?: Array<PanelThreshold> | null;
+    title: string;
+    /**
+     * line, area, bar: time series (first column date_bin, optional series column, then values). stat: one number (first row, last column). table: any rows. toplist: label column then a value column, ranked. heatmap: time bin, bucket, count
+     */
+    type: 'line' | 'area' | 'bar' | 'stat' | 'table' | 'toplist' | 'heatmap';
+    /**
+     * How values are formatted
+     */
+    unit?: 'none' | 'count' | 'percent' | 'ms' | 's' | 'bytes' | 'usd' | 'tokens';
+};
+
+export type DashboardSpec = {
+    /**
+     * Panels on a 12-column grid
+     */
+    panels: Array<DashboardPanel> | null;
+    /**
+     * Default time range shared by every panel; viewers can change it. Default 24h
+     */
+    timeRange?: '15m' | '1h' | '6h' | '24h' | '7d' | '14d' | '30d';
+    /**
+     * Dashboard-wide filters applied to every panel query. At most one of each name
+     */
+    variables?: Array<DashboardVariable> | null;
+    /**
+     * Spec version; always 1 (the default)
+     */
+    version?: number;
+};
+
+export type DashboardSummary = {
+    /**
+     * Pinned app; empty for every app
+     */
+    appId: string;
+    createdAt: string;
+    createdBy: string;
+    description: string;
+    /**
+     * Pinned environment; empty for every environment
+     */
+    environmentId: string;
+    id: string;
+    panelCount: number;
+    title: string;
+    /**
+     * Pass back as expectedUpdatedAt to guard against overwriting someone else's change
+     */
+    updatedAt: string;
+    updatedBy: string;
+    /**
+     * Pinned workspace; empty for the whole organisation
+     */
+    workspaceId: string;
+};
+
+export type DashboardVariable = {
+    /**
+     * Initial value; empty means all
+     */
+    default?: string;
+    /**
+     * environment: scope panels to an environment (id or slug). service: limit panels to one service.name
+     */
+    name: 'environment' | 'service';
 };
 
 export type DataAccessCapability = {
@@ -3176,6 +3479,10 @@ export type DatasetExportGates = {
      */
     dedupe: boolean;
     excludeFailed: boolean;
+    /**
+     * Leave out records holding output from these model providers, e.g. openai, anthropic, google
+     */
+    excludeProviders?: Array<string> | null;
     excludeRefused: boolean;
     humanReviewedOnly: boolean;
     minScores?: Array<DatasetExportScoreGate> | null;
@@ -3268,6 +3575,10 @@ export type DatasetExportPreview = {
         [key: string]: number;
     };
     llm: DeidModelSummary;
+    /**
+     * Model providers in the records that passed
+     */
+    provenance: Provenance;
     records: Array<DatasetExportPreviewRecord> | null;
     replaced: {
         [key: string]: number;
@@ -3362,6 +3673,10 @@ export type DatasetExportRunDetailDto = {
     files: Array<DatasetExportFileDto> | null;
     finishedAt?: string;
     id: string;
+    /**
+     * Where the first records came from, in file and row order (at most 100); the lineage files hold every record
+     */
+    lineage: Array<ExportLineage> | null;
     manifest?: unknown;
     recordCount: number;
     /**
@@ -3620,6 +3935,14 @@ export type DeidProfile = {
     patterns?: Array<DeidPattern> | null;
 };
 
+export type DeleteDashboardOutputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    deleted: boolean;
+};
+
 export type DeleteMonitorOutputBody = {
     /**
      * A URL to the JSON Schema for this object.
@@ -3662,6 +3985,30 @@ export type DeliveryDto = {
     nextRetryAt?: string;
     status?: string;
     statusCode?: number;
+};
+
+export type Delta = {
+    /**
+     * current - previous; percentage points for rates
+     */
+    change: number | null;
+    /**
+     * Relative change in percent; null when the previous value is zero
+     */
+    changePct: number | null;
+    current: number;
+    previous: number | null;
+};
+
+export type Deltas = {
+    conversations: Delta;
+    failureRate: Delta;
+    p50Ms: Delta;
+    p95Ms: Delta;
+    runs: Delta;
+    spendUsd: Delta;
+    successRate: Delta;
+    tokens: Delta;
 };
 
 export type DeploymentApplyInputBody = {
@@ -4127,7 +4474,10 @@ export type ErrorIssueDto = {
     regressed: boolean;
     serviceName: string;
     sparkline: Array<IssueBucketDto> | null;
-    status: string;
+    /**
+     * Triage status; omitted for client members
+     */
+    status?: string;
     title: string;
     traceCount: number;
     userCount: number;
@@ -4607,6 +4957,29 @@ export type ExportDeliveryDto = {
     statusCode?: number;
 };
 
+export type ExportLineage = {
+    datasetId?: string;
+    itemId?: string;
+    queueId?: string;
+    /**
+     * The record's id in the data file
+     */
+    recordId: string;
+    sessionId?: string;
+    /**
+     * What the record was built from, e.g. trace
+     */
+    source: string;
+    /**
+     * The source spans, root or selected span first
+     */
+    spanIds?: Array<string> | null;
+    /**
+     * The source trace
+     */
+    traceId?: string;
+};
+
 export type ExportRunsOutputBody = {
     /**
      * A URL to the JSON Schema for this object.
@@ -4651,6 +5024,17 @@ export type FactsInputBody = {
     readonly $schema?: string;
     input: Input;
     workflow: string;
+};
+
+export type FailureReason = {
+    count: number;
+    fingerprint: string;
+    /**
+     * First seen during this period
+     */
+    new: boolean;
+    sampleTraceId?: string;
+    title: string;
 };
 
 export type FeatureFlags = {
@@ -4717,6 +5101,17 @@ export type FromSpansInputBody = {
     useCorrections?: boolean;
 };
 
+export type GenerateInputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    /**
+     * Month, YYYY-MM; defaults to the previous month in the studio timezone
+     */
+    period?: string;
+};
+
 export type GetOrgOutputBody = {
     /**
      * A URL to the JSON Schema for this object.
@@ -4749,7 +5144,15 @@ export type GetTraceOutputBody = {
      */
     category?: 'agent' | 'application';
     hasMore: boolean;
+    /**
+     * Log records (including captured errors) in the whole trace. Absent for archived traces
+     */
+    logCount?: number;
     nextCursor?: string;
+    /**
+     * Spans (steps) in the whole trace, across every page; log records, error events and feedback are not counted. Absent for archived traces
+     */
+    spanCount?: number;
     spans: Array<EventDto> | null;
     traceId: string;
 };
@@ -5044,6 +5447,10 @@ export type InvitationDto = {
      * A URL to the JSON Schema for this object.
      */
     readonly $schema?: string;
+    /**
+     * Applications a client invitation grants
+     */
+    appIds?: Array<string> | null;
     code: string;
     createdAt: string;
     expiresAt?: string;
@@ -5138,6 +5545,15 @@ export type JudgeTemplate = {
 export type KeyCount = {
     count: number;
     key: string;
+};
+
+export type KeyDecision = {
+    decision: 'revoke' | 'transfer';
+    keyId: string;
+    /**
+     * Owner or admin who takes over the key; required for transfer
+     */
+    toUserId?: string;
 };
 
 export type LlmCredentialDto = {
@@ -5385,6 +5801,14 @@ export type ListConversationsOutputBody = {
     totalConversations: number;
 };
 
+export type ListDashboardsOutputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    dashboards: Array<DashboardSummary> | null;
+};
+
 export type ListDeliveriesOutputBody = {
     /**
      * A URL to the JSON Schema for this object.
@@ -5575,12 +5999,28 @@ export type ListReplaysOutputBody = {
     replays: Array<ReplayDto> | null;
 };
 
+export type ListReportsOutputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    reports: Array<ReportDto> | null;
+};
+
 export type ListSavedViewsOutputBody = {
     /**
      * A URL to the JSON Schema for this object.
      */
     readonly $schema?: string;
     views: Array<SavedViewDto> | null;
+};
+
+export type ListSharesOutputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    shares: Array<ShareDto> | null;
 };
 
 export type ListSpansOutputBody = {
@@ -5624,6 +6064,15 @@ export type LogDto = {
     source?: string;
 };
 
+export type LogoStatusOutputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    hasLogo: boolean;
+    logoVersion?: string;
+};
+
 export type Manifest = {
     auditHead?: string;
     auditSeq?: number;
@@ -5662,7 +6111,42 @@ export type MeDto = {
     userId?: string;
 };
 
+export type MemberApiKeyDto = {
+    appId: string | null;
+    createdAt: string;
+    keyId: string;
+    lastUsedAt: string | null;
+    name: string;
+    prefix: string;
+    scopes: Array<string> | null;
+};
+
+export type MemberAppsOutputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    appIds: Array<string> | null;
+    userId: string;
+};
+
+export type MemberCredentialsOutputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    apiKeys: Array<MemberApiKeyDto> | null;
+    /**
+     * Unopened one-time key links, voided when the member leaves
+     */
+    openClaimLinks: number;
+};
+
 export type MemberDto = {
+    /**
+     * Applications a client member can see
+     */
+    appIds?: Array<string> | null;
     email?: string;
     joinedAt: string;
     memberId: string;
@@ -5782,6 +6266,15 @@ export type ModelResponse = {
     model: string;
     outputTokens: number;
     toolCalls?: Array<ChatToolCall> | null;
+};
+
+export type ModelSpend = {
+    calls: number;
+    costUsd: number;
+    inputTokens: number;
+    model: string;
+    outputTokens: number;
+    provider?: string;
 };
 
 export type ModelStatsDto = {
@@ -5997,6 +6490,34 @@ export type OccurrencesOutputBody = {
     data: Array<AlertOccurrenceDto> | null;
 };
 
+export type OffboardMemberInputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    /**
+     * Remove the member, or make them a client
+     */
+    action: 'remove' | 'client';
+    /**
+     * Applications the client sees; required when action is client
+     */
+    appIds?: Array<string> | null;
+    /**
+     * What happens to each of the member's API keys; keys not listed are revoked
+     */
+    decisions: Array<KeyDecision> | null;
+};
+
+export type OffboardMemberOutputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    revoked: number;
+    transferred: number;
+};
+
 export type OkOutputBody = {
     /**
      * A URL to the JSON Schema for this object.
@@ -6057,12 +6578,32 @@ export type OrgAllowanceDto = {
 };
 
 export type OrgDto = {
+    /**
+     * Onboarding answer: agency, company, individual or other
+     */
+    accountType?: string;
     billingMonthlyAmountUsd?: number;
     billingNotes?: string;
+    /**
+     * Agency client count band: 1-3, 4-10 or 10+
+     */
+    clientCountBand?: string;
     createdAt: string;
     eventsQuotaMonthly?: number;
     eventsQuotaMonthlyOverride?: number;
     eventsQuotaUsedCurrent: number;
+    /**
+     * When a dataset export run first completed
+     */
+    firstDatasetExportAt?: string;
+    /**
+     * When a paid subscription first became active
+     */
+    firstPaidAt?: string;
+    /**
+     * When the organisation first received a trace
+     */
+    firstTraceAt?: string;
     name: string;
     orgId: string;
     plan: string;
@@ -6096,8 +6637,10 @@ export type OrganizationDto = {
      * A URL to the JSON Schema for this object.
      */
     readonly $schema?: string;
+    accountType?: 'agency' | 'company' | 'individual' | 'other';
     archiveLock: string;
     archiveRetentionDays: number;
+    clientCountBand?: '1-3' | '4-10' | '10+';
     createdAt: string;
     description?: string;
     eventsQuotaMonthly?: number;
@@ -6111,6 +6654,20 @@ export type OrganizationDto = {
     slug: string;
     subscriptionStatus: string;
     updatedAt?: string;
+};
+
+export type OutcomeCounts = {
+    confirmed: number;
+    couldNotBeConfirmed: number;
+    noResult: number;
+    notCompleted: number;
+    pending: number;
+    total: number;
+};
+
+export type Outcomes = {
+    counts: OutcomeCounts;
+    workflows: Array<WorkflowOutcomes> | null;
 };
 
 export type Overage = {
@@ -6241,6 +6798,30 @@ export type OverviewTimeseriesDto = {
     points: Array<TimeseriesPointDto> | null;
 };
 
+export type PanelLayout = {
+    /**
+     * Height in rows (a row is about 80px)
+     */
+    h: number;
+    /**
+     * Width in columns; x + w must be at most 12
+     */
+    w: number;
+    /**
+     * Column, 0 to 11
+     */
+    x: number;
+    /**
+     * Row
+     */
+    y: number;
+};
+
+export type PanelThreshold = {
+    color: 'ok' | 'warning' | 'critical';
+    value: number;
+};
+
 export type ParseQueryInputBody = {
     /**
      * A URL to the JSON Schema for this object.
@@ -6330,6 +6911,7 @@ export type PlainTerm = {
 export type PlanDto = {
     archiveDays: number;
     cadences?: Array<string> | null;
+    clientLogins: number | null;
     eventsMonthly: number | null;
     features: Features;
     hotDays: number;
@@ -6575,6 +7157,12 @@ export type PromptUsage = {
     version: string;
 };
 
+export type PromptVersion = {
+    firstSeen: string;
+    name: string;
+    version: string;
+};
+
 export type PromptVersionBody = {
     commitMessage?: string;
     /**
@@ -6661,6 +7249,39 @@ export type Proposal = {
     request_id: string;
 };
 
+export type Provenance = {
+    providers: Array<ProvenanceEntry> | null;
+    /**
+     * Records holding output from a restricted provider
+     */
+    restrictedRecords: number;
+};
+
+export type ProvenanceEntry = {
+    modelCalls: number;
+    models: Array<string> | null;
+    name: string;
+    provider: string;
+    /**
+     * Records holding at least one output from this provider
+     */
+    records: number;
+    /**
+     * The provider's terms bar training competing models on its outputs
+     */
+    restricted: boolean;
+    terms?: string;
+    termsUrl?: string;
+};
+
+export type PublicBrandingDto = {
+    accentColor?: string;
+    clientName: string;
+    displayName: string;
+    hasClientLogo: boolean;
+    hasLogo: boolean;
+};
+
 export type PublicIngestTokenDto = {
     active: boolean;
     appId?: string;
@@ -6684,6 +7305,24 @@ export type PublicInputBody = {
     kind: string;
     message: string;
     name: string;
+};
+
+export type PublicReportDto = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    branding: PublicBrandingDto;
+    data: ReportData;
+    /**
+     * Studio note, markdown; render it sanitized
+     */
+    note: string;
+    period: string;
+    periodEnd: string;
+    periodStart: string;
+    sentAt?: string;
+    timezone: string;
 };
 
 export type PublicWriteOutputBody = {
@@ -6938,6 +7577,11 @@ export type RelatedTrace = {
     userId?: string;
 };
 
+export type Release = {
+    firstSeen: string;
+    release: string;
+};
+
 export type ReleaseAgentsOutputBody = {
     /**
      * A URL to the JSON Schema for this object.
@@ -7168,6 +7812,53 @@ export type ReplayUsage = {
     outputTokens: number;
 };
 
+export type ReportDto = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    appId: string;
+    data?: ReportData;
+    generatedAt: string;
+    headlines: Array<string> | null;
+    /**
+     * Most recent email delivery; not shown to client members
+     */
+    lastSend?: SendDto;
+    /**
+     * Studio note, markdown; render it sanitized
+     */
+    note: string;
+    /**
+     * Month, YYYY-MM
+     */
+    period: string;
+    periodEnd: string;
+    periodStart: string;
+    reportId: string;
+    sentAt?: string;
+    status: 'draft' | 'sent';
+    timezone: string;
+};
+
+export type ReportData = {
+    appName: string;
+    changes: Changes;
+    clientName: string;
+    deltas: Deltas;
+    headlines: Array<string> | null;
+    outcomes: Outcomes;
+    period: string;
+    periodEnd: string;
+    periodStart: string;
+    previous?: Totals;
+    sections: Sections;
+    spendByModel: Array<ModelSpend> | null;
+    timezone: string;
+    topFailures: Array<FailureReason> | null;
+    totals: Totals;
+};
+
 export type Requirement = {
     cancel?: Selector;
     evidence: Selector;
@@ -7285,8 +7976,14 @@ export type RotateSecretOutputBody = {
 };
 
 export type RunBucketDto = {
-    costPerRun: number;
-    costUsd: number;
+    /**
+     * Null when the cost is unknown
+     */
+    costPerRun: number | null;
+    /**
+     * Null when no run reported or priced a cost
+     */
+    costUsd: number | null;
     failed: number;
     /**
      * failed / runs, 0..1
@@ -7315,8 +8012,14 @@ export type RunResult = {
 };
 
 export type RunStatsDto = {
-    costPerRun: number;
-    costUsd: number;
+    /**
+     * Null when the cost is unknown
+     */
+    costPerRun: number | null;
+    /**
+     * Null when no run reported or priced a cost
+     */
+    costUsd: number | null;
     failed: number;
     /**
      * failed / runs, 0..1
@@ -7406,7 +8109,7 @@ export type SavedViewDto = {
      * The list URL search string
      */
     query: string;
-    scope: 'traces';
+    scope: 'traces' | 'logs';
     shared: boolean;
     updatedAt: string;
 };
@@ -7521,6 +8224,15 @@ export type SearchUsersOutputBody = {
     users: Array<UserDto> | null;
 };
 
+export type Sections = {
+    changes: boolean;
+    failures: boolean;
+    latency: boolean;
+    outcomes: boolean;
+    reliability: boolean;
+    spend: boolean;
+};
+
 export type SegmentListOutputBody = {
     /**
      * A URL to the JSON Schema for this object.
@@ -7554,6 +8266,23 @@ export type Selector = {
         [key: string]: string;
     };
     where?: Predicate;
+};
+
+export type SendDto = {
+    at: string;
+    delivered: number;
+    failed: number;
+    recipients: number;
+};
+
+export type SendOutputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    delivered: number;
+    failed: number;
+    report: ReportDto;
 };
 
 export type SessionBootstrap = {
@@ -7670,6 +8399,17 @@ export type SetLimitsInputBody = {
     seatLimitOverride?: number;
 };
 
+export type SetMemberAppsInputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    /**
+     * Applications the client may see; replaces the current set
+     */
+    appIds: Array<string> | null;
+};
+
 export type SetPlanInputBody = {
     /**
      * A URL to the JSON Schema for this object.
@@ -7697,6 +8437,25 @@ export type SetTrialInputBody = {
     days: number;
 };
 
+export type SettingsDto = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    appId: string;
+    /**
+     * Email the report as soon as it is generated; otherwise it waits for review
+     */
+    autoSend: boolean;
+    /**
+     * Generate a draft on the 1st of each month
+     */
+    enabled: boolean;
+    recipients: Array<string> | null;
+    sections: Sections;
+    updatedAt?: string;
+};
+
 export type SetupQuestion = {
     hint: string;
     id: string;
@@ -7709,6 +8468,15 @@ export type SetupStep = {
     id: string;
     instruction: string;
     tools: Array<string> | null;
+};
+
+export type ShareDto = {
+    active: boolean;
+    createdAt: string;
+    expiresAt?: string;
+    reportId: string;
+    revokedAt?: string;
+    shareId: string;
 };
 
 export type ShareOutputBody = {
@@ -7773,7 +8541,10 @@ export type SpanRowDto = {
     agentName: string;
     clientName: string;
     conversationId: string;
-    costUsd: number;
+    /**
+     * Null when the call's cost is unknown
+     */
+    costUsd: number | null;
     durationMs: number;
     inputPreview: string;
     kind: string;
@@ -7819,6 +8590,15 @@ export type SpanVersionsOutputBody = {
      */
     truncated: boolean;
     versions: Array<SpanVersionDto> | null;
+};
+
+export type SpecProblem = {
+    message: string;
+    panelId?: string;
+    /**
+     * Location in the spec, such as panels[2].query
+     */
+    path: string;
 };
 
 export type SpendDto = {
@@ -8148,6 +8928,31 @@ export type TopicsOutputBody = {
     topics: Array<TopicDto> | null;
 };
 
+export type Totals = {
+    conversations: number;
+    failed: number;
+    /**
+     * failed / runs, 0..1
+     */
+    failureRate: number;
+    inputTokens: number;
+    outputTokens: number;
+    p50Ms: number;
+    p95Ms: number;
+    rejected: number;
+    runs: number;
+    /**
+     * Null when no call reported or priced a cost
+     */
+    spendUsd: number | null;
+    succeeded: number;
+    /**
+     * succeeded / runs, 0..1
+     */
+    successRate: number;
+    tokens: number;
+};
+
 export type TraceCategoryCountsBody = {
     /**
      * A URL to the JSON Schema for this object.
@@ -8262,21 +9067,35 @@ export type TraceSummaryDto = {
     clientName: string;
     clientVersion: string;
     /**
-     * organization.id of the root span
+     * Company of the root span, else of any span: organization.id, company.id or the company subject in telemetry.subjects
      */
     companyId?: string;
     conversationId: string;
-    costUsd: number;
+    /**
+     * Null when no span reported or priced a cost
+     */
+    costUsd: number | null;
+    /**
+     * The customer the run served: the root span's customer attribute, else its company (companyId); never the end user, which is userId
+     */
     customer: string;
     durationMs: number;
     endedAt: string;
     environment: string;
     errorCount: number;
+    /**
+     * Every stored event in the trace: spans, logs and the rest
+     */
+    eventCount: number;
     firstErrorType: string;
     /**
      * Up to 200 characters of the root tool arguments or the first model input; empty without content access
      */
     inputPreview: string;
+    /**
+     * Log records (including captured errors) attached to the trace
+     */
+    logCount: number;
     modelCallCount: number;
     models: Array<string> | null;
     outcome: string;
@@ -8286,7 +9105,7 @@ export type TraceSummaryDto = {
     outputPreview: string;
     providers: Array<string> | null;
     /**
-     * Refused requests: nova.outcome=rejected, a model refusal or content filter stop, or a SERVER span answering 4xx
+     * Agent refusals: nova.outcome=rejected on work that is not an HTTP request, or a model refusal or content filter stop
      */
     rejectedCount: number;
     release: string;
@@ -8301,12 +9120,18 @@ export type TraceSummaryDto = {
      * Ingest source of the root span: sdk, otlp, sentry, ...
      */
     source: string;
+    /**
+     * Spans (steps) in the trace; log records, error events and feedback are not counted
+     */
     spanCount: number;
     startedAt: string;
     /**
      * Human title: the tool, agent, model call or MCP method the trace is about; never an id or transport route
      */
     title: string;
+    /**
+     * Tool calls in the trace: one per tool span, however many events it reported
+     */
     toolCallCount: number;
     /**
      * Distinct tool names in first-call order, at most 8
@@ -8386,6 +9211,25 @@ export type UpdateAppInputBody = {
     repoUrl?: string;
 };
 
+export type UpdateBrandingInputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    /**
+     * #rrggbb; empty clears it
+     */
+    accentColor?: string;
+    /**
+     * Empty clears it
+     */
+    displayName?: string;
+    /**
+     * IANA zone such as Europe/London; empty means UTC
+     */
+    timezone?: string;
+};
+
 export type UpdateChannelInputBody = {
     /**
      * A URL to the JSON Schema for this object.
@@ -8422,6 +9266,31 @@ export type UpdateCredentialInputBody = {
     defaultModel?: string;
     embeddingModel?: string;
     name?: string;
+};
+
+export type UpdateDashboardInputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    description?: string;
+    /**
+     * Empty string unpins
+     */
+    environmentId?: string;
+    /**
+     * updatedAt from your last read; the update fails with 409 if the dashboard changed since
+     */
+    expectedUpdatedAt?: string;
+    /**
+     * Replaces the whole spec. Get the dashboard first and send it back changed
+     */
+    spec?: DashboardSpec;
+    title?: string;
+    /**
+     * Empty string unpins
+     */
+    workspaceId?: string;
 };
 
 export type UpdateDatasetInputBody = {
@@ -8487,7 +9356,7 @@ export type UpdateInputBody1 = {
     destination?: string;
     destinationType?: 'email' | 'webhook';
     enabled?: boolean;
-    metric?: 'error_count' | 'error_rate' | 'latency_ms' | 'cost_usd' | 'lifecycle_open' | 'monitor_failed' | 'crash_free_rate' | 'tokens' | 'tool_failure_rate' | 'refusal_rate' | 'score';
+    metric?: 'error_count' | 'error_rate' | 'latency_ms' | 'cost_usd' | 'lifecycle_open' | 'monitor_failed' | 'outcome_failed' | 'crash_free_rate' | 'tokens' | 'tool_failure_rate' | 'refusal_rate' | 'score';
     mode?: 'threshold' | 'anomaly';
     name?: string;
     noDataPolicy?: 'ok' | 'keep' | 'alert';
@@ -8539,7 +9408,11 @@ export type UpdateMemberRoleInputBody = {
      * A URL to the JSON Schema for this object.
      */
     readonly $schema?: string;
-    role: 'user' | 'admin' | 'owner';
+    /**
+     * Required when the role becomes client
+     */
+    appIds?: Array<string> | null;
+    role: 'user' | 'admin' | 'owner' | 'client';
 };
 
 export type UpdateMonitorInputBody = {
@@ -8558,6 +9431,14 @@ export type UpdateOrganizationInputBody = {
      * A URL to the JSON Schema for this object.
      */
     readonly $schema?: string;
+    /**
+     * What kind of team this is
+     */
+    accountType?: 'agency' | 'company' | 'individual' | 'other';
+    /**
+     * How many clients an agency serves; only with accountType agency
+     */
+    clientCountBand?: '1-3' | '4-10' | '10+';
     description?: string;
     name?: string;
 };
@@ -8578,6 +9459,21 @@ export type UpdatePromptInputBody = {
     readonly $schema?: string;
     description?: string;
     tags?: Array<string> | null;
+};
+
+export type UpdateReportInputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    /**
+     * Markdown, at most 5000 characters
+     */
+    note?: string;
+    /**
+     * sent marks the report delivered without email, for share links and in-app reading
+     */
+    status?: 'sent';
 };
 
 export type UpdateSavedQueryInputBody = {
@@ -8611,6 +9507,22 @@ export type UpdateScoreInputBody = {
      * A new number, boolean or string of the same type
      */
     value?: unknown;
+};
+
+export type UpdateSettingsInputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    autoSend: boolean;
+    enabled: boolean;
+    recipients: Array<string> | null;
+    /**
+     * reliability, failures, latency, spend, outcomes, changes; an omitted section stays on
+     */
+    sections?: {
+        [key: string]: boolean;
+    };
 };
 
 export type UsageDto = {
@@ -8659,6 +9571,10 @@ export type UserDto = {
      */
     extraFreeOrgs: number | null;
     firstName?: string;
+    /**
+     * Answer to 'How did you hear about us' at sign-up
+     */
+    heardFrom?: string;
     id: string;
     lastName?: string;
     organizationId?: string;
@@ -8680,6 +9596,24 @@ export type UserOrgsOutputBody = {
      */
     readonly $schema?: string;
     organizations: Array<UserOrgDto> | null;
+};
+
+export type ValidateDashboardInputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    spec: DashboardSpec;
+};
+
+export type ValidateDashboardOutputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    errors: Array<SpecProblem> | null;
+    ok: boolean;
+    warnings: Array<SpecProblem> | null;
 };
 
 export type ValidateOutputBody = {
@@ -8771,6 +9705,11 @@ export type WorkflowDeployment = {
     title: string;
     updated_at: string;
     version_id: string;
+    workflow: string;
+};
+
+export type WorkflowOutcomes = {
+    counts: OutcomeCounts;
     workflow: string;
 };
 
@@ -9265,6 +10204,24 @@ export type AddItemsOutputBodyWritable = {
     skipped: number;
 };
 
+export type AdminActivationOutputBodyWritable = {
+    /**
+     * Organisations created in the window per account type; an empty key means not answered
+     */
+    accountTypes: Array<KeyCount> | null;
+    /**
+     * The funnel split by the organisation's account type
+     */
+    byAccountType: Array<AdminActivationByType> | null;
+    days: number;
+    funnel: AdminActivationFunnel;
+    /**
+     * Sign-up attribution answers from users created in the window; an empty key means not answered
+     */
+    heardFrom: Array<KeyCount> | null;
+    since: string;
+};
+
 export type AgentDtoWritable = {
     agent: string;
     firstSeen?: string;
@@ -9326,6 +10283,24 @@ export type AnalyticsOverviewOutputBodyWritable = {
     timeseries: OverviewTimeseriesDto;
 };
 
+export type AppBrandingDtoWritable = {
+    appId: string;
+    appName: string;
+    /**
+     * Client-facing name; the app name when unset
+     */
+    clientName?: string;
+    hasLogo: boolean;
+    logoVersion?: string;
+};
+
+export type AppBrandingInputBodyWritable = {
+    /**
+     * Empty clears it
+     */
+    clientName?: string;
+};
+
 export type AppDtoWritable = {
     appId: string;
     createdAt: string;
@@ -9382,6 +10357,30 @@ export type BatchInputBodyWritable = {
 
 export type BatchOutputBodyWritable = {
     results: Array<BatchResult> | null;
+};
+
+export type BrandingDtoWritable = {
+    /**
+     * #rrggbb
+     */
+    accentColor?: string;
+    /**
+     * Client-facing names of the applications the caller may see
+     */
+    apps: Array<AppBrandingDtoWritable> | null;
+    /**
+     * Studio name shown to clients; the organisation name when unset
+     */
+    displayName: string;
+    hasLogo: boolean;
+    /**
+     * Changes whenever the logo changes; append to the logo URL to bust caches
+     */
+    logoVersion?: string;
+    /**
+     * IANA zone that report months follow; UTC when unset
+     */
+    timezone: string;
 };
 
 export type BreakdownOutputBodyWritable = {
@@ -9626,7 +10625,10 @@ export type ConversationDetailDtoWritable = {
     agents: Array<string> | null;
     clientName: string;
     conversationId: string;
-    costUsd: number;
+    /**
+     * Null when no call reported or priced a cost
+     */
+    costUsd: number | null;
     errorCount: number;
     firstSeen: string;
     lastSeen: string;
@@ -9681,6 +10683,20 @@ export type CreateCredentialInputBodyWritable = {
     embeddingModel?: string;
     name: string;
     provider: 'openai' | 'anthropic' | 'openai_compatible';
+};
+
+export type CreateDashboardInputBodyWritable = {
+    description?: string;
+    /**
+     * Pin to an environment (id or slug); omit for every environment
+     */
+    environmentId?: string;
+    spec: DashboardSpec;
+    title: string;
+    /**
+     * Pin to a workspace; omit for the whole organisation
+     */
+    workspaceId?: string;
 };
 
 export type CreateDestinationInputBodyWritable = {
@@ -9781,7 +10797,7 @@ export type CreateInputBody2Writable = {
     destinationType: 'email' | 'webhook';
     enabled?: boolean;
     environmentId?: string;
-    metric: 'error_count' | 'error_rate' | 'latency_ms' | 'cost_usd' | 'lifecycle_open' | 'monitor_failed' | 'crash_free_rate' | 'tokens' | 'tool_failure_rate' | 'refusal_rate' | 'score';
+    metric: 'error_count' | 'error_rate' | 'latency_ms' | 'cost_usd' | 'lifecycle_open' | 'monitor_failed' | 'outcome_failed' | 'crash_free_rate' | 'tokens' | 'tool_failure_rate' | 'refusal_rate' | 'score';
     mode?: 'threshold' | 'anomaly';
     model?: string;
     /**
@@ -9799,7 +10815,7 @@ export type CreateInputBody2Writable = {
      */
     scoreName?: string;
     /**
-     * Service name; the workflow stage for lifecycle_open; the monitor slug for monitor_failed
+     * Service name; the workflow stage for lifecycle_open; the monitor slug for monitor_failed; the workflow id for outcome_failed
      */
     service?: string;
     /**
@@ -9851,16 +10867,28 @@ export type CreateInputBody5Writable = {
 
 export type CreateInvitationInputBodyWritable = {
     /**
+     * Applications a client sees; required for the client role, rejected otherwise
+     */
+    appIds?: Array<string> | null;
+    /**
      * Email to invite
      */
     invitedEmail: string;
     /**
      * Role to grant on accept
      */
-    role: 'user' | 'admin' | 'owner';
+    role: 'user' | 'admin' | 'owner' | 'client';
 };
 
 export type CreateOrganizationInputBodyWritable = {
+    /**
+     * Onboarding answer: what kind of team this is
+     */
+    accountType?: 'agency' | 'company' | 'individual' | 'other';
+    /**
+     * How many clients an agency serves; only with accountType agency
+     */
+    clientCountBand?: '1-3' | '4-10' | '10+';
     description?: string;
     name: string;
     /**
@@ -9972,7 +11000,7 @@ export type CreateSavedQueryInputBodyWritable = {
 export type CreateSavedViewInputBodyWritable = {
     name: string;
     query: string;
-    scope?: 'traces';
+    scope?: 'traces' | 'logs';
     shared?: boolean;
 };
 
@@ -10010,6 +11038,22 @@ export type CreateScoreInputBodyWritable = {
      * A number, boolean or string
      */
     value: unknown;
+};
+
+export type CreateShareInputBodyWritable = {
+    /**
+     * RFC3339; omitted means the link lasts until revoked
+     */
+    expiresAt?: string;
+};
+
+export type CreateShareOutputBodyWritable = {
+    share: ShareDto;
+    /**
+     * Shown once; only its hash is stored
+     */
+    token: string;
+    url?: string;
 };
 
 export type CreateTokenInputBodyWritable = {
@@ -10087,6 +11131,37 @@ export type CreatedKeyWritable = {
 export type CredentialsOutputBodyWritable = {
     available: boolean;
     credentials: Array<LlmCredentialDtoWritable> | null;
+};
+
+export type DashboardWritable = {
+    /**
+     * Pinned app; empty for every app
+     */
+    appId: string;
+    createdAt: string;
+    createdBy: string;
+    description: string;
+    /**
+     * Pinned environment; empty for every environment
+     */
+    environmentId: string;
+    id: string;
+    panelCount: number;
+    spec: DashboardSpec;
+    title: string;
+    /**
+     * Pass back as expectedUpdatedAt to guard against overwriting someone else's change
+     */
+    updatedAt: string;
+    updatedBy: string;
+    /**
+     * Panels that compile at the spec's range but fail over 30 days
+     */
+    warnings: Array<SpecProblem> | null;
+    /**
+     * Pinned workspace; empty for the whole organisation
+     */
+    workspaceId: string;
 };
 
 export type DatasetBodyWritable = {
@@ -10243,6 +11318,10 @@ export type DatasetExportPreviewWritable = {
         [key: string]: number;
     };
     llm: DeidModelSummary;
+    /**
+     * Model providers in the records that passed
+     */
+    provenance: Provenance;
     records: Array<DatasetExportPreviewRecord> | null;
     replaced: {
         [key: string]: number;
@@ -10314,6 +11393,10 @@ export type DatasetExportRunDetailDtoWritable = {
     files: Array<DatasetExportFileDto> | null;
     finishedAt?: string;
     id: string;
+    /**
+     * Where the first records came from, in file and row order (at most 100); the lineage files hold every record
+     */
+    lineage: Array<ExportLineage> | null;
     manifest?: unknown;
     recordCount: number;
     /**
@@ -10367,6 +11450,10 @@ export type DefinitionWritable = {
 
 export type DefinitionListBodyWritable = {
     definitions: Array<DefinitionWritable> | null;
+};
+
+export type DeleteDashboardOutputBodyWritable = {
+    deleted: boolean;
 };
 
 export type DeleteMonitorOutputBodyWritable = {
@@ -10938,6 +12025,13 @@ export type FromSpansInputBodyWritable = {
     useCorrections?: boolean;
 };
 
+export type GenerateInputBodyWritable = {
+    /**
+     * Month, YYYY-MM; defaults to the previous month in the studio timezone
+     */
+    period?: string;
+};
+
 export type GetOrgOutputBodyWritable = {
     invitations: Array<OrgInvitationDto> | null;
     members: Array<OrgMemberDto> | null;
@@ -10958,7 +12052,15 @@ export type GetTraceOutputBodyWritable = {
      */
     category?: 'agent' | 'application';
     hasMore: boolean;
+    /**
+     * Log records (including captured errors) in the whole trace. Absent for archived traces
+     */
+    logCount?: number;
     nextCursor?: string;
+    /**
+     * Spans (steps) in the whole trace, across every page; log records, error events and feedback are not counted. Absent for archived traces
+     */
+    spanCount?: number;
     spans: Array<EventDtoWritable> | null;
     traceId: string;
 };
@@ -11117,6 +12219,10 @@ export type InsightDtoWritable = {
 };
 
 export type InvitationDtoWritable = {
+    /**
+     * Applications a client invitation grants
+     */
+    appIds?: Array<string> | null;
     code: string;
     createdAt: string;
     expiresAt?: string;
@@ -11283,6 +12389,10 @@ export type ListConversationsOutputBodyWritable = {
     totalConversations: number;
 };
 
+export type ListDashboardsOutputBodyWritable = {
+    dashboards: Array<DashboardSummary> | null;
+};
+
 export type ListDeliveriesOutputBodyWritable = {
     data: Array<DeliveryDto> | null;
 };
@@ -11385,8 +12495,16 @@ export type ListReplaysOutputBodyWritable = {
     replays: Array<ReplayDtoWritable> | null;
 };
 
+export type ListReportsOutputBodyWritable = {
+    reports: Array<ReportDtoWritable> | null;
+};
+
 export type ListSavedViewsOutputBodyWritable = {
     views: Array<SavedViewDtoWritable> | null;
+};
+
+export type ListSharesOutputBodyWritable = {
+    shares: Array<ShareDto> | null;
 };
 
 export type ListSpansOutputBodyWritable = {
@@ -11401,6 +12519,11 @@ export type ListTracesOutputBodyWritable = {
     traces: Array<TraceSummaryDto> | null;
 };
 
+export type LogoStatusOutputBodyWritable = {
+    hasLogo: boolean;
+    logoVersion?: string;
+};
+
 export type MeDtoWritable = {
     authMethod: string;
     email?: string;
@@ -11412,6 +12535,19 @@ export type MeDtoWritable = {
     orgId: string;
     roles: Array<string> | null;
     userId?: string;
+};
+
+export type MemberAppsOutputBodyWritable = {
+    appIds: Array<string> | null;
+    userId: string;
+};
+
+export type MemberCredentialsOutputBodyWritable = {
+    apiKeys: Array<MemberApiKeyDto> | null;
+    /**
+     * Unopened one-time key links, voided when the member leaves
+     */
+    openClaimLinks: number;
 };
 
 export type MessageOutputBodyWritable = {
@@ -11521,6 +12657,26 @@ export type OccurrencesOutputBodyWritable = {
     data: Array<AlertOccurrenceDto> | null;
 };
 
+export type OffboardMemberInputBodyWritable = {
+    /**
+     * Remove the member, or make them a client
+     */
+    action: 'remove' | 'client';
+    /**
+     * Applications the client sees; required when action is client
+     */
+    appIds?: Array<string> | null;
+    /**
+     * What happens to each of the member's API keys; keys not listed are revoked
+     */
+    decisions: Array<KeyDecision> | null;
+};
+
+export type OffboardMemberOutputBodyWritable = {
+    revoked: number;
+    transferred: number;
+};
+
 export type OkOutputBodyWritable = {
     ok: boolean;
 };
@@ -11559,8 +12715,10 @@ export type OrgAllowanceDtoWritable = {
 };
 
 export type OrganizationDtoWritable = {
+    accountType?: 'agency' | 'company' | 'individual' | 'other';
     archiveLock: string;
     archiveRetentionDays: number;
+    clientCountBand?: '1-3' | '4-10' | '10+';
     createdAt: string;
     description?: string;
     eventsQuotaMonthly?: number;
@@ -11884,6 +13042,20 @@ export type PublicInputBodyWritable = {
     name: string;
 };
 
+export type PublicReportDtoWritable = {
+    branding: PublicBrandingDto;
+    data: ReportData;
+    /**
+     * Studio note, markdown; render it sanitized
+     */
+    note: string;
+    period: string;
+    periodEnd: string;
+    periodStart: string;
+    sentAt?: string;
+    timezone: string;
+};
+
 export type PublicWriteOutputBodyWritable = {
     id: string;
     state: string;
@@ -12070,6 +13242,31 @@ export type ReplaySourceWritable = {
     traceId: string;
 };
 
+export type ReportDtoWritable = {
+    appId: string;
+    data?: ReportData;
+    generatedAt: string;
+    headlines: Array<string> | null;
+    /**
+     * Most recent email delivery; not shown to client members
+     */
+    lastSend?: SendDto;
+    /**
+     * Studio note, markdown; render it sanitized
+     */
+    note: string;
+    /**
+     * Month, YYYY-MM
+     */
+    period: string;
+    periodEnd: string;
+    periodStart: string;
+    reportId: string;
+    sentAt?: string;
+    status: 'draft' | 'sent';
+    timezone: string;
+};
+
 export type ResolutionWritable = {
     /**
      * Registry keys tried, most specific first
@@ -12176,7 +13373,7 @@ export type SavedViewDtoWritable = {
      * The list URL search string
      */
     query: string;
-    scope: 'traces';
+    scope: 'traces' | 'logs';
     shared: boolean;
     updatedAt: string;
 };
@@ -12266,6 +13463,12 @@ export type SegmentOutputBodyWritable = {
     verifiedAt: string;
 };
 
+export type SendOutputBodyWritable = {
+    delivered: number;
+    failed: number;
+    report: ReportDtoWritable;
+};
+
 export type SessionBootstrapWritable = {
     /**
      * Body of GET /capabilities
@@ -12348,6 +13551,13 @@ export type SetLimitsInputBodyWritable = {
     seatLimitOverride?: number;
 };
 
+export type SetMemberAppsInputBodyWritable = {
+    /**
+     * Applications the client may see; replaces the current set
+     */
+    appIds: Array<string> | null;
+};
+
 export type SetPlanInputBodyWritable = {
     plan: string;
 };
@@ -12361,6 +13571,21 @@ export type SetTrialInputBodyWritable = {
      * Trial length in days from now
      */
     days: number;
+};
+
+export type SettingsDtoWritable = {
+    appId: string;
+    /**
+     * Email the report as soon as it is generated; otherwise it waits for review
+     */
+    autoSend: boolean;
+    /**
+     * Generate a draft on the 1st of each month
+     */
+    enabled: boolean;
+    recipients: Array<string> | null;
+    sections: Sections;
+    updatedAt?: string;
 };
 
 export type ShareOutputBodyWritable = {
@@ -12625,6 +13850,21 @@ export type UpdateAppInputBodyWritable = {
     repoUrl?: string;
 };
 
+export type UpdateBrandingInputBodyWritable = {
+    /**
+     * #rrggbb; empty clears it
+     */
+    accentColor?: string;
+    /**
+     * Empty clears it
+     */
+    displayName?: string;
+    /**
+     * IANA zone such as Europe/London; empty means UTC
+     */
+    timezone?: string;
+};
+
 export type UpdateChannelInputBodyWritable = {
     name: string;
 };
@@ -12645,6 +13885,27 @@ export type UpdateCredentialInputBodyWritable = {
     defaultModel?: string;
     embeddingModel?: string;
     name?: string;
+};
+
+export type UpdateDashboardInputBodyWritable = {
+    description?: string;
+    /**
+     * Empty string unpins
+     */
+    environmentId?: string;
+    /**
+     * updatedAt from your last read; the update fails with 409 if the dashboard changed since
+     */
+    expectedUpdatedAt?: string;
+    /**
+     * Replaces the whole spec. Get the dashboard first and send it back changed
+     */
+    spec?: DashboardSpec;
+    title?: string;
+    /**
+     * Empty string unpins
+     */
+    workspaceId?: string;
 };
 
 export type UpdateDatasetInputBodyWritable = {
@@ -12690,7 +13951,7 @@ export type UpdateInputBody1Writable = {
     destination?: string;
     destinationType?: 'email' | 'webhook';
     enabled?: boolean;
-    metric?: 'error_count' | 'error_rate' | 'latency_ms' | 'cost_usd' | 'lifecycle_open' | 'monitor_failed' | 'crash_free_rate' | 'tokens' | 'tool_failure_rate' | 'refusal_rate' | 'score';
+    metric?: 'error_count' | 'error_rate' | 'latency_ms' | 'cost_usd' | 'lifecycle_open' | 'monitor_failed' | 'outcome_failed' | 'crash_free_rate' | 'tokens' | 'tool_failure_rate' | 'refusal_rate' | 'score';
     mode?: 'threshold' | 'anomaly';
     name?: string;
     noDataPolicy?: 'ok' | 'keep' | 'alert';
@@ -12730,7 +13991,11 @@ export type UpdateInsightInputBodyWritable = {
 };
 
 export type UpdateMemberRoleInputBodyWritable = {
-    role: 'user' | 'admin' | 'owner';
+    /**
+     * Required when the role becomes client
+     */
+    appIds?: Array<string> | null;
+    role: 'user' | 'admin' | 'owner' | 'client';
 };
 
 export type UpdateMonitorInputBodyWritable = {
@@ -12741,6 +14006,14 @@ export type UpdateMonitorInputBodyWritable = {
 };
 
 export type UpdateOrganizationInputBodyWritable = {
+    /**
+     * What kind of team this is
+     */
+    accountType?: 'agency' | 'company' | 'individual' | 'other';
+    /**
+     * How many clients an agency serves; only with accountType agency
+     */
+    clientCountBand?: '1-3' | '4-10' | '10+';
     description?: string;
     name?: string;
 };
@@ -12753,6 +14026,17 @@ export type UpdateProfileInputBodyWritable = {
 export type UpdatePromptInputBodyWritable = {
     description?: string;
     tags?: Array<string> | null;
+};
+
+export type UpdateReportInputBodyWritable = {
+    /**
+     * Markdown, at most 5000 characters
+     */
+    note?: string;
+    /**
+     * sent marks the report delivered without email, for share links and in-app reading
+     */
+    status?: 'sent';
 };
 
 export type UpdateSavedQueryInputBodyWritable = {
@@ -12774,6 +14058,18 @@ export type UpdateScoreInputBodyWritable = {
      * A new number, boolean or string of the same type
      */
     value?: unknown;
+};
+
+export type UpdateSettingsInputBodyWritable = {
+    autoSend: boolean;
+    enabled: boolean;
+    recipients: Array<string> | null;
+    /**
+     * reliability, failures, latency, spend, outcomes, changes; an omitted section stays on
+     */
+    sections?: {
+        [key: string]: boolean;
+    };
 };
 
 export type UsageDtoWritable = {
@@ -12810,6 +14106,16 @@ export type UserOrgDtoWritable = {
 
 export type UserOrgsOutputBodyWritable = {
     organizations: Array<UserOrgDtoWritable> | null;
+};
+
+export type ValidateDashboardInputBodyWritable = {
+    spec: DashboardSpec;
+};
+
+export type ValidateDashboardOutputBodyWritable = {
+    errors: Array<SpecProblem> | null;
+    ok: boolean;
+    warnings: Array<SpecProblem> | null;
 };
 
 export type ValidateOutputBodyWritable = {
@@ -13117,6 +14423,36 @@ export type AdminAccessRequestsSetStatusResponses = {
 };
 
 export type AdminAccessRequestsSetStatusResponse = AdminAccessRequestsSetStatusResponses[keyof AdminAccessRequestsSetStatusResponses];
+
+export type AdminActivationData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Window in days, counted back from now
+         */
+        days?: number;
+    };
+    url: '/admin/activation';
+};
+
+export type AdminActivationErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type AdminActivationError = AdminActivationErrors[keyof AdminActivationErrors];
+
+export type AdminActivationResponses = {
+    /**
+     * OK
+     */
+    200: AdminActivationOutputBody;
+};
+
+export type AdminActivationResponse = AdminActivationResponses[keyof AdminActivationResponses];
 
 export type AdminBillingEventsListData = {
     body?: never;
@@ -14737,6 +16073,114 @@ export type AppsUpdateResponses = {
 
 export type AppsUpdateResponse = AppsUpdateResponses[keyof AppsUpdateResponses];
 
+export type BrandingAppsUpdateData = {
+    body: AppBrandingInputBodyWritable;
+    path: {
+        appId: string;
+    };
+    query?: never;
+    url: '/apps/{appId}/branding';
+};
+
+export type BrandingAppsUpdateErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type BrandingAppsUpdateError = BrandingAppsUpdateErrors[keyof BrandingAppsUpdateErrors];
+
+export type BrandingAppsUpdateResponses = {
+    /**
+     * OK
+     */
+    200: AppBrandingDto;
+};
+
+export type BrandingAppsUpdateResponse = BrandingAppsUpdateResponses[keyof BrandingAppsUpdateResponses];
+
+export type BrandingAppsLogoDeleteData = {
+    body?: never;
+    path: {
+        appId: string;
+    };
+    query?: never;
+    url: '/apps/{appId}/branding/logo';
+};
+
+export type BrandingAppsLogoDeleteErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type BrandingAppsLogoDeleteError = BrandingAppsLogoDeleteErrors[keyof BrandingAppsLogoDeleteErrors];
+
+export type BrandingAppsLogoDeleteResponses = {
+    /**
+     * OK
+     */
+    200: LogoStatusOutputBody;
+};
+
+export type BrandingAppsLogoDeleteResponse = BrandingAppsLogoDeleteResponses[keyof BrandingAppsLogoDeleteResponses];
+
+export type BrandingAppsLogoGetData = {
+    body?: never;
+    path: {
+        appId: string;
+    };
+    query?: never;
+    url: '/apps/{appId}/branding/logo';
+};
+
+export type BrandingAppsLogoGetErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type BrandingAppsLogoGetError = BrandingAppsLogoGetErrors[keyof BrandingAppsLogoGetErrors];
+
+export type BrandingAppsLogoGetResponses = {
+    /**
+     * OK
+     */
+    200: string;
+};
+
+export type BrandingAppsLogoGetResponse = BrandingAppsLogoGetResponses[keyof BrandingAppsLogoGetResponses];
+
+export type BrandingAppsLogoPutData = {
+    body: Blob | File;
+    path: {
+        appId: string;
+    };
+    query?: never;
+    url: '/apps/{appId}/branding/logo';
+};
+
+export type BrandingAppsLogoPutErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type BrandingAppsLogoPutError = BrandingAppsLogoPutErrors[keyof BrandingAppsLogoPutErrors];
+
+export type BrandingAppsLogoPutResponses = {
+    /**
+     * OK
+     */
+    200: LogoStatusOutputBody;
+};
+
+export type BrandingAppsLogoPutResponse = BrandingAppsLogoPutResponses[keyof BrandingAppsLogoPutResponses];
+
 export type ChannelsListData = {
     body?: never;
     path: {
@@ -14874,6 +16318,87 @@ export type ChannelsUpdateResponses = {
 };
 
 export type ChannelsUpdateResponse = ChannelsUpdateResponses[keyof ChannelsUpdateResponses];
+
+export type ReportsSettingsGetData = {
+    body?: never;
+    path: {
+        appId: string;
+    };
+    query?: never;
+    url: '/apps/{appId}/report-settings';
+};
+
+export type ReportsSettingsGetErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type ReportsSettingsGetError = ReportsSettingsGetErrors[keyof ReportsSettingsGetErrors];
+
+export type ReportsSettingsGetResponses = {
+    /**
+     * OK
+     */
+    200: SettingsDto;
+};
+
+export type ReportsSettingsGetResponse = ReportsSettingsGetResponses[keyof ReportsSettingsGetResponses];
+
+export type ReportsSettingsUpdateData = {
+    body: UpdateSettingsInputBodyWritable;
+    path: {
+        appId: string;
+    };
+    query?: never;
+    url: '/apps/{appId}/report-settings';
+};
+
+export type ReportsSettingsUpdateErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type ReportsSettingsUpdateError = ReportsSettingsUpdateErrors[keyof ReportsSettingsUpdateErrors];
+
+export type ReportsSettingsUpdateResponses = {
+    /**
+     * OK
+     */
+    200: SettingsDto;
+};
+
+export type ReportsSettingsUpdateResponse = ReportsSettingsUpdateResponses[keyof ReportsSettingsUpdateResponses];
+
+export type ReportsGenerateData = {
+    body: GenerateInputBodyWritable;
+    path: {
+        appId: string;
+    };
+    query?: never;
+    url: '/apps/{appId}/reports';
+};
+
+export type ReportsGenerateErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type ReportsGenerateError = ReportsGenerateErrors[keyof ReportsGenerateErrors];
+
+export type ReportsGenerateResponses = {
+    /**
+     * OK
+     */
+    200: ReportDto;
+};
+
+export type ReportsGenerateResponse = ReportsGenerateResponses[keyof ReportsGenerateResponses];
 
 export type ArchiveFetchStatusData = {
     body?: never;
@@ -17779,6 +19304,131 @@ export type BillingWebhookResponses = {
 
 export type BillingWebhookResponse = BillingWebhookResponses[keyof BillingWebhookResponses];
 
+export type BrandingGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/branding';
+};
+
+export type BrandingGetErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type BrandingGetError = BrandingGetErrors[keyof BrandingGetErrors];
+
+export type BrandingGetResponses = {
+    /**
+     * OK
+     */
+    200: BrandingDto;
+};
+
+export type BrandingGetResponse = BrandingGetResponses[keyof BrandingGetResponses];
+
+export type BrandingUpdateData = {
+    body: UpdateBrandingInputBodyWritable;
+    path?: never;
+    query?: never;
+    url: '/branding';
+};
+
+export type BrandingUpdateErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type BrandingUpdateError = BrandingUpdateErrors[keyof BrandingUpdateErrors];
+
+export type BrandingUpdateResponses = {
+    /**
+     * OK
+     */
+    200: BrandingDto;
+};
+
+export type BrandingUpdateResponse = BrandingUpdateResponses[keyof BrandingUpdateResponses];
+
+export type BrandingLogoDeleteData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/branding/logo';
+};
+
+export type BrandingLogoDeleteErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type BrandingLogoDeleteError = BrandingLogoDeleteErrors[keyof BrandingLogoDeleteErrors];
+
+export type BrandingLogoDeleteResponses = {
+    /**
+     * OK
+     */
+    200: LogoStatusOutputBody;
+};
+
+export type BrandingLogoDeleteResponse = BrandingLogoDeleteResponses[keyof BrandingLogoDeleteResponses];
+
+export type BrandingLogoGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/branding/logo';
+};
+
+export type BrandingLogoGetErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type BrandingLogoGetError = BrandingLogoGetErrors[keyof BrandingLogoGetErrors];
+
+export type BrandingLogoGetResponses = {
+    /**
+     * OK
+     */
+    200: string;
+};
+
+export type BrandingLogoGetResponse = BrandingLogoGetResponses[keyof BrandingLogoGetResponses];
+
+export type BrandingLogoPutData = {
+    body: Blob | File;
+    path?: never;
+    query?: never;
+    url: '/branding/logo';
+};
+
+export type BrandingLogoPutErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type BrandingLogoPutError = BrandingLogoPutErrors[keyof BrandingLogoPutErrors];
+
+export type BrandingLogoPutResponses = {
+    /**
+     * OK
+     */
+    200: LogoStatusOutputBody;
+};
+
+export type BrandingLogoPutResponse = BrandingLogoPutResponses[keyof BrandingLogoPutResponses];
+
 export type CapabilitiesGetData = {
     body?: never;
     path?: never;
@@ -18241,6 +19891,171 @@ export type ConversationsGetResponses = {
 };
 
 export type ConversationsGetResponse = ConversationsGetResponses[keyof ConversationsGetResponses];
+
+export type DashboardsListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Only dashboards for this environment (id or slug) or for every environment
+         */
+        environmentId?: string;
+        /**
+         * Only dashboards for this workspace or for the whole organisation
+         */
+        workspaceId?: string;
+    };
+    url: '/dashboards';
+};
+
+export type DashboardsListErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type DashboardsListError = DashboardsListErrors[keyof DashboardsListErrors];
+
+export type DashboardsListResponses = {
+    /**
+     * OK
+     */
+    200: ListDashboardsOutputBody;
+};
+
+export type DashboardsListResponse = DashboardsListResponses[keyof DashboardsListResponses];
+
+export type DashboardsCreateData = {
+    body: CreateDashboardInputBodyWritable;
+    path?: never;
+    query?: never;
+    url: '/dashboards';
+};
+
+export type DashboardsCreateErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type DashboardsCreateError = DashboardsCreateErrors[keyof DashboardsCreateErrors];
+
+export type DashboardsCreateResponses = {
+    /**
+     * OK
+     */
+    200: Dashboard;
+};
+
+export type DashboardsCreateResponse = DashboardsCreateResponses[keyof DashboardsCreateResponses];
+
+export type DashboardsValidateData = {
+    body: ValidateDashboardInputBodyWritable;
+    path?: never;
+    query?: never;
+    url: '/dashboards/validate';
+};
+
+export type DashboardsValidateErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type DashboardsValidateError = DashboardsValidateErrors[keyof DashboardsValidateErrors];
+
+export type DashboardsValidateResponses = {
+    /**
+     * OK
+     */
+    200: ValidateDashboardOutputBody;
+};
+
+export type DashboardsValidateResponse = DashboardsValidateResponses[keyof DashboardsValidateResponses];
+
+export type DashboardsDeleteData = {
+    body?: never;
+    path: {
+        dashboardId: string;
+    };
+    query?: never;
+    url: '/dashboards/{dashboardId}';
+};
+
+export type DashboardsDeleteErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type DashboardsDeleteError = DashboardsDeleteErrors[keyof DashboardsDeleteErrors];
+
+export type DashboardsDeleteResponses = {
+    /**
+     * OK
+     */
+    200: DeleteDashboardOutputBody;
+};
+
+export type DashboardsDeleteResponse = DashboardsDeleteResponses[keyof DashboardsDeleteResponses];
+
+export type DashboardsGetData = {
+    body?: never;
+    path: {
+        dashboardId: string;
+    };
+    query?: never;
+    url: '/dashboards/{dashboardId}';
+};
+
+export type DashboardsGetErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type DashboardsGetError = DashboardsGetErrors[keyof DashboardsGetErrors];
+
+export type DashboardsGetResponses = {
+    /**
+     * OK
+     */
+    200: Dashboard;
+};
+
+export type DashboardsGetResponse = DashboardsGetResponses[keyof DashboardsGetResponses];
+
+export type DashboardsUpdateData = {
+    body: UpdateDashboardInputBodyWritable;
+    path: {
+        dashboardId: string;
+    };
+    query?: never;
+    url: '/dashboards/{dashboardId}';
+};
+
+export type DashboardsUpdateErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type DashboardsUpdateError = DashboardsUpdateErrors[keyof DashboardsUpdateErrors];
+
+export type DashboardsUpdateResponses = {
+    /**
+     * OK
+     */
+    200: Dashboard;
+};
+
+export type DashboardsUpdateResponse = DashboardsUpdateResponses[keyof DashboardsUpdateResponses];
 
 export type DatasetExportDestinationsListData = {
     body?: never;
@@ -19359,7 +21174,11 @@ export type ErrorsListData = {
          */
         environment?: string;
         /**
-         * application excludes synthetic HTTP 4xx issues; http_client includes only those HTTP 4xx observations; omitted/all includes everything. Applied before pagination.
+         * Confine to one application
+         */
+        appId?: string;
+        /**
+         * application excludes HTTP 4xx issues (4xx server responses and the exceptions raised for them); http_client includes only those; omitted/all includes everything. Applied before pagination.
          */
         category?: 'application' | 'http_client' | 'all';
         /**
@@ -19426,6 +21245,10 @@ export type ErrorsGetData = {
          * Same as environmentId; environmentId wins when both are sent
          */
         environment?: string;
+        /**
+         * Confine to one application
+         */
+        appId?: string;
         /**
          * Occurrence-bucket window start (RFC3339); defaults to firstSeen
          */
@@ -19497,6 +21320,10 @@ export type ErrorsEventsData = {
          * Same as environmentId; environmentId wins when both are sent
          */
         environment?: string;
+        /**
+         * Confine to one application
+         */
+        appId?: string;
         /**
          * Keyset upper bound (RFC3339, exclusive) for older occurrences
          */
@@ -20109,6 +21936,14 @@ export type EventsQueryData = {
          * Filter by environment id or slug
          */
         environmentId?: string;
+        /**
+         * Limit to one service (resource service.name)
+         */
+        serviceName?: string;
+        /**
+         * Search syntax applied before the SQL runs, as on events.search: level:error -service:worker "timeout"
+         */
+        search?: string;
     };
     url: '/events/query';
 };
@@ -20735,7 +22570,7 @@ export type InsightsAgentsData = {
          */
         interval?: 'auto' | '1m' | '5m' | '15m' | '1h' | '6h' | '1d';
         /**
-         * agent (default): runs where an agent, model or tool did work; all: every trace
+         * agent (default): agent traces, where an agent or model did work; all: every trace
          */
         category?: 'agent' | 'all';
         /**
@@ -20811,7 +22646,7 @@ export type InsightsAgentData = {
          */
         interval?: 'auto' | '1m' | '5m' | '15m' | '1h' | '6h' | '1d';
         /**
-         * agent (default): runs where an agent, model or tool did work; all: every trace
+         * agent (default): agent traces, where an agent or model did work; all: every trace
          */
         category?: 'agent' | 'all';
         /**
@@ -20873,7 +22708,7 @@ export type InsightsHandoffsData = {
          */
         interval?: 'auto' | '1m' | '5m' | '15m' | '1h' | '6h' | '1d';
         /**
-         * agent (default): runs where an agent, model or tool did work; all: every trace
+         * agent (default): agent traces, where an agent or model did work; all: every trace
          */
         category?: 'agent' | 'all';
         /**
@@ -20939,7 +22774,7 @@ export type InsightsModelsData = {
          */
         interval?: 'auto' | '1m' | '5m' | '15m' | '1h' | '6h' | '1d';
         /**
-         * agent (default): runs where an agent, model or tool did work; all: every trace
+         * agent (default): agent traces, where an agent or model did work; all: every trace
          */
         category?: 'agent' | 'all';
         /**
@@ -21005,7 +22840,7 @@ export type InsightsNewErrorsData = {
          */
         interval?: 'auto' | '1m' | '5m' | '15m' | '1h' | '6h' | '1d';
         /**
-         * agent (default): runs where an agent, model or tool did work; all: every trace
+         * agent (default): agent traces, where an agent or model did work; all: every trace
          */
         category?: 'agent' | 'all';
         /**
@@ -21079,7 +22914,7 @@ export type InsightsRefusalsData = {
          */
         interval?: 'auto' | '1m' | '5m' | '15m' | '1h' | '6h' | '1d';
         /**
-         * agent (default): runs where an agent, model or tool did work; all: every trace
+         * agent (default): agent traces, where an agent or model did work; all: every trace
          */
         category?: 'agent' | 'all';
         /**
@@ -21174,7 +23009,7 @@ export type InsightsRunsData = {
          */
         interval?: 'auto' | '1m' | '5m' | '15m' | '1h' | '6h' | '1d';
         /**
-         * agent (default): runs where an agent, model or tool did work; all: every trace
+         * agent (default): agent traces, where an agent or model did work; all: every trace
          */
         category?: 'agent' | 'all';
         /**
@@ -21240,7 +23075,7 @@ export type InsightsToolsData = {
          */
         interval?: 'auto' | '1m' | '5m' | '15m' | '1h' | '6h' | '1d';
         /**
-         * agent (default): runs where an agent, model or tool did work; all: every trace
+         * agent (default): agent traces, where an agent or model did work; all: every trace
          */
         category?: 'agent' | 'all';
         /**
@@ -22367,6 +24202,90 @@ export type OrganizationMembersUpdateRoleResponses = {
 
 export type OrganizationMembersUpdateRoleResponse = OrganizationMembersUpdateRoleResponses[keyof OrganizationMembersUpdateRoleResponses];
 
+export type OrganizationMembersSetAppsData = {
+    body: SetMemberAppsInputBodyWritable;
+    path: {
+        orgId: string;
+        userId: string;
+    };
+    query?: never;
+    url: '/organizations/{orgId}/members/{userId}/apps';
+};
+
+export type OrganizationMembersSetAppsErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type OrganizationMembersSetAppsError = OrganizationMembersSetAppsErrors[keyof OrganizationMembersSetAppsErrors];
+
+export type OrganizationMembersSetAppsResponses = {
+    /**
+     * OK
+     */
+    200: MemberAppsOutputBody;
+};
+
+export type OrganizationMembersSetAppsResponse = OrganizationMembersSetAppsResponses[keyof OrganizationMembersSetAppsResponses];
+
+export type OrganizationMembersCredentialsData = {
+    body?: never;
+    path: {
+        orgId: string;
+        userId: string;
+    };
+    query?: never;
+    url: '/organizations/{orgId}/members/{userId}/credentials';
+};
+
+export type OrganizationMembersCredentialsErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type OrganizationMembersCredentialsError = OrganizationMembersCredentialsErrors[keyof OrganizationMembersCredentialsErrors];
+
+export type OrganizationMembersCredentialsResponses = {
+    /**
+     * OK
+     */
+    200: MemberCredentialsOutputBody;
+};
+
+export type OrganizationMembersCredentialsResponse = OrganizationMembersCredentialsResponses[keyof OrganizationMembersCredentialsResponses];
+
+export type OrganizationMembersOffboardData = {
+    body: OffboardMemberInputBodyWritable;
+    path: {
+        orgId: string;
+        userId: string;
+    };
+    query?: never;
+    url: '/organizations/{orgId}/members/{userId}/offboard';
+};
+
+export type OrganizationMembersOffboardErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type OrganizationMembersOffboardError = OrganizationMembersOffboardErrors[keyof OrganizationMembersOffboardErrors];
+
+export type OrganizationMembersOffboardResponses = {
+    /**
+     * OK
+     */
+    200: OffboardMemberOutputBody;
+};
+
+export type OrganizationMembersOffboardResponse = OrganizationMembersOffboardResponses[keyof OrganizationMembersOffboardResponses];
+
 export type OrganizationTransferOwnershipData = {
     body: TransferOwnershipInputBodyWritable;
     path: {
@@ -22941,6 +24860,65 @@ export type TokensRevokeResponses = {
 
 export type TokensRevokeResponse = TokensRevokeResponses[keyof TokensRevokeResponses];
 
+export type ReportsPublicGetData = {
+    body?: never;
+    path: {
+        token: string;
+    };
+    query?: never;
+    url: '/public/reports/{token}';
+};
+
+export type ReportsPublicGetErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type ReportsPublicGetError = ReportsPublicGetErrors[keyof ReportsPublicGetErrors];
+
+export type ReportsPublicGetResponses = {
+    /**
+     * OK
+     */
+    200: PublicReportDto;
+};
+
+export type ReportsPublicGetResponse = ReportsPublicGetResponses[keyof ReportsPublicGetResponses];
+
+export type ReportsPublicLogoData = {
+    body?: never;
+    path: {
+        token: string;
+    };
+    query?: {
+        /**
+         * studio (default) or the application's client logo
+         */
+        kind?: 'studio' | 'client';
+    };
+    url: '/public/reports/{token}/logo';
+};
+
+export type ReportsPublicLogoErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type ReportsPublicLogoError = ReportsPublicLogoErrors[keyof ReportsPublicLogoErrors];
+
+export type ReportsPublicLogoResponses = {
+    /**
+     * OK
+     */
+    200: string;
+};
+
+export type ReportsPublicLogoResponse = ReportsPublicLogoResponses[keyof ReportsPublicLogoResponses];
+
 export type ReleasesListData = {
     body?: never;
     path?: never;
@@ -23078,6 +25056,207 @@ export type ReplaysGetResponses = {
 
 export type ReplaysGetResponse = ReplaysGetResponses[keyof ReplaysGetResponses];
 
+export type ReportsListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Only this application's reports
+         */
+        appId?: string;
+        /**
+         * Only reports in this status
+         */
+        status?: 'draft' | 'sent';
+        /**
+         * Default 50
+         */
+        limit?: number;
+    };
+    url: '/reports';
+};
+
+export type ReportsListErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type ReportsListError = ReportsListErrors[keyof ReportsListErrors];
+
+export type ReportsListResponses = {
+    /**
+     * OK
+     */
+    200: ListReportsOutputBody;
+};
+
+export type ReportsListResponse = ReportsListResponses[keyof ReportsListResponses];
+
+export type ReportsGetData = {
+    body?: never;
+    path: {
+        reportId: string;
+    };
+    query?: never;
+    url: '/reports/{reportId}';
+};
+
+export type ReportsGetErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type ReportsGetError = ReportsGetErrors[keyof ReportsGetErrors];
+
+export type ReportsGetResponses = {
+    /**
+     * OK
+     */
+    200: ReportDto;
+};
+
+export type ReportsGetResponse = ReportsGetResponses[keyof ReportsGetResponses];
+
+export type ReportsUpdateData = {
+    body: UpdateReportInputBodyWritable;
+    path: {
+        reportId: string;
+    };
+    query?: never;
+    url: '/reports/{reportId}';
+};
+
+export type ReportsUpdateErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type ReportsUpdateError = ReportsUpdateErrors[keyof ReportsUpdateErrors];
+
+export type ReportsUpdateResponses = {
+    /**
+     * OK
+     */
+    200: ReportDto;
+};
+
+export type ReportsUpdateResponse = ReportsUpdateResponses[keyof ReportsUpdateResponses];
+
+export type ReportsSendData = {
+    body?: never;
+    path: {
+        reportId: string;
+    };
+    query?: never;
+    url: '/reports/{reportId}/send';
+};
+
+export type ReportsSendErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type ReportsSendError = ReportsSendErrors[keyof ReportsSendErrors];
+
+export type ReportsSendResponses = {
+    /**
+     * OK
+     */
+    200: SendOutputBody;
+};
+
+export type ReportsSendResponse = ReportsSendResponses[keyof ReportsSendResponses];
+
+export type ReportsSharesListData = {
+    body?: never;
+    path: {
+        reportId: string;
+    };
+    query?: never;
+    url: '/reports/{reportId}/shares';
+};
+
+export type ReportsSharesListErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type ReportsSharesListError = ReportsSharesListErrors[keyof ReportsSharesListErrors];
+
+export type ReportsSharesListResponses = {
+    /**
+     * OK
+     */
+    200: ListSharesOutputBody;
+};
+
+export type ReportsSharesListResponse = ReportsSharesListResponses[keyof ReportsSharesListResponses];
+
+export type ReportsSharesCreateData = {
+    body: CreateShareInputBodyWritable;
+    path: {
+        reportId: string;
+    };
+    query?: never;
+    url: '/reports/{reportId}/shares';
+};
+
+export type ReportsSharesCreateErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type ReportsSharesCreateError = ReportsSharesCreateErrors[keyof ReportsSharesCreateErrors];
+
+export type ReportsSharesCreateResponses = {
+    /**
+     * OK
+     */
+    200: CreateShareOutputBody;
+};
+
+export type ReportsSharesCreateResponse = ReportsSharesCreateResponses[keyof ReportsSharesCreateResponses];
+
+export type ReportsSharesRevokeData = {
+    body?: never;
+    path: {
+        reportId: string;
+        shareId: string;
+    };
+    query?: never;
+    url: '/reports/{reportId}/shares/{shareId}';
+};
+
+export type ReportsSharesRevokeErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type ReportsSharesRevokeError = ReportsSharesRevokeErrors[keyof ReportsSharesRevokeErrors];
+
+export type ReportsSharesRevokeResponses = {
+    /**
+     * OK
+     */
+    200: OkOutputBody;
+};
+
+export type ReportsSharesRevokeResponse = ReportsSharesRevokeResponses[keyof ReportsSharesRevokeResponses];
+
 export type SavedQueriesListData = {
     body?: never;
     path?: never;
@@ -23189,7 +25368,7 @@ export type SavedViewsListData = {
         /**
          * Only views of this scope
          */
-        scope?: 'traces';
+        scope?: 'traces' | 'logs';
     };
     url: '/saved-views';
 };
@@ -24816,6 +26995,10 @@ export type TracesGetData = {
     };
     query?: {
         /**
+         * Confine the trace to one application
+         */
+        appId?: string;
+        /**
          * Span page size (default 500)
          */
         limit?: number;
@@ -24878,6 +27061,10 @@ export type TracesGetArchivedData = {
         traceId: string;
     };
     query?: {
+        /**
+         * Confine the trace to one application
+         */
+        appId?: string;
         /**
          * Span page size (default 500)
          */

@@ -16,6 +16,7 @@ def _get_kwargs(
     *,
     environment_id: str | Unset = UNSET,
     environment: str | Unset = UNSET,
+    app_id: str | Unset = UNSET,
     since: str | Unset = UNSET,
     until: str | Unset = UNSET,
 ) -> dict[str, Any]:
@@ -25,6 +26,8 @@ def _get_kwargs(
     params["environmentId"] = environment_id
 
     params["environment"] = environment
+
+    params["appId"] = app_id
 
     params["since"] = since
 
@@ -73,6 +76,7 @@ def sync_detailed(
     client: AuthenticatedClient | Client,
     environment_id: str | Unset = UNSET,
     environment: str | Unset = UNSET,
+    app_id: str | Unset = UNSET,
     since: str | Unset = UNSET,
     until: str | Unset = UNSET,
 ) -> Response[ErrorModel | IssueDetailDTO]:
@@ -86,6 +90,7 @@ def sync_detailed(
         fingerprint (str):
         environment_id (str | Unset): Filter by environment id or slug
         environment (str | Unset): Same as environmentId; environmentId wins when both are sent
+        app_id (str | Unset): Confine to one application
         since (str | Unset): Occurrence-bucket window start (RFC3339); defaults to firstSeen
         until (str | Unset): Occurrence-bucket window end (RFC3339); defaults to now
 
@@ -101,6 +106,7 @@ def sync_detailed(
         fingerprint=fingerprint,
         environment_id=environment_id,
         environment=environment,
+        app_id=app_id,
         since=since,
         until=until,
     )
@@ -118,6 +124,7 @@ def sync(
     client: AuthenticatedClient | Client,
     environment_id: str | Unset = UNSET,
     environment: str | Unset = UNSET,
+    app_id: str | Unset = UNSET,
     since: str | Unset = UNSET,
     until: str | Unset = UNSET,
 ) -> ErrorModel | IssueDetailDTO | None:
@@ -131,6 +138,7 @@ def sync(
         fingerprint (str):
         environment_id (str | Unset): Filter by environment id or slug
         environment (str | Unset): Same as environmentId; environmentId wins when both are sent
+        app_id (str | Unset): Confine to one application
         since (str | Unset): Occurrence-bucket window start (RFC3339); defaults to firstSeen
         until (str | Unset): Occurrence-bucket window end (RFC3339); defaults to now
 
@@ -147,6 +155,7 @@ def sync(
         client=client,
         environment_id=environment_id,
         environment=environment,
+        app_id=app_id,
         since=since,
         until=until,
     ).parsed
@@ -158,6 +167,7 @@ async def asyncio_detailed(
     client: AuthenticatedClient | Client,
     environment_id: str | Unset = UNSET,
     environment: str | Unset = UNSET,
+    app_id: str | Unset = UNSET,
     since: str | Unset = UNSET,
     until: str | Unset = UNSET,
 ) -> Response[ErrorModel | IssueDetailDTO]:
@@ -171,6 +181,7 @@ async def asyncio_detailed(
         fingerprint (str):
         environment_id (str | Unset): Filter by environment id or slug
         environment (str | Unset): Same as environmentId; environmentId wins when both are sent
+        app_id (str | Unset): Confine to one application
         since (str | Unset): Occurrence-bucket window start (RFC3339); defaults to firstSeen
         until (str | Unset): Occurrence-bucket window end (RFC3339); defaults to now
 
@@ -186,6 +197,7 @@ async def asyncio_detailed(
         fingerprint=fingerprint,
         environment_id=environment_id,
         environment=environment,
+        app_id=app_id,
         since=since,
         until=until,
     )
@@ -201,6 +213,7 @@ async def asyncio(
     client: AuthenticatedClient | Client,
     environment_id: str | Unset = UNSET,
     environment: str | Unset = UNSET,
+    app_id: str | Unset = UNSET,
     since: str | Unset = UNSET,
     until: str | Unset = UNSET,
 ) -> ErrorModel | IssueDetailDTO | None:
@@ -214,6 +227,7 @@ async def asyncio(
         fingerprint (str):
         environment_id (str | Unset): Filter by environment id or slug
         environment (str | Unset): Same as environmentId; environmentId wins when both are sent
+        app_id (str | Unset): Confine to one application
         since (str | Unset): Occurrence-bucket window start (RFC3339); defaults to firstSeen
         until (str | Unset): Occurrence-bucket window end (RFC3339); defaults to now
 
@@ -231,6 +245,7 @@ async def asyncio(
             client=client,
             environment_id=environment_id,
             environment=environment,
+            app_id=app_id,
             since=since,
             until=until,
         )

@@ -16,6 +16,7 @@ def _get_kwargs(
     *,
     environment_id: str | Unset = UNSET,
     environment: str | Unset = UNSET,
+    app_id: str | Unset = UNSET,
     before: str | Unset = UNSET,
     after: str | Unset = UNSET,
     limit: int | Unset = UNSET,
@@ -26,6 +27,8 @@ def _get_kwargs(
     params["environmentId"] = environment_id
 
     params["environment"] = environment
+
+    params["appId"] = app_id
 
     params["before"] = before
 
@@ -76,6 +79,7 @@ def sync_detailed(
     client: AuthenticatedClient | Client,
     environment_id: str | Unset = UNSET,
     environment: str | Unset = UNSET,
+    app_id: str | Unset = UNSET,
     before: str | Unset = UNSET,
     after: str | Unset = UNSET,
     limit: int | Unset = UNSET,
@@ -86,6 +90,7 @@ def sync_detailed(
         fingerprint (str):
         environment_id (str | Unset): Filter by environment id or slug
         environment (str | Unset): Same as environmentId; environmentId wins when both are sent
+        app_id (str | Unset): Confine to one application
         before (str | Unset): Keyset upper bound (RFC3339, exclusive) for older occurrences
         after (str | Unset): Keyset lower bound (RFC3339, exclusive) for newer occurrences
         limit (int | Unset): Max occurrences (default 50, max 500)
@@ -102,6 +107,7 @@ def sync_detailed(
         fingerprint=fingerprint,
         environment_id=environment_id,
         environment=environment,
+        app_id=app_id,
         before=before,
         after=after,
         limit=limit,
@@ -120,6 +126,7 @@ def sync(
     client: AuthenticatedClient | Client,
     environment_id: str | Unset = UNSET,
     environment: str | Unset = UNSET,
+    app_id: str | Unset = UNSET,
     before: str | Unset = UNSET,
     after: str | Unset = UNSET,
     limit: int | Unset = UNSET,
@@ -130,6 +137,7 @@ def sync(
         fingerprint (str):
         environment_id (str | Unset): Filter by environment id or slug
         environment (str | Unset): Same as environmentId; environmentId wins when both are sent
+        app_id (str | Unset): Confine to one application
         before (str | Unset): Keyset upper bound (RFC3339, exclusive) for older occurrences
         after (str | Unset): Keyset lower bound (RFC3339, exclusive) for newer occurrences
         limit (int | Unset): Max occurrences (default 50, max 500)
@@ -147,6 +155,7 @@ def sync(
         client=client,
         environment_id=environment_id,
         environment=environment,
+        app_id=app_id,
         before=before,
         after=after,
         limit=limit,
@@ -159,6 +168,7 @@ async def asyncio_detailed(
     client: AuthenticatedClient | Client,
     environment_id: str | Unset = UNSET,
     environment: str | Unset = UNSET,
+    app_id: str | Unset = UNSET,
     before: str | Unset = UNSET,
     after: str | Unset = UNSET,
     limit: int | Unset = UNSET,
@@ -169,6 +179,7 @@ async def asyncio_detailed(
         fingerprint (str):
         environment_id (str | Unset): Filter by environment id or slug
         environment (str | Unset): Same as environmentId; environmentId wins when both are sent
+        app_id (str | Unset): Confine to one application
         before (str | Unset): Keyset upper bound (RFC3339, exclusive) for older occurrences
         after (str | Unset): Keyset lower bound (RFC3339, exclusive) for newer occurrences
         limit (int | Unset): Max occurrences (default 50, max 500)
@@ -185,6 +196,7 @@ async def asyncio_detailed(
         fingerprint=fingerprint,
         environment_id=environment_id,
         environment=environment,
+        app_id=app_id,
         before=before,
         after=after,
         limit=limit,
@@ -201,6 +213,7 @@ async def asyncio(
     client: AuthenticatedClient | Client,
     environment_id: str | Unset = UNSET,
     environment: str | Unset = UNSET,
+    app_id: str | Unset = UNSET,
     before: str | Unset = UNSET,
     after: str | Unset = UNSET,
     limit: int | Unset = UNSET,
@@ -211,6 +224,7 @@ async def asyncio(
         fingerprint (str):
         environment_id (str | Unset): Filter by environment id or slug
         environment (str | Unset): Same as environmentId; environmentId wins when both are sent
+        app_id (str | Unset): Confine to one application
         before (str | Unset): Keyset upper bound (RFC3339, exclusive) for older occurrences
         after (str | Unset): Keyset lower bound (RFC3339, exclusive) for newer occurrences
         limit (int | Unset): Max occurrences (default 50, max 500)
@@ -229,6 +243,7 @@ async def asyncio(
             client=client,
             environment_id=environment_id,
             environment=environment,
+            app_id=app_id,
             before=before,
             after=after,
             limit=limit,

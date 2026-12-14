@@ -3,6 +3,7 @@ from enum import Enum
 
 class CreateInvitationInputBodyRole(str, Enum):
     ADMIN = "admin"
+    CLIENT = "client"
     OWNER = "owner"
     USER = "user"
 

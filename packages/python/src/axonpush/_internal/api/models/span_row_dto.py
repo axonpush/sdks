@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import TYPE_CHECKING, Any, BinaryIO, Generator, TextIO, TypeVar
+from typing import TYPE_CHECKING, Any, BinaryIO, Generator, TextIO, TypeVar, cast
 
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
@@ -18,7 +18,7 @@ class SpanRowDTO:
         agent_name (str):
         client_name (str):
         conversation_id (str):
-        cost_usd (float):
+        cost_usd (float | None): Null when the call's cost is unknown
         duration_ms (float):
         input_preview (str):
         kind (str):
@@ -39,7 +39,7 @@ class SpanRowDTO:
     agent_name: str
     client_name: str
     conversation_id: str
-    cost_usd: float
+    cost_usd: float | None
     duration_ms: float
     input_preview: str
     kind: str
@@ -63,6 +63,7 @@ class SpanRowDTO:
 
         conversation_id = self.conversation_id
 
+        cost_usd: float | None
         cost_usd = self.cost_usd
 
         duration_ms = self.duration_ms
@@ -132,7 +133,12 @@ class SpanRowDTO:
 
         conversation_id = d.pop("conversationId")
 
-        cost_usd = d.pop("costUsd")
+        def _parse_cost_usd(data: object) -> float | None:
+            if data is None:
+                return data
+            return cast(float | None, data)
+
+        cost_usd = _parse_cost_usd(d.pop("costUsd"))
 
         duration_ms = d.pop("durationMs")
 

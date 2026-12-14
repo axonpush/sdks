@@ -6,6 +6,8 @@ from typing import TYPE_CHECKING, Any, BinaryIO, Generator, TextIO, TypeVar, cas
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..models.organization_dto_account_type import OrganizationDTOAccountType
+from ..models.organization_dto_client_count_band import OrganizationDTOClientCountBand
 from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
@@ -30,6 +32,8 @@ class OrganizationDTO:
         slug (str):
         subscription_status (str):
         schema (str | Unset): A URL to the JSON Schema for this object.
+        account_type (OrganizationDTOAccountType | Unset):
+        client_count_band (OrganizationDTOClientCountBand | Unset):
         description (str | Unset):
         events_quota_monthly (int | Unset):
         retention_days (int | Unset):
@@ -48,6 +52,8 @@ class OrganizationDTO:
     slug: str
     subscription_status: str
     schema: str | Unset = UNSET
+    account_type: OrganizationDTOAccountType | Unset = UNSET
+    client_count_band: OrganizationDTOClientCountBand | Unset = UNSET
     description: str | Unset = UNSET
     events_quota_monthly: int | Unset = UNSET
     retention_days: int | Unset = UNSET
@@ -79,6 +85,14 @@ class OrganizationDTO:
 
         schema = self.schema
 
+        account_type: str | Unset = UNSET
+        if not isinstance(self.account_type, Unset):
+            account_type = self.account_type.value
+
+        client_count_band: str | Unset = UNSET
+        if not isinstance(self.client_count_band, Unset):
+            client_count_band = self.client_count_band.value
+
         description = self.description
 
         events_quota_monthly = self.events_quota_monthly
@@ -107,6 +121,10 @@ class OrganizationDTO:
         )
         if schema is not UNSET:
             field_dict["$schema"] = schema
+        if account_type is not UNSET:
+            field_dict["accountType"] = account_type
+        if client_count_band is not UNSET:
+            field_dict["clientCountBand"] = client_count_band
         if description is not UNSET:
             field_dict["description"] = description
         if events_quota_monthly is not UNSET:
@@ -147,6 +165,20 @@ class OrganizationDTO:
 
         schema = d.pop("$schema", UNSET)
 
+        _account_type = d.pop("accountType", UNSET)
+        account_type: OrganizationDTOAccountType | Unset
+        if isinstance(_account_type, Unset):
+            account_type = UNSET
+        else:
+            account_type = OrganizationDTOAccountType(_account_type)
+
+        _client_count_band = d.pop("clientCountBand", UNSET)
+        client_count_band: OrganizationDTOClientCountBand | Unset
+        if isinstance(_client_count_band, Unset):
+            client_count_band = UNSET
+        else:
+            client_count_band = OrganizationDTOClientCountBand(_client_count_band)
+
         description = d.pop("description", UNSET)
 
         events_quota_monthly = d.pop("eventsQuotaMonthly", UNSET)
@@ -169,6 +201,8 @@ class OrganizationDTO:
             slug=slug,
             subscription_status=subscription_status,
             schema=schema,
+            account_type=account_type,
+            client_count_band=client_count_band,
             description=description,
             events_quota_monthly=events_quota_monthly,
             retention_days=retention_days,

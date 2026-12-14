@@ -25,6 +25,7 @@ class UserDTO:
         deleted_at (str | Unset):
         disabled_at (str | Unset):
         first_name (str | Unset):
+        heard_from (str | Unset): Answer to 'How did you hear about us' at sign-up
         last_name (str | Unset):
         organization_id (str | Unset):
         username (str | Unset):
@@ -39,6 +40,7 @@ class UserDTO:
     deleted_at: str | Unset = UNSET
     disabled_at: str | Unset = UNSET
     first_name: str | Unset = UNSET
+    heard_from: str | Unset = UNSET
     last_name: str | Unset = UNSET
     organization_id: str | Unset = UNSET
     username: str | Unset = UNSET
@@ -62,6 +64,8 @@ class UserDTO:
         disabled_at = self.disabled_at
 
         first_name = self.first_name
+
+        heard_from = self.heard_from
 
         last_name = self.last_name
 
@@ -87,6 +91,8 @@ class UserDTO:
             field_dict["disabledAt"] = disabled_at
         if first_name is not UNSET:
             field_dict["firstName"] = first_name
+        if heard_from is not UNSET:
+            field_dict["heardFrom"] = heard_from
         if last_name is not UNSET:
             field_dict["lastName"] = last_name
         if organization_id is not UNSET:
@@ -122,6 +128,8 @@ class UserDTO:
 
         first_name = d.pop("firstName", UNSET)
 
+        heard_from = d.pop("heardFrom", UNSET)
+
         last_name = d.pop("lastName", UNSET)
 
         organization_id = d.pop("organizationId", UNSET)
@@ -138,6 +146,7 @@ class UserDTO:
             deleted_at=deleted_at,
             disabled_at=disabled_at,
             first_name=first_name,
+            heard_from=heard_from,
             last_name=last_name,
             organization_id=organization_id,
             username=username,

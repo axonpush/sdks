@@ -15,8 +15,8 @@ T = TypeVar("T", bound="AgentVersionDTO")
 class AgentVersionDTO:
     """
     Attributes:
-        cost_per_run (float):
-        cost_usd (float):
+        cost_per_run (float | None): Null when the cost is unknown
+        cost_usd (float | None): Null when no run reported or priced a cost
         failed (int):
         failure_rate (float): failed / runs, 0..1
         first_seen (str):
@@ -32,8 +32,8 @@ class AgentVersionDTO:
         version (str):
     """
 
-    cost_per_run: float
-    cost_usd: float
+    cost_per_run: float | None
+    cost_usd: float | None
     failed: int
     failure_rate: float
     first_seen: str
@@ -49,8 +49,10 @@ class AgentVersionDTO:
     version: str
 
     def to_dict(self) -> dict[str, Any]:
+        cost_per_run: float | None
         cost_per_run = self.cost_per_run
 
+        cost_usd: float | None
         cost_usd = self.cost_usd
 
         failed = self.failed
@@ -116,9 +118,20 @@ class AgentVersionDTO:
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         d = dict(src_dict)
-        cost_per_run = d.pop("costPerRun")
 
-        cost_usd = d.pop("costUsd")
+        def _parse_cost_per_run(data: object) -> float | None:
+            if data is None:
+                return data
+            return cast(float | None, data)
+
+        cost_per_run = _parse_cost_per_run(d.pop("costPerRun"))
+
+        def _parse_cost_usd(data: object) -> float | None:
+            if data is None:
+                return data
+            return cast(float | None, data)
+
+        cost_usd = _parse_cost_usd(d.pop("costUsd"))
 
         failed = d.pop("failed")
 

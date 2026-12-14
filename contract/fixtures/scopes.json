@@ -18,6 +18,7 @@
     "apps:manage",
     "channels:manage",
     "alerts:manage",
+    "dashboards:manage",
     "workspaces:manage",
     "templates:publish",
     "webhooks:manage"

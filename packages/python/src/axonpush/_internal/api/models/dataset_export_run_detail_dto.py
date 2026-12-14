@@ -22,6 +22,7 @@ if TYPE_CHECKING:
         DatasetExportRunDetailDTOReplaced,
     )
     from ..models.dataset_export_time_range import DatasetExportTimeRange
+    from ..models.export_lineage import ExportLineage
 
 
 T = TypeVar("T", bound="DatasetExportRunDetailDTO")
@@ -38,6 +39,8 @@ class DatasetExportRunDetailDTO:
         export_id (str):
         files (list[DatasetExportFileDTO] | None):
         id (str):
+        lineage (list[ExportLineage] | None): Where the first records came from, in file and row order (at most 100);
+            the lineage files hold every record
         record_count (int):
         replaced (DatasetExportRunDetailDTOReplaced): Values de-identified, by category
         source_time_range (DatasetExportTimeRange):
@@ -61,6 +64,7 @@ class DatasetExportRunDetailDTO:
     export_id: str
     files: list[DatasetExportFileDTO] | None
     id: str
+    lineage: list[ExportLineage] | None
     record_count: int
     replaced: DatasetExportRunDetailDTOReplaced
     source_time_range: DatasetExportTimeRange
@@ -83,6 +87,7 @@ class DatasetExportRunDetailDTO:
             DatasetExportRunDetailDTOReplaced,
         )
         from ..models.dataset_export_time_range import DatasetExportTimeRange
+        from ..models.export_lineage import ExportLineage
 
         bytes_ = self.bytes_
 
@@ -113,6 +118,16 @@ class DatasetExportRunDetailDTO:
             files = self.files
 
         id = self.id
+
+        lineage: list[dict[str, Any]] | None
+        if isinstance(self.lineage, list):
+            lineage = []
+            for lineage_type_0_item_data in self.lineage:
+                lineage_type_0_item = lineage_type_0_item_data.to_dict()
+                lineage.append(lineage_type_0_item)
+
+        else:
+            lineage = self.lineage
 
         record_count = self.record_count
 
@@ -156,6 +171,7 @@ class DatasetExportRunDetailDTO:
                 "exportId": export_id,
                 "files": files,
                 "id": id,
+                "lineage": lineage,
                 "recordCount": record_count,
                 "replaced": replaced,
                 "sourceTimeRange": source_time_range,
@@ -189,6 +205,7 @@ class DatasetExportRunDetailDTO:
             DatasetExportRunDetailDTOReplaced,
         )
         from ..models.dataset_export_time_range import DatasetExportTimeRange
+        from ..models.export_lineage import ExportLineage
 
         d = dict(src_dict)
         bytes_ = d.pop("bytes")
@@ -245,6 +262,28 @@ class DatasetExportRunDetailDTO:
 
         id = d.pop("id")
 
+        def _parse_lineage(data: object) -> list[ExportLineage] | None:
+            if data is None:
+                return data
+            try:
+                if not isinstance(data, list):
+                    raise TypeError()
+                lineage_type_0 = []
+                _lineage_type_0 = data
+                for lineage_type_0_item_data in _lineage_type_0:
+                    lineage_type_0_item = ExportLineage.from_dict(
+                        lineage_type_0_item_data
+                    )
+
+                    lineage_type_0.append(lineage_type_0_item)
+
+                return lineage_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(list[ExportLineage] | None, data)
+
+        lineage = _parse_lineage(d.pop("lineage"))
+
         record_count = d.pop("recordCount")
 
         replaced = DatasetExportRunDetailDTOReplaced.from_dict(d.pop("replaced"))
@@ -292,6 +331,7 @@ class DatasetExportRunDetailDTO:
             export_id=export_id,
             files=files,
             id=id,
+            lineage=lineage,
             record_count=record_count,
             replaced=replaced,
             source_time_range=source_time_range,

@@ -23,41 +23,45 @@ class TraceSummaryDTO:
         client_name (str):
         client_version (str):
         conversation_id (str):
-        cost_usd (float):
-        customer (str):
+        cost_usd (float | None): Null when no span reported or priced a cost
+        customer (str): The customer the run served: the root span's customer attribute, else its company (companyId);
+            never the end user, which is userId
         duration_ms (float):
         ended_at (str):
         environment (str):
         error_count (int):
+        event_count (int): Every stored event in the trace: spans, logs and the rest
         first_error_type (str):
         input_preview (str): Up to 200 characters of the root tool arguments or the first model input; empty without
             content access
+        log_count (int): Log records (including captured errors) attached to the trace
         model_call_count (int):
         models (list[str] | None):
         outcome (str):
         output_preview (str): Up to 200 characters of the root tool result or the last model output; empty without
             content access
         providers (list[str] | None):
-        rejected_count (int): Refused requests: nova.outcome=rejected, a model refusal or content filter stop, or a
-            SERVER span answering 4xx
+        rejected_count (int): Agent refusals: nova.outcome=rejected on work that is not an HTTP request, or a model
+            refusal or content filter stop
         release (str):
         root_kind (str): Semantic kind of the root span
         root_span_name (str):
         service_name (str):
         session_id (str):
         source (str): Ingest source of the root span: sdk, otlp, sentry, ...
-        span_count (int):
+        span_count (int): Spans (steps) in the trace; log records, error events and feedback are not counted
         started_at (str):
         title (str): Human title: the tool, agent, model call or MCP method the trace is about; never an id or transport
             route
-        tool_call_count (int):
+        tool_call_count (int): Tool calls in the trace: one per tool span, however many events it reported
         tools (list[str] | None): Distinct tool names in first-call order, at most 8
         total_tokens (int):
         trace_id (str):
         workflow (str):
         agent_id (str | Unset):
         agent_name (str | Unset):
-        company_id (str | Unset): organization.id of the root span
+        company_id (str | Unset): Company of the root span, else of any span: organization.id, company.id or the company
+            subject in telemetry.subjects
         user_id (str | Unset): End user of the root span
     """
 
@@ -67,14 +71,16 @@ class TraceSummaryDTO:
     client_name: str
     client_version: str
     conversation_id: str
-    cost_usd: float
+    cost_usd: float | None
     customer: str
     duration_ms: float
     ended_at: str
     environment: str
     error_count: int
+    event_count: int
     first_error_type: str
     input_preview: str
+    log_count: int
     model_call_count: int
     models: list[str] | None
     outcome: str
@@ -118,6 +124,7 @@ class TraceSummaryDTO:
 
         conversation_id = self.conversation_id
 
+        cost_usd: float | None
         cost_usd = self.cost_usd
 
         customer = self.customer
@@ -130,9 +137,13 @@ class TraceSummaryDTO:
 
         error_count = self.error_count
 
+        event_count = self.event_count
+
         first_error_type = self.first_error_type
 
         input_preview = self.input_preview
+
+        log_count = self.log_count
 
         model_call_count = self.model_call_count
 
@@ -213,8 +224,10 @@ class TraceSummaryDTO:
                 "endedAt": ended_at,
                 "environment": environment,
                 "errorCount": error_count,
+                "eventCount": event_count,
                 "firstErrorType": first_error_type,
                 "inputPreview": input_preview,
+                "logCount": log_count,
                 "modelCallCount": model_call_count,
                 "models": models,
                 "outcome": outcome,
@@ -276,7 +289,12 @@ class TraceSummaryDTO:
 
         conversation_id = d.pop("conversationId")
 
-        cost_usd = d.pop("costUsd")
+        def _parse_cost_usd(data: object) -> float | None:
+            if data is None:
+                return data
+            return cast(float | None, data)
+
+        cost_usd = _parse_cost_usd(d.pop("costUsd"))
 
         customer = d.pop("customer")
 
@@ -288,9 +306,13 @@ class TraceSummaryDTO:
 
         error_count = d.pop("errorCount")
 
+        event_count = d.pop("eventCount")
+
         first_error_type = d.pop("firstErrorType")
 
         input_preview = d.pop("inputPreview")
+
+        log_count = d.pop("logCount")
 
         model_call_count = d.pop("modelCallCount")
 
@@ -392,8 +414,10 @@ class TraceSummaryDTO:
             ended_at=ended_at,
             environment=environment,
             error_count=error_count,
+            event_count=event_count,
             first_error_type=first_error_type,
             input_preview=input_preview,
+            log_count=log_count,
             model_call_count=model_call_count,
             models=models,
             outcome=outcome,

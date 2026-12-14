@@ -144,6 +144,9 @@ from .add_dataset_items_input_body import AddDatasetItemsInputBody
 from .add_items_input_body import AddItemsInputBody
 from .add_items_input_body_assign import AddItemsInputBodyAssign
 from .add_items_output_body import AddItemsOutputBody
+from .admin_activation_by_type import AdminActivationByType
+from .admin_activation_funnel import AdminActivationFunnel
+from .admin_activation_output_body import AdminActivationOutputBody
 from .agent_dto import AgentDTO
 from .agent_edge import AgentEdge
 from .agent_release_diff import AgentReleaseDiff
@@ -171,6 +174,8 @@ from .analytics_overview_output_body import AnalyticsOverviewOutputBody
 from .analytics_timeseries_activity_class import AnalyticsTimeseriesActivityClass
 from .analytics_timeseries_bucket import AnalyticsTimeseriesBucket
 from .api_key_scope import ApiKeyScope
+from .app_branding_dto import AppBrandingDTO
+from .app_branding_input_body import AppBrandingInputBody
 from .app_dto import AppDTO
 from .archive_fetch_output_body import ArchiveFetchOutputBody
 from .archive_fetch_output_body_state import ArchiveFetchOutputBodyState
@@ -185,6 +190,7 @@ from .batch_input_body import BatchInputBody
 from .batch_output_body import BatchOutputBody
 from .batch_result import BatchResult
 from .billing_event_dto import BillingEventDTO
+from .branding_dto import BrandingDTO
 from .breadcrumb_dto import BreadcrumbDTO
 from .breakdown_output_body import BreakdownOutputBody
 from .breakdown_row_dto import BreakdownRowDTO
@@ -205,6 +211,7 @@ from .causality_node import CausalityNode
 from .causality_node_status import CausalityNodeStatus
 from .causality_output_body import CausalityOutputBody
 from .change_output_body import ChangeOutputBody
+from .changes import Changes
 from .changes_output_body import ChangesOutputBody
 from .channel_dto import ChannelDTO
 from .chat_message import ChatMessage
@@ -272,6 +279,7 @@ from .create_channel_input_body import CreateChannelInputBody
 from .create_comment_input_body import CreateCommentInputBody
 from .create_credential_input_body import CreateCredentialInputBody
 from .create_credential_input_body_provider import CreateCredentialInputBodyProvider
+from .create_dashboard_input_body import CreateDashboardInputBody
 from .create_destination_input_body import CreateDestinationInputBody
 from .create_destination_input_body_kind import CreateDestinationInputBodyKind
 from .create_endpoint_input_body import CreateEndpointInputBody
@@ -295,6 +303,12 @@ from .create_input_body_5 import CreateInputBody5
 from .create_invitation_input_body import CreateInvitationInputBody
 from .create_invitation_input_body_role import CreateInvitationInputBodyRole
 from .create_organization_input_body import CreateOrganizationInputBody
+from .create_organization_input_body_account_type import (
+    CreateOrganizationInputBodyAccountType,
+)
+from .create_organization_input_body_client_count_band import (
+    CreateOrganizationInputBodyClientCountBand,
+)
 from .create_organization_output_body import CreateOrganizationOutputBody
 from .create_output_body import CreateOutputBody
 from .create_output_body_1 import CreateOutputBody1
@@ -310,6 +324,8 @@ from .create_saved_view_input_body_scope import CreateSavedViewInputBodyScope
 from .create_score_input_body import CreateScoreInputBody
 from .create_score_input_body_data_type import CreateScoreInputBodyDataType
 from .create_score_input_body_source import CreateScoreInputBodySource
+from .create_share_input_body import CreateShareInputBody
+from .create_share_output_body import CreateShareOutputBody
 from .create_token_input_body import CreateTokenInputBody
 from .create_token_output_body import CreateTokenOutputBody
 from .create_version_input_body import CreateVersionInputBody
@@ -318,6 +334,15 @@ from .create_version_input_body_type import CreateVersionInputBodyType
 from .created_key import CreatedKey
 from .created_organization_dto import CreatedOrganizationDTO
 from .credentials_output_body import CredentialsOutputBody
+from .dashboard import Dashboard
+from .dashboard_panel import DashboardPanel
+from .dashboard_panel_type import DashboardPanelType
+from .dashboard_panel_unit import DashboardPanelUnit
+from .dashboard_spec import DashboardSpec
+from .dashboard_spec_time_range import DashboardSpecTimeRange
+from .dashboard_summary import DashboardSummary
+from .dashboard_variable import DashboardVariable
+from .dashboard_variable_name import DashboardVariableName
 from .data_access_capability import DataAccessCapability
 from .dataset_body import DatasetBody
 from .dataset_body_metadata import DatasetBodyMetadata
@@ -386,11 +411,14 @@ from .deid_pattern import DeidPattern
 from .deid_pattern_action import DeidPatternAction
 from .deid_profile import DeidProfile
 from .deid_profile_actions import DeidProfileActions
+from .delete_dashboard_output_body import DeleteDashboardOutputBody
 from .delete_monitor_output_body import DeleteMonitorOutputBody
 from .delete_output_body import DeleteOutputBody
 from .delete_saved_query_output_body import DeleteSavedQueryOutputBody
 from .deleted_output_body import DeletedOutputBody
 from .delivery_dto import DeliveryDTO
+from .delta import Delta
+from .deltas import Deltas
 from .deployment_apply_input_body import DeploymentApplyInputBody
 from .deployment_counts import DeploymentCounts
 from .deployment_list_output_body import DeploymentListOutputBody
@@ -479,6 +507,7 @@ from .experiment_target_headers import ExperimentTargetHeaders
 from .experiment_target_kind import ExperimentTargetKind
 from .experiments_output_body import ExperimentsOutputBody
 from .export_delivery_dto import ExportDeliveryDTO
+from .export_lineage import ExportLineage
 from .export_runs_output_body import ExportRunsOutputBody
 from .exports_output_body import ExportsOutputBody
 from .fact import Fact
@@ -486,12 +515,14 @@ from .fact_fields import FactFields
 from .fact_schema import FactSchema
 from .fact_schema_fields import FactSchemaFields
 from .facts_input_body import FactsInputBody
+from .failure_reason import FailureReason
 from .feature_flags import FeatureFlags
 from .features import Features
 from .feedback_dto import FeedbackDTO
 from .fetch_status_output_body import FetchStatusOutputBody
 from .fetch_status_output_body_state import FetchStatusOutputBodyState
 from .from_spans_input_body import FromSpansInputBody
+from .generate_input_body import GenerateInputBody
 from .get_org_output_body import GetOrgOutputBody
 from .get_output_body import GetOutputBody
 from .get_trace_output_body import GetTraceOutputBody
@@ -560,6 +591,8 @@ from .judge_output import JudgeOutput
 from .judge_output_data_type import JudgeOutputDataType
 from .judge_template import JudgeTemplate
 from .key_count import KeyCount
+from .key_decision import KeyDecision
+from .key_decision_decision import KeyDecisionDecision
 from .label_input_body import LabelInputBody
 from .latency_percentiles_dto import LatencyPercentilesDTO
 from .latency_point_dto import LatencyPointDTO
@@ -584,6 +617,7 @@ from .list_attachments_output_body import ListAttachmentsOutputBody
 from .list_billing_events_output_body import ListBillingEventsOutputBody
 from .list_channels_output_body import ListChannelsOutputBody
 from .list_conversations_output_body import ListConversationsOutputBody
+from .list_dashboards_output_body import ListDashboardsOutputBody
 from .list_deliveries_output_body import ListDeliveriesOutputBody
 from .list_deliveries_output_body_1 import ListDeliveriesOutputBody1
 from .list_endpoints_output_body import ListEndpointsOutputBody
@@ -606,15 +640,21 @@ from .list_output_body_3 import ListOutputBody3
 from .list_output_body_4 import ListOutputBody4
 from .list_releases_output_body import ListReleasesOutputBody
 from .list_replays_output_body import ListReplaysOutputBody
+from .list_reports_output_body import ListReportsOutputBody
 from .list_saved_views_output_body import ListSavedViewsOutputBody
+from .list_shares_output_body import ListSharesOutputBody
 from .list_spans_output_body import ListSpansOutputBody
 from .list_tokens_output_body import ListTokensOutputBody
 from .list_traces_output_body import ListTracesOutputBody
 from .llm_credential_dto import LLMCredentialDTO
 from .llm_credential_dto_provider import LLMCredentialDTOProvider
 from .log_dto import LogDTO
+from .logo_status_output_body import LogoStatusOutputBody
 from .manifest import Manifest
 from .me_dto import MeDTO
+from .member_api_key_dto import MemberAPIKeyDTO
+from .member_apps_output_body import MemberAppsOutputBody
+from .member_credentials_output_body import MemberCredentialsOutputBody
 from .member_dto import MemberDTO
 from .membership_dto import MembershipDTO
 from .message_output_body import MessageOutputBody
@@ -631,6 +671,7 @@ from .metrics_series_agg import MetricsSeriesAgg
 from .metrics_series_interval import MetricsSeriesInterval
 from .model_params import ModelParams
 from .model_response import ModelResponse
+from .model_spend import ModelSpend
 from .model_stats_dto import ModelStatsDTO
 from .models_dto import ModelsDTO
 from .monitor_check_in_dto import MonitorCheckInDTO
@@ -652,6 +693,9 @@ from .obligation import Obligation
 from .obligation_evidence_struct import ObligationEvidenceStruct
 from .obligations_output_body import ObligationsOutputBody
 from .occurrences_output_body import OccurrencesOutputBody
+from .offboard_member_input_body import OffboardMemberInputBody
+from .offboard_member_input_body_action import OffboardMemberInputBodyAction
+from .offboard_member_output_body import OffboardMemberOutputBody
 from .ok_output_body import OkOutputBody
 from .operation_capabilities import OperationCapabilities
 from .operation_capability import OperationCapability
@@ -662,6 +706,10 @@ from .org_dto import OrgDTO
 from .org_invitation_dto import OrgInvitationDTO
 from .org_member_dto import OrgMemberDTO
 from .organization_dto import OrganizationDTO
+from .organization_dto_account_type import OrganizationDTOAccountType
+from .organization_dto_client_count_band import OrganizationDTOClientCountBand
+from .outcome_counts import OutcomeCounts
+from .outcomes import Outcomes
 from .overage import Overage
 from .overage_cap_input_body import OverageCapInputBody
 from .overage_cap_output_body import OverageCapOutputBody
@@ -675,6 +723,9 @@ from .overview_body_mrr_struct import OverviewBodyMrrStruct
 from .overview_body_totals_struct import OverviewBodyTotalsStruct
 from .overview_breakdown_dto import OverviewBreakdownDTO
 from .overview_timeseries_dto import OverviewTimeseriesDTO
+from .panel_layout import PanelLayout
+from .panel_threshold import PanelThreshold
+from .panel_threshold_color import PanelThresholdColor
 from .parse_query_input_body import ParseQueryInputBody
 from .patch_error_input_body import PatchErrorInputBody
 from .patch_error_input_body_action import PatchErrorInputBodyAction
@@ -707,6 +758,7 @@ from .prompt_ref import PromptRef
 from .prompt_span import PromptSpan
 from .prompt_spans_output_body import PromptSpansOutputBody
 from .prompt_usage import PromptUsage
+from .prompt_version import PromptVersion
 from .prompt_version_body import PromptVersionBody
 from .prompt_version_body_config import PromptVersionBodyConfig
 from .prompt_version_body_type import PromptVersionBodyType
@@ -717,8 +769,12 @@ from .prompts_output_body import PromptsOutputBody
 from .proof_output_body import ProofOutputBody
 from .proposal import Proposal
 from .proposal_input import ProposalInput
+from .provenance import Provenance
+from .provenance_entry import ProvenanceEntry
+from .public_branding_dto import PublicBrandingDTO
 from .public_ingest_token_dto import PublicIngestTokenDTO
 from .public_input_body import PublicInputBody
+from .public_report_dto import PublicReportDTO
 from .public_write_output_body import PublicWriteOutputBody
 from .query_column_dto import QueryColumnDTO
 from .query_example_dto import QueryExampleDTO
@@ -747,6 +803,7 @@ from .registry_info import RegistryInfo
 from .related_output_body import RelatedOutputBody
 from .related_trace import RelatedTrace
 from .related_trace_status import RelatedTraceStatus
+from .release import Release
 from .release_agents_output_body import ReleaseAgentsOutputBody
 from .release_detail_dto import ReleaseDetailDTO
 from .release_dto import ReleaseDTO
@@ -769,6 +826,11 @@ from .replay_source import ReplaySource
 from .replay_tool import ReplayTool
 from .replay_tool_call import ReplayToolCall
 from .replay_usage import ReplayUsage
+from .report_data import ReportData
+from .report_dto import ReportDTO
+from .report_dto_status import ReportDTOStatus
+from .reports_list_status import ReportsListStatus
+from .reports_public_logo_kind import ReportsPublicLogoKind
 from .requirement import Requirement
 from .resolution import Resolution
 from .resolution_source import ResolutionSource
@@ -808,10 +870,13 @@ from .scores_output_body import ScoresOutputBody
 from .search_events_output_body import SearchEventsOutputBody
 from .search_orgs_output_body import SearchOrgsOutputBody
 from .search_users_output_body import SearchUsersOutputBody
+from .sections import Sections
 from .segment_list_output_body import SegmentListOutputBody
 from .segment_output_body import SegmentOutputBody
 from .selector import Selector
 from .selector_match import SelectorMatch
+from .send_dto import SendDTO
+from .send_output_body import SendOutputBody
 from .session_bootstrap import SessionBootstrap
 from .session_bootstrap_failed import SessionBootstrapFailed
 from .session_evidence_body import SessionEvidenceBody
@@ -821,11 +886,14 @@ from .set_billing_input_body import SetBillingInputBody
 from .set_extra_free_orgs_input_body import SetExtraFreeOrgsInputBody
 from .set_feedback_status_input_body import SetFeedbackStatusInputBody
 from .set_limits_input_body import SetLimitsInputBody
+from .set_member_apps_input_body import SetMemberAppsInputBody
 from .set_plan_input_body import SetPlanInputBody
 from .set_status_input_body import SetStatusInputBody
 from .set_trial_input_body import SetTrialInputBody
+from .settings_dto import SettingsDTO
 from .setup_question import SetupQuestion
 from .setup_step import SetupStep
+from .share_dto import ShareDTO
 from .share_output_body import ShareOutputBody
 from .share_output_body_grant import ShareOutputBodyGrant
 from .share_output_body_packs_type_0_item import ShareOutputBodyPacksType0Item
@@ -842,6 +910,7 @@ from .spans_list_activity_class import SpansListActivityClass
 from .spans_list_category import SpansListCategory
 from .spans_list_kind import SpansListKind
 from .spans_list_sort import SpansListSort
+from .spec_problem import SpecProblem
 from .spend_dto import SpendDTO
 from .spend_dto_bucket import SpendDTOBucket
 from .spend_point_dto import SpendPointDTO
@@ -878,6 +947,7 @@ from .topic_run_dto_method import TopicRunDTOMethod
 from .topic_run_dto_source import TopicRunDTOSource
 from .topics_list_source import TopicsListSource
 from .topics_output_body import TopicsOutputBody
+from .totals import Totals
 from .trace_category_counts_body import TraceCategoryCountsBody
 from .trace_filter_dto import TraceFilterDTO
 from .trace_group_dto import TraceGroupDTO
@@ -918,10 +988,12 @@ from .unregistered_output_body_items_type_0_item import (
     UnregisteredOutputBodyItemsType0Item,
 )
 from .update_app_input_body import UpdateAppInputBody
+from .update_branding_input_body import UpdateBrandingInputBody
 from .update_channel_input_body import UpdateChannelInputBody
 from .update_comment_input_body import UpdateCommentInputBody
 from .update_config_input_body import UpdateConfigInputBody
 from .update_credential_input_body import UpdateCredentialInputBody
+from .update_dashboard_input_body import UpdateDashboardInputBody
 from .update_dataset_input_body import UpdateDatasetInputBody
 from .update_dataset_input_body_metadata import UpdateDatasetInputBodyMetadata
 from .update_destination_input_body import UpdateDestinationInputBody
@@ -942,17 +1014,29 @@ from .update_member_role_input_body import UpdateMemberRoleInputBody
 from .update_member_role_input_body_role import UpdateMemberRoleInputBodyRole
 from .update_monitor_input_body import UpdateMonitorInputBody
 from .update_organization_input_body import UpdateOrganizationInputBody
+from .update_organization_input_body_account_type import (
+    UpdateOrganizationInputBodyAccountType,
+)
+from .update_organization_input_body_client_count_band import (
+    UpdateOrganizationInputBodyClientCountBand,
+)
 from .update_profile_input_body import UpdateProfileInputBody
 from .update_prompt_input_body import UpdatePromptInputBody
+from .update_report_input_body import UpdateReportInputBody
+from .update_report_input_body_status import UpdateReportInputBodyStatus
 from .update_saved_query_input_body import UpdateSavedQueryInputBody
 from .update_saved_view_input_body import UpdateSavedViewInputBody
 from .update_score_input_body import UpdateScoreInputBody
+from .update_settings_input_body import UpdateSettingsInputBody
+from .update_settings_input_body_sections import UpdateSettingsInputBodySections
 from .usage_dto import UsageDTO
 from .usage_dto_governed_by import UsageDTOGovernedBy
 from .usage_output_body import UsageOutputBody
 from .user_dto import UserDTO
 from .user_org_dto import UserOrgDTO
 from .user_orgs_output_body import UserOrgsOutputBody
+from .validate_dashboard_input_body import ValidateDashboardInputBody
+from .validate_dashboard_output_body import ValidateDashboardOutputBody
 from .validate_output_body import ValidateOutputBody
 from .validate_output_body_status import ValidateOutputBodyStatus
 from .verify_output_body import VerifyOutputBody
@@ -963,6 +1047,7 @@ from .webhook_output_body import WebhookOutputBody
 from .workflow_case_usage import WorkflowCaseUsage
 from .workflow_deployment import WorkflowDeployment
 from .workflow_deployment_status import WorkflowDeploymentStatus
+from .workflow_outcomes import WorkflowOutcomes
 from .workflow_setup_guide import WorkflowSetupGuide
 from .workflow_setup_guide_example_struct import WorkflowSetupGuideExampleStruct
 from .workflows_cases_result import WorkflowsCasesResult
@@ -1127,6 +1212,9 @@ __all__ = (
     "AddItemsInputBody",
     "AddItemsInputBodyAssign",
     "AddItemsOutputBody",
+    "AdminActivationByType",
+    "AdminActivationFunnel",
+    "AdminActivationOutputBody",
     "AgentDTO",
     "AgentEdge",
     "AgentReleaseDiff",
@@ -1154,6 +1242,8 @@ __all__ = (
     "AnalyticsTimeseriesActivityClass",
     "AnalyticsTimeseriesBucket",
     "ApiKeyScope",
+    "AppBrandingDTO",
+    "AppBrandingInputBody",
     "AppDTO",
     "ArchiveFetchOutputBody",
     "ArchiveFetchOutputBodyState",
@@ -1168,6 +1258,7 @@ __all__ = (
     "BatchOutputBody",
     "BatchResult",
     "BillingEventDTO",
+    "BrandingDTO",
     "BreadcrumbDTO",
     "BreakdownOutputBody",
     "BreakdownRowDTO",
@@ -1188,6 +1279,7 @@ __all__ = (
     "CausalityNodeStatus",
     "CausalityOutputBody",
     "ChangeOutputBody",
+    "Changes",
     "ChangesOutputBody",
     "ChannelDTO",
     "ChatMessage",
@@ -1251,6 +1343,7 @@ __all__ = (
     "CreateCommentInputBody",
     "CreateCredentialInputBody",
     "CreateCredentialInputBodyProvider",
+    "CreateDashboardInputBody",
     "CreateDestinationInputBody",
     "CreateDestinationInputBodyKind",
     "CreatedKey",
@@ -1276,6 +1369,8 @@ __all__ = (
     "CreateInvitationInputBody",
     "CreateInvitationInputBodyRole",
     "CreateOrganizationInputBody",
+    "CreateOrganizationInputBodyAccountType",
+    "CreateOrganizationInputBodyClientCountBand",
     "CreateOrganizationOutputBody",
     "CreateOutputBody",
     "CreateOutputBody1",
@@ -1291,12 +1386,23 @@ __all__ = (
     "CreateScoreInputBody",
     "CreateScoreInputBodyDataType",
     "CreateScoreInputBodySource",
+    "CreateShareInputBody",
+    "CreateShareOutputBody",
     "CreateTokenInputBody",
     "CreateTokenOutputBody",
     "CreateVersionInputBody",
     "CreateVersionInputBodyConfig",
     "CreateVersionInputBodyType",
     "CredentialsOutputBody",
+    "Dashboard",
+    "DashboardPanel",
+    "DashboardPanelType",
+    "DashboardPanelUnit",
+    "DashboardSpec",
+    "DashboardSpecTimeRange",
+    "DashboardSummary",
+    "DashboardVariable",
+    "DashboardVariableName",
     "DataAccessCapability",
     "DatasetBody",
     "DatasetBodyMetadata",
@@ -1365,11 +1471,14 @@ __all__ = (
     "DeidPatternAction",
     "DeidProfile",
     "DeidProfileActions",
+    "DeleteDashboardOutputBody",
     "DeletedOutputBody",
     "DeleteMonitorOutputBody",
     "DeleteOutputBody",
     "DeleteSavedQueryOutputBody",
     "DeliveryDTO",
+    "Delta",
+    "Deltas",
     "DeploymentApplyInputBody",
     "DeploymentCounts",
     "DeploymentListOutputBody",
@@ -1458,6 +1567,7 @@ __all__ = (
     "ExperimentTargetHeaders",
     "ExperimentTargetKind",
     "ExportDeliveryDTO",
+    "ExportLineage",
     "ExportRunsOutputBody",
     "ExportsOutputBody",
     "Fact",
@@ -1465,12 +1575,14 @@ __all__ = (
     "FactSchema",
     "FactSchemaFields",
     "FactsInputBody",
+    "FailureReason",
     "FeatureFlags",
     "Features",
     "FeedbackDTO",
     "FetchStatusOutputBody",
     "FetchStatusOutputBodyState",
     "FromSpansInputBody",
+    "GenerateInputBody",
     "GetOrgOutputBody",
     "GetOutputBody",
     "GetTraceOutputBody",
@@ -1539,6 +1651,8 @@ __all__ = (
     "JudgeOutputDataType",
     "JudgeTemplate",
     "KeyCount",
+    "KeyDecision",
+    "KeyDecisionDecision",
     "LabelInputBody",
     "LatencyPercentilesDTO",
     "LatencyPointDTO",
@@ -1563,6 +1677,7 @@ __all__ = (
     "ListBillingEventsOutputBody",
     "ListChannelsOutputBody",
     "ListConversationsOutputBody",
+    "ListDashboardsOutputBody",
     "ListDeliveriesOutputBody",
     "ListDeliveriesOutputBody1",
     "ListEndpointsOutputBody",
@@ -1585,15 +1700,21 @@ __all__ = (
     "ListOutputBody4",
     "ListReleasesOutputBody",
     "ListReplaysOutputBody",
+    "ListReportsOutputBody",
     "ListSavedViewsOutputBody",
+    "ListSharesOutputBody",
     "ListSpansOutputBody",
     "ListTokensOutputBody",
     "ListTracesOutputBody",
     "LLMCredentialDTO",
     "LLMCredentialDTOProvider",
     "LogDTO",
+    "LogoStatusOutputBody",
     "Manifest",
     "MeDTO",
+    "MemberAPIKeyDTO",
+    "MemberAppsOutputBody",
+    "MemberCredentialsOutputBody",
     "MemberDTO",
     "MembershipDTO",
     "MessageOutputBody",
@@ -1611,6 +1732,7 @@ __all__ = (
     "ModelParams",
     "ModelResponse",
     "ModelsDTO",
+    "ModelSpend",
     "ModelStatsDTO",
     "MonitorCheckInDTO",
     "MonitorCheckInDTOStatus",
@@ -1631,6 +1753,9 @@ __all__ = (
     "ObligationEvidenceStruct",
     "ObligationsOutputBody",
     "OccurrencesOutputBody",
+    "OffboardMemberInputBody",
+    "OffboardMemberInputBodyAction",
+    "OffboardMemberOutputBody",
     "OkOutputBody",
     "OperationCapabilities",
     "OperationCapability",
@@ -1638,9 +1763,13 @@ __all__ = (
     "OpsInputBody",
     "OrgAllowanceDTO",
     "OrganizationDTO",
+    "OrganizationDTOAccountType",
+    "OrganizationDTOClientCountBand",
     "OrgDTO",
     "OrgInvitationDTO",
     "OrgMemberDTO",
+    "OutcomeCounts",
+    "Outcomes",
     "Overage",
     "OverageCapInputBody",
     "OverageCapOutputBody",
@@ -1654,6 +1783,9 @@ __all__ = (
     "OverviewBodyTotalsStruct",
     "OverviewBreakdownDTO",
     "OverviewTimeseriesDTO",
+    "PanelLayout",
+    "PanelThreshold",
+    "PanelThresholdColor",
     "ParseQueryInputBody",
     "PatchErrorInputBody",
     "PatchErrorInputBodyAction",
@@ -1687,6 +1819,7 @@ __all__ = (
     "PromptSpan",
     "PromptSpansOutputBody",
     "PromptUsage",
+    "PromptVersion",
     "PromptVersionBody",
     "PromptVersionBodyConfig",
     "PromptVersionBodyType",
@@ -1696,8 +1829,12 @@ __all__ = (
     "ProofOutputBody",
     "Proposal",
     "ProposalInput",
+    "Provenance",
+    "ProvenanceEntry",
+    "PublicBrandingDTO",
     "PublicIngestTokenDTO",
     "PublicInputBody",
+    "PublicReportDTO",
     "PublicWriteOutputBody",
     "QueryColumnDTO",
     "QueryExampleDTO",
@@ -1726,6 +1863,7 @@ __all__ = (
     "RelatedOutputBody",
     "RelatedTrace",
     "RelatedTraceStatus",
+    "Release",
     "ReleaseAgentsOutputBody",
     "ReleaseDetailDTO",
     "ReleaseDTO",
@@ -1748,6 +1886,11 @@ __all__ = (
     "ReplayTool",
     "ReplayToolCall",
     "ReplayUsage",
+    "ReportData",
+    "ReportDTO",
+    "ReportDTOStatus",
+    "ReportsListStatus",
+    "ReportsPublicLogoKind",
     "Requirement",
     "Resolution",
     "ResolutionSource",
@@ -1787,10 +1930,13 @@ __all__ = (
     "SearchEventsOutputBody",
     "SearchOrgsOutputBody",
     "SearchUsersOutputBody",
+    "Sections",
     "SegmentListOutputBody",
     "SegmentOutputBody",
     "Selector",
     "SelectorMatch",
+    "SendDTO",
+    "SendOutputBody",
     "SessionBootstrap",
     "SessionBootstrapFailed",
     "SessionEvidenceBody",
@@ -1800,11 +1946,14 @@ __all__ = (
     "SetExtraFreeOrgsInputBody",
     "SetFeedbackStatusInputBody",
     "SetLimitsInputBody",
+    "SetMemberAppsInputBody",
     "SetPlanInputBody",
     "SetStatusInputBody",
+    "SettingsDTO",
     "SetTrialInputBody",
     "SetupQuestion",
     "SetupStep",
+    "ShareDTO",
     "ShareOutputBody",
     "ShareOutputBodyGrant",
     "ShareOutputBodyPacksType0Item",
@@ -1821,6 +1970,7 @@ __all__ = (
     "SpansListSort",
     "SpanVersionDTO",
     "SpanVersionsOutputBody",
+    "SpecProblem",
     "SpendDTO",
     "SpendDTOBucket",
     "SpendPointDTO",
@@ -1857,6 +2007,7 @@ __all__ = (
     "TopicRunDTOSource",
     "TopicsListSource",
     "TopicsOutputBody",
+    "Totals",
     "TraceCategoryCountsBody",
     "TraceFilterDTO",
     "TraceGroupDTO",
@@ -1893,10 +2044,12 @@ __all__ = (
     "UnregisteredOutputBody",
     "UnregisteredOutputBodyItemsType0Item",
     "UpdateAppInputBody",
+    "UpdateBrandingInputBody",
     "UpdateChannelInputBody",
     "UpdateCommentInputBody",
     "UpdateConfigInputBody",
     "UpdateCredentialInputBody",
+    "UpdateDashboardInputBody",
     "UpdateDatasetInputBody",
     "UpdateDatasetInputBodyMetadata",
     "UpdateDestinationInputBody",
@@ -1917,17 +2070,25 @@ __all__ = (
     "UpdateMemberRoleInputBodyRole",
     "UpdateMonitorInputBody",
     "UpdateOrganizationInputBody",
+    "UpdateOrganizationInputBodyAccountType",
+    "UpdateOrganizationInputBodyClientCountBand",
     "UpdateProfileInputBody",
     "UpdatePromptInputBody",
+    "UpdateReportInputBody",
+    "UpdateReportInputBodyStatus",
     "UpdateSavedQueryInputBody",
     "UpdateSavedViewInputBody",
     "UpdateScoreInputBody",
+    "UpdateSettingsInputBody",
+    "UpdateSettingsInputBodySections",
     "UsageDTO",
     "UsageDTOGovernedBy",
     "UsageOutputBody",
     "UserDTO",
     "UserOrgDTO",
     "UserOrgsOutputBody",
+    "ValidateDashboardInputBody",
+    "ValidateDashboardOutputBody",
     "ValidateOutputBody",
     "ValidateOutputBodyStatus",
     "VerifyOutputBody",
@@ -1938,6 +2099,7 @@ __all__ = (
     "WorkflowCaseUsage",
     "WorkflowDeployment",
     "WorkflowDeploymentStatus",
+    "WorkflowOutcomes",
     "WorkflowsCasesResult",
     "WorkflowSetupGuide",
     "WorkflowSetupGuideExampleStruct",

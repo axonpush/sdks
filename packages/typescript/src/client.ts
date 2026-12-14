@@ -25,6 +25,7 @@ import { AuditResource } from "./resources/audit.js";
 import { AuditProductResource } from "./resources/audit_product.js";
 import { CapabilitiesResource } from "./resources/capabilities.js";
 import { ChannelsResource } from "./resources/channels.js";
+import { DashboardsResource } from "./resources/dashboards.js";
 import { EnvironmentsResource } from "./resources/environments.js";
 import { ErrorsResource } from "./resources/errors.js";
 import { EventsResource } from "./resources/events.js";
@@ -56,6 +57,7 @@ export class AxonPush {
   readonly auditProduct: AuditProductResource;
   readonly workspaces: WorkspacesResource;
   readonly templates: TemplatesResource;
+  readonly dashboards: DashboardsResource;
   readonly observations: ObservationsResource;
   readonly activity: ActivityResource;
   readonly telemetry: TelemetryResource;
@@ -101,6 +103,7 @@ export class AxonPush {
     this.workspaces = new WorkspacesResource(this);
     this.workflows = new WorkflowsResource(this);
     this.templates = new TemplatesResource(this);
+    this.dashboards = new DashboardsResource(this);
     this.observations = new ObservationsResource(this);
     this.activity = new ActivityResource(this);
     this.telemetry = new TelemetryResource(this);

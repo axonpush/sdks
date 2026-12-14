@@ -12,11 +12,12 @@ public sealed class ErrorsResource
     internal ErrorsResource(AxonPushTransport transport) => _transport = transport;
 
     /// <summary>List error Issues (grouped by fingerprint) with triage state.</summary>
-    public Task<ListErrorsOutputBody?> ListAsync(string? environmentId = null, string? environment = null, string? category = null, string? since = null, string? until = null, string? status = null, string? service = null, string? assignee = null, string? q = null, long? limit = null, CancellationToken cancellationToken = default)
+    public Task<ListErrorsOutputBody?> ListAsync(string? environmentId = null, string? environment = null, string? appId = null, string? category = null, string? since = null, string? until = null, string? status = null, string? service = null, string? assignee = null, string? q = null, long? limit = null, CancellationToken cancellationToken = default)
     {
         var path = $"errors";
         path = AddQuery(path, "environmentId", environmentId);
         path = AddQuery(path, "environment", environment);
+        path = AddQuery(path, "appId", appId);
         path = AddQuery(path, "category", category);
         path = AddQuery(path, "since", since);
         path = AddQuery(path, "until", until);
@@ -29,11 +30,12 @@ public sealed class ErrorsResource
     }
 
     /// <summary>Get an error Issue: sample event, stack, breadcrumbs, tags, affected traces.</summary>
-    public Task<IssueDetailDTO?> GetAsync(string fingerprint, string? environmentId = null, string? environment = null, string? since = null, string? until = null, CancellationToken cancellationToken = default)
+    public Task<IssueDetailDTO?> GetAsync(string fingerprint, string? environmentId = null, string? environment = null, string? appId = null, string? since = null, string? until = null, CancellationToken cancellationToken = default)
     {
         var path = $"errors/{Uri.EscapeDataString(fingerprint)}";
         path = AddQuery(path, "environmentId", environmentId);
         path = AddQuery(path, "environment", environment);
+        path = AddQuery(path, "appId", appId);
         path = AddQuery(path, "since", since);
         path = AddQuery(path, "until", until);
         return _transport.SendAsync<IssueDetailDTO>(HttpMethod.Get, path, null, cancellationToken);
@@ -47,11 +49,12 @@ public sealed class ErrorsResource
     }
 
     /// <summary>List occurrences of one error Issue (older/newer paging).</summary>
-    public Task<ListErrorEventsOutputBody?> EventsAsync(string fingerprint, string? environmentId = null, string? environment = null, string? before = null, string? after = null, long? limit = null, CancellationToken cancellationToken = default)
+    public Task<ListErrorEventsOutputBody?> EventsAsync(string fingerprint, string? environmentId = null, string? environment = null, string? appId = null, string? before = null, string? after = null, long? limit = null, CancellationToken cancellationToken = default)
     {
         var path = $"errors/{Uri.EscapeDataString(fingerprint)}/events";
         path = AddQuery(path, "environmentId", environmentId);
         path = AddQuery(path, "environment", environment);
+        path = AddQuery(path, "appId", appId);
         path = AddQuery(path, "before", before);
         path = AddQuery(path, "after", after);
         path = AddQuery(path, "limit", limit);

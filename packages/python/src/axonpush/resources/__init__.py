@@ -4,12 +4,13 @@ Each resource maps to a slice of the Go/Huma contract and exposes a sync
 class plus an ``Async`` prefixed sibling:
 ``events``, ``channels``, ``apps``, ``environments``, ``webhooks``,
 ``traces`` (alias ``traces_v2``), ``organizations``, ``alerts``,
-``analytics``, ``capabilities``, ``errors``, ``workspaces``, ``templates``,
+``analytics``, ``capabilities``, ``errors``, ``workspaces``, ``templates``, ``dashboards``,
 ``observations`` and ``activity``.
 """
 
 from axonpush.resources.workspaces import Workspaces, AsyncWorkspaces
 from axonpush.resources.templates import Templates, AsyncTemplates
+from axonpush.resources.dashboards import Dashboards, AsyncDashboards
 from axonpush.resources.observations import Observations, AsyncObservations
 from axonpush.resources.activity import Activity, AsyncActivity
 from axonpush.resources.alerts import Alerts, AsyncAlerts
@@ -30,6 +31,8 @@ __all__ = [
     "AsyncWorkspaces",
     "Templates",
     "AsyncTemplates",
+    "Dashboards",
+    "AsyncDashboards",
     "Observations",
     "AsyncObservations",
     "Activity",

@@ -21,6 +21,7 @@ class PlanDTO:
     """
     Attributes:
         archive_days (int):
+        client_logins (int | None):
         events_monthly (int | None):
         features (Features):
         hot_days (int):
@@ -39,6 +40,7 @@ class PlanDTO:
     """
 
     archive_days: int
+    client_logins: int | None
     events_monthly: int | None
     features: Features
     hot_days: int
@@ -60,6 +62,9 @@ class PlanDTO:
         from ..models.overage import Overage
 
         archive_days = self.archive_days
+
+        client_logins: int | None
+        client_logins = self.client_logins
 
         events_monthly: int | None
         events_monthly = self.events_monthly
@@ -110,6 +115,7 @@ class PlanDTO:
         field_dict.update(
             {
                 "archiveDays": archive_days,
+                "clientLogins": client_logins,
                 "eventsMonthly": events_monthly,
                 "features": features,
                 "hotDays": hot_days,
@@ -139,6 +145,13 @@ class PlanDTO:
 
         d = dict(src_dict)
         archive_days = d.pop("archiveDays")
+
+        def _parse_client_logins(data: object) -> int | None:
+            if data is None:
+                return data
+            return cast(int | None, data)
+
+        client_logins = _parse_client_logins(d.pop("clientLogins"))
 
         def _parse_events_monthly(data: object) -> int | None:
             if data is None:
@@ -219,6 +232,7 @@ class PlanDTO:
 
         plan_dto = cls(
             archive_days=archive_days,
+            client_logins=client_logins,
             events_monthly=events_monthly,
             features=features,
             hot_days=hot_days,

@@ -22,7 +22,7 @@ class ConversationDetailDTO:
         agents (list[str] | None):
         client_name (str):
         conversation_id (str):
-        cost_usd (float):
+        cost_usd (float | None): Null when no call reported or priced a cost
         error_count (int):
         first_seen (str):
         last_seen (str):
@@ -40,7 +40,7 @@ class ConversationDetailDTO:
     agents: list[str] | None
     client_name: str
     conversation_id: str
-    cost_usd: float
+    cost_usd: float | None
     error_count: int
     first_seen: str
     last_seen: str
@@ -68,6 +68,7 @@ class ConversationDetailDTO:
 
         conversation_id = self.conversation_id
 
+        cost_usd: float | None
         cost_usd = self.cost_usd
 
         error_count = self.error_count
@@ -158,7 +159,12 @@ class ConversationDetailDTO:
 
         conversation_id = d.pop("conversationId")
 
-        cost_usd = d.pop("costUsd")
+        def _parse_cost_usd(data: object) -> float | None:
+            if data is None:
+                return data
+            return cast(float | None, data)
+
+        cost_usd = _parse_cost_usd(d.pop("costUsd"))
 
         error_count = d.pop("errorCount")
 

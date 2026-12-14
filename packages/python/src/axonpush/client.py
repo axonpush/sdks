@@ -50,6 +50,7 @@ if TYPE_CHECKING:
     from axonpush.resources.audit_product import AuditProduct, AsyncAuditProduct
     from axonpush.resources.workspaces import Workspaces, AsyncWorkspaces
     from axonpush.resources.templates import Templates, AsyncTemplates
+    from axonpush.resources.dashboards import Dashboards, AsyncDashboards
     from axonpush.resources.observations import Observations, AsyncObservations
     from axonpush.resources.activity import Activity, AsyncActivity
     from axonpush.resources.telemetry import Telemetry, AsyncTelemetry
@@ -333,6 +334,11 @@ class AxonPush:
     def templates(self) -> Templates:
         """Typed templates operations (lazy import)."""
         return cast("Templates", self._resource("templates", "Templates"))
+
+    @property
+    def dashboards(self) -> Dashboards:
+        """Typed dashboards operations (lazy import)."""
+        return cast("Dashboards", self._resource("dashboards", "Dashboards"))
 
     @property
     def observations(self) -> Observations:
@@ -671,6 +677,11 @@ class AsyncAxonPush:
     def templates(self) -> AsyncTemplates:
         """Typed templates operations (lazy import)."""
         return cast("AsyncTemplates", self._resource("templates", "AsyncTemplates"))
+
+    @property
+    def dashboards(self) -> AsyncDashboards:
+        """Typed dashboards operations (lazy import)."""
+        return cast("AsyncDashboards", self._resource("dashboards", "AsyncDashboards"))
 
     @property
     def observations(self) -> AsyncObservations:

@@ -15,7 +15,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 spec = json.loads((ROOT / "contract/openapi.sdk.json").read_text())
 schemas = spec["components"]["schemas"]
-groups = {"workflows": "Workflows", "workspaces": "Workspaces", "templates": "Templates", "observations": "Observations", "activity": "Activity", "telemetry": "Telemetry", "capabilities": "Capabilities", "audit": "Audit", "auditProduct": "AuditProduct"}
+groups = {"workflows": "Workflows", "workspaces": "Workspaces", "templates": "Templates", "observations": "Observations", "activity": "Activity", "telemetry": "Telemetry", "capabilities": "Capabilities", "audit": "Audit", "auditProduct": "AuditProduct", "dashboards": "Dashboards"}
 # Read resources emitted for .NET only; Python and TypeScript keep hand-written facades.
 dotnet_groups = {"traces": ("Traces", {"traces.list", "traces.get", "traces.groups", "traces.groupMembers"}), "errors": ("Errors", {"errors.list", "errors.get", "errors.events", "errors.triage"})}
 ops: dict[str, list[dict]] = {g: [] for g in [*groups, *dotnet_groups]}

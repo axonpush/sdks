@@ -30,11 +30,11 @@ class ErrorIssueDTO:
         regressed (bool):
         service_name (str):
         sparkline (list[IssueBucketDTO] | None):
-        status (str):
         title (str):
         trace_count (int):
         user_count (int):
         assignee (str | Unset):
+        status (str | Unset): Triage status; omitted for client members
     """
 
     count: int
@@ -48,11 +48,11 @@ class ErrorIssueDTO:
     regressed: bool
     service_name: str
     sparkline: list[IssueBucketDTO] | None
-    status: str
     title: str
     trace_count: int
     user_count: int
     assignee: str | Unset = UNSET
+    status: str | Unset = UNSET
 
     def to_dict(self) -> dict[str, Any]:
         from ..models.issue_bucket_dto import IssueBucketDTO
@@ -87,8 +87,6 @@ class ErrorIssueDTO:
         else:
             sparkline = self.sparkline
 
-        status = self.status
-
         title = self.title
 
         trace_count = self.trace_count
@@ -96,6 +94,8 @@ class ErrorIssueDTO:
         user_count = self.user_count
 
         assignee = self.assignee
+
+        status = self.status
 
         field_dict: dict[str, Any] = {}
 
@@ -112,7 +112,6 @@ class ErrorIssueDTO:
                 "regressed": regressed,
                 "serviceName": service_name,
                 "sparkline": sparkline,
-                "status": status,
                 "title": title,
                 "traceCount": trace_count,
                 "userCount": user_count,
@@ -120,6 +119,8 @@ class ErrorIssueDTO:
         )
         if assignee is not UNSET:
             field_dict["assignee"] = assignee
+        if status is not UNSET:
+            field_dict["status"] = status
 
         return field_dict
 
@@ -170,8 +171,6 @@ class ErrorIssueDTO:
 
         sparkline = _parse_sparkline(d.pop("sparkline"))
 
-        status = d.pop("status")
-
         title = d.pop("title")
 
         trace_count = d.pop("traceCount")
@@ -179,6 +178,8 @@ class ErrorIssueDTO:
         user_count = d.pop("userCount")
 
         assignee = d.pop("assignee", UNSET)
+
+        status = d.pop("status", UNSET)
 
         error_issue_dto = cls(
             count=count,
@@ -192,11 +193,11 @@ class ErrorIssueDTO:
             regressed=regressed,
             service_name=service_name,
             sparkline=sparkline,
-            status=status,
             title=title,
             trace_count=trace_count,
             user_count=user_count,
             assignee=assignee,
+            status=status,
         )
 
         return error_issue_dto

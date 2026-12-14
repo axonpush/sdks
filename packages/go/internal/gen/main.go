@@ -100,18 +100,23 @@ type spec struct {
 var excludedPrefixes = []string{"admin.", "billing.", "session."}
 
 var excluded = map[string]string{
-	"get-healthz":          "infrastructure",
-	"featureFlags.me":      "dashboard session",
-	"mcp.connections":      "dashboard session",
-	"accessRequest.create": "console",
-	"feedback.create":      "console",
-	"user.me":              "dashboard session",
-	"user.me.setActiveOrg": "dashboard session",
-	"user.me.update":       "dashboard session",
-	"user.me.orgAllowance": "dashboard session",
-	"createEventBatch":     "ingest wire protocol",
-	"events.live":          "server-sent event stream",
-	"createEvent":          "hand-written as EventsService.Publish",
+	"get-healthz":            "infrastructure",
+	"featureFlags.me":        "dashboard session",
+	"mcp.connections":        "dashboard session",
+	"accessRequest.create":   "console",
+	"feedback.create":        "console",
+	"user.me":                "dashboard session",
+	"user.me.setActiveOrg":   "dashboard session",
+	"user.me.update":         "dashboard session",
+	"user.me.orgAllowance":   "dashboard session",
+	"createEventBatch":       "ingest wire protocol",
+	"events.live":            "server-sent event stream",
+	"createEvent":            "hand-written as EventsService.Publish",
+	"branding.logo.put":      "binary logo upload from the dashboard",
+	"branding.apps.logo.put": "binary logo upload from the dashboard",
+	"branding.logo.get":      "image bytes for the dashboard",
+	"branding.apps.logo.get": "image bytes for the dashboard",
+	"reports.public.logo":    "image bytes for the shared report page",
 }
 
 var serviceAlias = map[string]string{
@@ -156,7 +161,7 @@ var initialisms = map[string]string{
 	"https": "HTTPS", "json": "JSON", "uuid": "UUID", "sql": "SQL", "ip": "IP", "ttl": "TTL",
 	"html": "HTML", "sdk": "SDK", "otlp": "OTLP", "mcp": "MCP", "csv": "CSV", "pii": "PII",
 	"dsn": "DSN", "sso": "SSO", "cpu": "CPU", "dto": "DTO", "llm": "LLM", "ttft": "TTFT",
-	"mqtt": "MQTT", "jwt": "JWT", "oidc": "OIDC", "saml": "SAML", "utc": "UTC", "ui": "UI", "usd": "USD",
+	"mqtt": "MQTT", "jwt": "JWT", "oidc": "OIDC", "saml": "SAML", "utc": "UTC", "ui": "UI", "usd": "USD", "ok": "OK",
 }
 
 func words(s string) []string {
@@ -234,6 +239,9 @@ type gen struct {
 	models  bytes.Buffer
 	pending []string
 	inline  map[string]*schema
+	// patch holds request body types of PATCH operations; their optional
+	// strings are pointers so a caller can send "" to clear a field.
+	patch map[string]bool
 }
 
 func refName(ref string) string { return ref[strings.LastIndex(ref, "/")+1:] }
@@ -363,6 +371,9 @@ func (g *gen) emitModel(name string) {
 		tag := k
 		switch {
 		case required && !nullable:
+		case t == "string" && g.patch[name]:
+			t = "*string"
+			tag += ",omitempty"
 		case t == "bool" || t == "int32" || t == "int64" || t == "float64" || t == "time.Time":
 			t = "*" + t
 			tag += ",omitempty"
@@ -419,7 +430,7 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	g := &gen{emitted: map[string]bool{}, inline: map[string]*schema{}}
+	g := &gen{emitted: map[string]bool{}, inline: map[string]*schema{}, patch: map[string]bool{}}
 	if err := json.Unmarshal(raw, &g.spec); err != nil {
 		log.Fatal(err)
 	}
@@ -573,6 +584,9 @@ func (g *gen) emitMethod(b, pb *bytes.Buffer, m method) {
 			log.Fatalf("%s: non-JSON request body", op.OperationID)
 		}
 		bodyType = g.goType(mt.Schema, m.service+m.name+"Body")
+		if m.verb == "PATCH" {
+			g.patch[bodyType] = true
+		}
 		if strings.HasPrefix(bodyType, "map[") || strings.HasPrefix(bodyType, "[]") {
 			args = append(args, "body "+bodyType)
 		} else {

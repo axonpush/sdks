@@ -121,6 +121,7 @@ export { AuditProductResource } from "./resources/audit_product.js";
 export type { OperationAvailability, OperationCapabilities } from "./resources/capabilities.js";
 export { CapabilitiesResource, operationAvailability } from "./resources/capabilities.js";
 export { ChannelsResource } from "./resources/channels.js";
+export { DashboardsResource } from "./resources/dashboards.js";
 export { EnvironmentsResource } from "./resources/environments.js";
 export { ErrorsResource } from "./resources/errors.js";
 export { EventsResource } from "./resources/events.js";

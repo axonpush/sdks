@@ -62,8 +62,8 @@ def sync_detailed(
 ) -> Response[ErrorModel | OverageCapOutputBody]:
     """Set the monthly overage limit
 
-     Pro and Team bill events above the monthly quota at the plan's overage price. The limit caps that
-    overage in USD per month: ingestion stops once it is reached. Null removes the limit; 0 stops
+     Starter and Agency bill events above the monthly quota at the plan's overage price. The limit caps
+    that overage in USD per month: ingestion stops once it is reached. Null removes the limit; 0 stops
     ingestion at the quota.
 
     Args:
@@ -95,8 +95,8 @@ def sync(
 ) -> ErrorModel | OverageCapOutputBody | None:
     """Set the monthly overage limit
 
-     Pro and Team bill events above the monthly quota at the plan's overage price. The limit caps that
-    overage in USD per month: ingestion stops once it is reached. Null removes the limit; 0 stops
+     Starter and Agency bill events above the monthly quota at the plan's overage price. The limit caps
+    that overage in USD per month: ingestion stops once it is reached. Null removes the limit; 0 stops
     ingestion at the quota.
 
     Args:
@@ -123,8 +123,8 @@ async def asyncio_detailed(
 ) -> Response[ErrorModel | OverageCapOutputBody]:
     """Set the monthly overage limit
 
-     Pro and Team bill events above the monthly quota at the plan's overage price. The limit caps that
-    overage in USD per month: ingestion stops once it is reached. Null removes the limit; 0 stops
+     Starter and Agency bill events above the monthly quota at the plan's overage price. The limit caps
+    that overage in USD per month: ingestion stops once it is reached. Null removes the limit; 0 stops
     ingestion at the quota.
 
     Args:
@@ -154,8 +154,8 @@ async def asyncio(
 ) -> ErrorModel | OverageCapOutputBody | None:
     """Set the monthly overage limit
 
-     Pro and Team bill events above the monthly quota at the plan's overage price. The limit caps that
-    overage in USD per month: ingestion stops once it is reached. Null removes the limit; 0 stops
+     Starter and Agency bill events above the monthly quota at the plan's overage price. The limit caps
+    that overage in USD per month: ingestion stops once it is reached. Null removes the limit; 0 stops
     ingestion at the quota.
 
     Args:

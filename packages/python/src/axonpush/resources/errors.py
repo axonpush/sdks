@@ -79,6 +79,7 @@ class Errors:
         limit: int | None = None,
         environment_id: str | None = None,
         environment: str | None = None,
+        app_id: str | None = None,
         category: ErrorsListCategory | None | str = None,
     ) -> List[ErrorIssueDTO] | None:
         """List error issues (envelope unwrapped). ``GET /errors``"""
@@ -100,6 +101,7 @@ class Errors:
                     **kwargs,
                     "environment_id": environment_id if environment_id is not None else None,
                     "environment": environment if environment is not None else None,
+                    "app_id": app_id if app_id is not None else None,
                     "category": ErrorsListCategory(category) if category is not None else None,
                     "since": since if since is not None else None,
                     "until": until if until is not None else None,
@@ -121,6 +123,7 @@ class Errors:
         until: str | None = None,
         environment_id: str | None = None,
         environment: str | None = None,
+        app_id: str | None = None,
     ) -> IssueDetailDTO | None:
         """Fetch one issue by fingerprint. ``GET /errors/{fingerprint}``"""
         kwargs = {k: v for k, v in {"since": since, "until": until}.items() if v is not None}
@@ -133,6 +136,7 @@ class Errors:
                     **kwargs,
                     "environment_id": environment_id if environment_id is not None else None,
                     "environment": environment if environment is not None else None,
+                    "app_id": app_id if app_id is not None else None,
                     "since": since if since is not None else None,
                     "until": until if until is not None else None,
                 }.items()
@@ -149,6 +153,7 @@ class Errors:
         limit: int | None = None,
         environment_id: str | None = None,
         environment: str | None = None,
+        app_id: str | None = None,
     ) -> List[EventDTO] | None:
         """List raw events for an issue (envelope unwrapped).
 
@@ -169,6 +174,7 @@ class Errors:
                     **kwargs,
                     "environment_id": environment_id if environment_id is not None else None,
                     "environment": environment if environment is not None else None,
+                    "app_id": app_id if app_id is not None else None,
                     "before": before if before is not None else None,
                     "after": after if after is not None else None,
                     "limit": limit if limit is not None else None,
@@ -200,6 +206,7 @@ class AsyncErrors:
         limit: int | None = None,
         environment_id: str | None = None,
         environment: str | None = None,
+        app_id: str | None = None,
         category: ErrorsListCategory | None | str = None,
     ) -> List[ErrorIssueDTO] | None:
         """List error issues (envelope unwrapped). ``GET /errors``"""
@@ -221,6 +228,7 @@ class AsyncErrors:
                     **kwargs,
                     "environment_id": environment_id if environment_id is not None else None,
                     "environment": environment if environment is not None else None,
+                    "app_id": app_id if app_id is not None else None,
                     "category": ErrorsListCategory(category) if category is not None else None,
                     "since": since if since is not None else None,
                     "until": until if until is not None else None,
@@ -242,6 +250,7 @@ class AsyncErrors:
         until: str | None = None,
         environment_id: str | None = None,
         environment: str | None = None,
+        app_id: str | None = None,
     ) -> IssueDetailDTO | None:
         """Fetch one issue by fingerprint. ``GET /errors/{fingerprint}``"""
         kwargs = {k: v for k, v in {"since": since, "until": until}.items() if v is not None}
@@ -254,6 +263,7 @@ class AsyncErrors:
                     **kwargs,
                     "environment_id": environment_id if environment_id is not None else None,
                     "environment": environment if environment is not None else None,
+                    "app_id": app_id if app_id is not None else None,
                     "since": since if since is not None else None,
                     "until": until if until is not None else None,
                 }.items()
@@ -270,6 +280,7 @@ class AsyncErrors:
         limit: int | None = None,
         environment_id: str | None = None,
         environment: str | None = None,
+        app_id: str | None = None,
     ) -> List[EventDTO] | None:
         """List raw events for an issue (envelope unwrapped).
 
@@ -290,6 +301,7 @@ class AsyncErrors:
                     **kwargs,
                     "environment_id": environment_id if environment_id is not None else None,
                     "environment": environment if environment is not None else None,
+                    "app_id": app_id if app_id is not None else None,
                     "before": before if before is not None else None,
                     "after": after if after is not None else None,
                     "limit": limit if limit is not None else None,
