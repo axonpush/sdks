@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- `AxonPushException` carries the API's explanation: `Detail` and `Errors` (new `AxonPushFieldError`) are read from the problem-details body, and the message ends with them, such as `validation failed: body.name: expected length >= 1`. Before, only the status line and the raw `ResponseBody` were kept.
 - Add `client.Agents`: `RunAsync` records an agent run (`agent.start` / `agent.end`), `ModelCall` a `chat` span with tokens and cost, `ToolAsync` an `execute_tool` span with arguments, result and duration, and `SubAgentAsync` an `agent.handoff` plus a child run. Runs and tool calls are the current `Activity` while they execute, exceptions are reported once and rethrown, and publishing happens in the background. New `samples/AgentRun`.
 - Add an `ILogger` provider: `ILoggingBuilder.AddAxonPush(...)` publishes log records as `app.log` events with severity, message, template, structured state, scopes and exception attributes, joined to the active Activity's trace and span. Records are queued and sent in the background.
 - `AxonPushSpanExporterOptions.ChannelId` is optional. The legacy span exporter falls back to the client's `ChannelId`, then to the organization's default channel, instead of throwing.

@@ -2,6 +2,7 @@
 
 ## [0.0.15] - 2026-12-14
 
+- Errors carry the API's own explanation. The API answers with RFC 9457 problem details, which were not read, so messages fell back to the HTTP status text. The message is now the `detail` (or `title`), followed by each failing field, such as `validation failed: body.name: expected length >= 1`, and `AxonPushError.errors` (new `FieldError` type) lists the field problems.
 - **Breaking:** telemetry is sent in full, as given. Removed `contentCaptureMode`, `maxContentLength`, the `AXONPUSH_CONTENT_CAPTURE` and `AXONPUSH_MAX_CONTENT_LENGTH` environment variables, the `redacted` preview mode (`[REDACTED_PREVIEW]`) and `[TRUNCATED]` cutting. `configureTelemetry` no longer takes `contentCapture`.
 - Credential masking now matches the server: secret-named keys (including dotted forms such as `http.request.header.authorization`), Bearer tokens, JWTs, `ak_` keys and private keys are masked, and only the values of secret-looking URL query parameters are replaced, keeping other parameters. `redactKeys` / `AXONPUSH_REDACT_KEYS` still mask extra keys. New exports in `redaction.ts`: `maskCredentials`, `maskText`, `isSecretKey`; `redactTelemetry` in that module is removed (`client.redactTelemetry` remains).
 - **Breaking:** `recordGenaiContent` takes `inputMessages`, `outputMessages`, `systemInstructions`, `toolDefinitions`, `toolCallArguments`, `toolCallResult`, `handle` and `redactKeys`, and sets the matching `gen_ai.*` span attributes instead of `gen_ai.content.*` span events.

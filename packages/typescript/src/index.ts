@@ -18,6 +18,7 @@ export type {
 // Core
 export { AxonPush } from "./client.js";
 export type { AxonPushOptions } from "./config.js";
+export type { FieldError } from "./errors.js";
 export {
   APIConnectionError,
   AuthenticationError,

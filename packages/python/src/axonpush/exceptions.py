@@ -2,8 +2,9 @@
 
 Every exception raised by the SDK derives from :class:`AxonPushError`. Each
 carries the request id, status code, error code and operator hint emitted by
-the backend's global exception filter (response shape:
-``{ "code": str, "message": str, "hint": str | None, "requestId": str | None }``).
+the backend. The API answers with RFC 9457 problem details
+(``{ "title", "status", "detail", "errors": [{ "location", "message" }] }``);
+the older ``{ "code", "message", "hint", "requestId" }`` envelope is still read.
 
 The :class:`RetryableError` mixin marks subclasses that the transport retry
 helper should automatically retry with exponential backoff.
@@ -28,6 +29,7 @@ class AxonPushError(Exception):
         code: Stable machine-readable error code from the backend payload.
         hint: Optional remediation hint surfaced by the backend.
         request_id: Backend-issued request identifier (``X-Request-Id``).
+        errors: Per-field problems, each with ``location`` and ``message``.
     """
 
     def __init__(
@@ -38,6 +40,7 @@ class AxonPushError(Exception):
         code: str | None = None,
         hint: str | None = None,
         request_id: str | None = None,
+        errors: list[dict[str, Any]] | None = None,
     ) -> None:
         super().__init__(message)
         self.message = message
@@ -45,6 +48,7 @@ class AxonPushError(Exception):
         self.code = code
         self.hint = hint
         self.request_id = request_id
+        self.errors: list[dict[str, Any]] = errors or []
 
 
 class RetryableError(AxonPushError):
@@ -105,6 +109,7 @@ class RateLimitError(RetryableError):
         code: str | None = None,
         hint: str | None = None,
         request_id: str | None = None,
+        errors: list[dict[str, Any]] | None = None,
     ) -> None:
         super().__init__(
             message,
@@ -112,6 +117,7 @@ class RateLimitError(RetryableError):
             code=code,
             hint=hint,
             request_id=request_id,
+            errors=errors,
         )
         self.retry_after = retry_after
 
@@ -150,6 +156,23 @@ def _parse_retry_after(raw: str | None) -> float | None:
             return None
 
 
+def _field_errors(raw: Any) -> list[dict[str, Any]]:
+    if not isinstance(raw, list):
+        return []
+    out: list[dict[str, Any]] = []
+    for item in raw:
+        if not isinstance(item, dict) or not isinstance(item.get("message"), str):
+            continue
+        location = item.get("location", item.get("field"))
+        entry: dict[str, Any] = {"message": item["message"]}
+        if isinstance(location, str) and location:
+            entry["location"] = location
+        if "value" in item:
+            entry["value"] = item["value"]
+        out.append(entry)
+    return out
+
+
 def from_response(
     response: "httpx.Response | UnexpectedStatus",
     body: dict[str, Any] | None = None,
@@ -158,7 +181,7 @@ def from_response(
 
     Accepts either a raw :class:`httpx.Response` or the generated client's
     :class:`~axonpush._internal.api.errors.UnexpectedStatus` and parses the
-    standard ``{ code, message, hint, requestId }`` envelope.
+    problem-details body (or the older ``{ code, message, hint, requestId }`` envelope).
 
     Args:
         response: The HTTP response (or wrapped ``UnexpectedStatus``) that
@@ -199,10 +222,27 @@ def from_response(
     message_raw = parsed_body.get("message")
     if isinstance(message_raw, list):
         message = "; ".join(str(m) for m in message_raw)
-    elif isinstance(message_raw, str):
+    elif isinstance(message_raw, str) and message_raw:
         message = message_raw
     else:
-        message = f"HTTP {status_code}"
+        message = next(
+            (
+                v
+                for v in (
+                    parsed_body.get("detail"),
+                    parsed_body.get("error"),
+                    parsed_body.get("title"),
+                )
+                if isinstance(v, str) and v
+            ),
+            f"HTTP {status_code}",
+        )
+    errors = _field_errors(parsed_body.get("errors"))
+    if errors:
+        message += ": " + "; ".join(
+            f"{e['location']}: {e['message']}" if e.get("location") else str(e["message"])
+            for e in errors
+        )
     raw_hint = parsed_body.get("hint")
     hint = raw_hint if isinstance(raw_hint, str) else None
     raw_request_id = parsed_body.get("requestId")
@@ -213,6 +253,7 @@ def from_response(
         "code": code,
         "hint": hint,
         "request_id": request_id,
+        "errors": errors,
     }
 
     if status_code == 401:

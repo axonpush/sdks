@@ -1,20 +1,30 @@
 /**
- * AxonPush error hierarchy. The shape mirrors the backend's standard error
- * envelope `{ code, message, hint, requestId }`. All thrown errors from the
- * SDK extend {@link AxonPushError} so callers can catch the base class.
+ * AxonPush error hierarchy. The API answers with RFC 9457 problem details
+ * (`{ title, status, detail, errors }`); the older `{ code, message, hint,
+ * requestId }` envelope is still read. All thrown errors from the SDK extend
+ * {@link AxonPushError} so callers can catch the base class.
  */
+
+/** One per-field problem from a problem-details `errors` array. */
+export interface FieldError {
+  /** Where the problem is, e.g. `body.name`. */
+  location?: string;
+  message: string;
+  value?: unknown;
+}
 
 /**
  * Backend error envelope decoded from a non-2xx JSON response body.
  *
- * Fields follow Nest's `ProblemDetailsDto` shape; all are optional because
- * upstreams (gateways, edge proxies) sometimes return non-conforming bodies.
+ * All fields are optional because upstreams (edge proxies) sometimes return
+ * non-conforming bodies.
  */
 export interface ErrorEnvelope {
   code?: string;
   message?: string;
   hint?: string;
   requestId?: string;
+  errors?: FieldError[];
 }
 
 /**
@@ -31,6 +41,8 @@ export class AxonPushError extends Error {
   readonly requestId?: string;
   /** HTTP status code that produced the error, when known. */
   readonly statusCode?: number;
+  /** Per-field problems reported by the API, empty when there are none. */
+  readonly errors: FieldError[];
 
   /**
    * @param message Human-readable message.
@@ -38,7 +50,13 @@ export class AxonPushError extends Error {
    */
   constructor(
     message: string,
-    info?: { code?: string; hint?: string; requestId?: string; statusCode?: number },
+    info?: {
+      code?: string;
+      hint?: string;
+      requestId?: string;
+      errors?: FieldError[];
+      statusCode?: number;
+    },
   ) {
     super(message);
     this.name = "AxonPushError";
@@ -46,6 +64,7 @@ export class AxonPushError extends Error {
     if (info?.hint !== undefined) this.hint = info.hint;
     if (info?.requestId !== undefined) this.requestId = info.requestId;
     if (info?.statusCode !== undefined) this.statusCode = info.statusCode;
+    this.errors = info?.errors ?? [];
   }
 }
 
@@ -57,7 +76,7 @@ export class AxonPushError extends Error {
 export class APIConnectionError extends AxonPushError {
   constructor(
     message: string = "Connection to AxonPush failed",
-    info?: { code?: string; hint?: string; requestId?: string },
+    info?: { code?: string; hint?: string; requestId?: string; errors?: FieldError[] },
   ) {
     super(message, info);
     this.name = "APIConnectionError";
@@ -68,7 +87,7 @@ export class APIConnectionError extends AxonPushError {
 export class AuthenticationError extends AxonPushError {
   constructor(
     message: string = "Authentication failed",
-    info?: { code?: string; hint?: string; requestId?: string },
+    info?: { code?: string; hint?: string; requestId?: string; errors?: FieldError[] },
   ) {
     super(message, { ...info, statusCode: 401 });
     this.name = "AuthenticationError";
@@ -79,7 +98,7 @@ export class AuthenticationError extends AxonPushError {
 export class ForbiddenError extends AxonPushError {
   constructor(
     message: string = "Forbidden",
-    info?: { code?: string; hint?: string; requestId?: string },
+    info?: { code?: string; hint?: string; requestId?: string; errors?: FieldError[] },
   ) {
     super(message, { ...info, statusCode: 403 });
     this.name = "ForbiddenError";
@@ -90,7 +109,7 @@ export class ForbiddenError extends AxonPushError {
 export class NotFoundError extends AxonPushError {
   constructor(
     message: string = "Not found",
-    info?: { code?: string; hint?: string; requestId?: string },
+    info?: { code?: string; hint?: string; requestId?: string; errors?: FieldError[] },
   ) {
     super(message, { ...info, statusCode: 404 });
     this.name = "NotFoundError";
@@ -101,7 +120,13 @@ export class NotFoundError extends AxonPushError {
 export class ValidationError extends AxonPushError {
   constructor(
     message: string = "Validation failed",
-    info?: { code?: string; hint?: string; requestId?: string; statusCode?: number },
+    info?: {
+      code?: string;
+      hint?: string;
+      requestId?: string;
+      errors?: FieldError[];
+      statusCode?: number;
+    },
   ) {
     super(message, { ...info, statusCode: info?.statusCode ?? 400 });
     this.name = "ValidationError";
@@ -118,7 +143,13 @@ export class RateLimitError extends AxonPushError {
 
   constructor(
     message: string = "Rate limit exceeded",
-    info?: { code?: string; hint?: string; requestId?: string; retryAfter?: number },
+    info?: {
+      code?: string;
+      hint?: string;
+      requestId?: string;
+      errors?: FieldError[];
+      retryAfter?: number;
+    },
   ) {
     super(message, { ...info, statusCode: 429 });
     this.name = "RateLimitError";
@@ -130,7 +161,13 @@ export class RateLimitError extends AxonPushError {
 export class ServerError extends AxonPushError {
   constructor(
     message: string = "Server error",
-    info?: { code?: string; hint?: string; requestId?: string; statusCode?: number },
+    info?: {
+      code?: string;
+      hint?: string;
+      requestId?: string;
+      errors?: FieldError[];
+      statusCode?: number;
+    },
   ) {
     super(message, { ...info, statusCode: info?.statusCode ?? 500 });
     this.name = "ServerError";
@@ -162,14 +199,39 @@ export function isRetryable(err: unknown): boolean {
   );
 }
 
+function fieldErrors(raw: unknown): FieldError[] {
+  if (!Array.isArray(raw)) return [];
+  const out: FieldError[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== "object") continue;
+    const e = item as Record<string, unknown>;
+    if (typeof e.message !== "string") continue;
+    const location = typeof e.location === "string" ? e.location : e.field;
+    const entry: FieldError = { message: e.message };
+    if (typeof location === "string" && location) entry.location = location;
+    if ("value" in e) entry.value = e.value;
+    out.push(entry);
+  }
+  return out;
+}
+
 function toEnvelope(body: unknown): ErrorEnvelope {
   if (!body || typeof body !== "object") return {};
   const b = body as Record<string, unknown>;
   const env: ErrorEnvelope = {};
   if (typeof b.code === "string") env.code = b.code;
-  if (typeof b.message === "string") env.message = b.message;
+  if (typeof b.message === "string" && b.message) env.message = b.message;
   else if (Array.isArray(b.message)) env.message = (b.message as unknown[]).join(", ");
-  else if (typeof b.error === "string") env.message = b.error as string;
+  else {
+    const text = [b.detail, b.error, b.title].find((v) => typeof v === "string" && v);
+    if (typeof text === "string") env.message = text;
+  }
+  const errors = fieldErrors(b.errors);
+  if (errors.length) {
+    env.errors = errors;
+    const parts = errors.map((e) => (e.location ? `${e.location}: ${e.message}` : e.message));
+    env.message = `${env.message ?? "Request failed"}: ${parts.join("; ")}`;
+  }
   if (typeof b.hint === "string") env.hint = b.hint;
   if (typeof b.requestId === "string") env.requestId = b.requestId;
   else if (typeof b.request_id === "string") env.requestId = b.request_id;
@@ -192,7 +254,8 @@ function parseRetryAfter(header: string | null): number | undefined {
  *
  * @param response The non-2xx response that triggered the error.
  * @param body Optional decoded JSON body; when present the standard envelope
- *   fields (`code`, `message`, `hint`, `requestId`) are extracted.
+ *   problem-details fields (`detail`, `title`, `errors`) or the older
+ *   envelope fields (`code`, `message`, `hint`, `requestId`) are extracted.
  * @returns A typed `AxonPushError` subclass suitable for throwing.
  */
 export function fromResponse(response: Response, body?: unknown): AxonPushError {
@@ -203,6 +266,7 @@ export function fromResponse(response: Response, body?: unknown): AxonPushError 
     ...(env.code !== undefined ? { code: env.code } : {}),
     ...(env.hint !== undefined ? { hint: env.hint } : {}),
     ...(env.requestId !== undefined ? { requestId: env.requestId } : {}),
+    ...(env.errors !== undefined ? { errors: env.errors } : {}),
   };
 
   if (status === 401) return new AuthenticationError(message, info);

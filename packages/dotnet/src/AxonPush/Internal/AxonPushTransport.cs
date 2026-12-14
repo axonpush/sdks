@@ -115,8 +115,8 @@ internal sealed class AxonPushTransport : IDisposable
             attempts = result.Attempts;
             using var response = result.Response;
             if (response.IsSuccessStatusCode) return PublishResult.Ok(response.StatusCode, attempts);
-            return HandleFailure(new AxonPushException($"AxonPush publish failed with {(int)response.StatusCode} {response.ReasonPhrase}.")
-            { StatusCode = response.StatusCode, ResponseBody = await ReadBodyAsync(response).ConfigureAwait(false) }, attempts);
+            return HandleFailure(AxonPushException.FromResponse("AxonPush publish", response.StatusCode, response.ReasonPhrase,
+                await ReadBodyAsync(response).ConfigureAwait(false)), attempts);
         }
         catch (OperationCanceledException) when (userCancellation.IsCancellationRequested) { throw; }
         catch (AxonPushException ex) { return HandleFailure(ex, ex.Data["AxonPush.Attempts"] as int? ?? attempts); }
@@ -132,8 +132,8 @@ internal sealed class AxonPushTransport : IDisposable
             { Content = body is null ? null : JsonContent.Create(body, body.GetType(), options: AxonPushJsonOptions.Default) }, method == HttpMethod.Get || method == HttpMethod.Head ||
                 (method == HttpMethod.Post && path.StartsWith("workspaces/", StringComparison.Ordinal) && path.EndsWith("/observations", StringComparison.Ordinal) && body is WorkspaceIngestInputBody batch && batch.Observations is not null && batch.Observations.All(item => !string.IsNullOrEmpty(item.SourceEventId))), userCancellation).ConfigureAwait(false);
             using var response = result.Response;
-            if (!response.IsSuccessStatusCode) throw new AxonPushException($"AxonPush request to {path} failed with {(int)response.StatusCode} {response.ReasonPhrase}.")
-            { StatusCode = response.StatusCode, ResponseBody = await ReadBodyAsync(response).ConfigureAwait(false) };
+            if (!response.IsSuccessStatusCode) throw AxonPushException.FromResponse($"AxonPush request to {path}", response.StatusCode, response.ReasonPhrase,
+                await ReadBodyAsync(response).ConfigureAwait(false));
             if (response.StatusCode == HttpStatusCode.NoContent) return null;
             return await response.Content.ReadFromJsonAsync<TResponse>(AxonPushJsonOptions.Default, userCancellation).ConfigureAwait(false);
         }

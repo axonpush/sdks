@@ -2,6 +2,7 @@
 
 ## [0.0.22] - 2026-12-14
 
+- Errors carry the API's own explanation. The API answers with RFC 9457 problem details, which were not read, so every error said only `HTTP 422` or `HTTP 401`. The message is now the `detail` (or `title`), followed by each failing field, such as `validation failed: body.name: expected length >= 1`, and `AxonPushError.errors` lists the field problems.
 - New trace ids are W3C 32-hex instead of UUID4 and reuse the active OpenTelemetry span's trace id, so published events join the spans of the same run. Log records from the logging and structlog handlers carry the active span's ids.
 - **Breaking:** telemetry is always sent in full. Removed `content_capture_mode`, `max_content_length`, the `redacted` preview mode and the `AXONPUSH_CONTENT_CAPTURE` / `AXONPUSH_MAX_CONTENT_LENGTH` environment variables, along with `content_capture` on `configure_telemetry` and `content_capture_default` on integration manifests. Nothing is dropped, previewed or truncated on the client.
 - Credential masking now matches the server: secret-named keys (including dotted forms such as `http.request.header.authorization`), Bearer tokens, JWTs, `ak_` keys, PEM private keys and the values of secret query parameters (other parameters stay visible) become `[REDACTED]`. `redact_keys` / `AXONPUSH_REDACT_KEYS` still masks further keys.
