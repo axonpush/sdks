@@ -305,7 +305,10 @@ _retry_safe: contextvars.ContextVar[list[bool] | None] = contextvars.ContextVar(
 _environment_override: contextvars.ContextVar[str | None] = contextvars.ContextVar(
     "axonpush_environment_override", default=None
 )
-_jitter = wait_exponential_jitter(initial=0.25, max=4, jitter=0.25)
+try:
+    _jitter = wait_exponential_jitter(multiplier=0.25, max=4, jitter=0.25)  # type: ignore[call-arg,unused-ignore]
+except TypeError:  # tenacity < 9.2 names it ``initial``
+    _jitter = wait_exponential_jitter(initial=0.25, max=4, jitter=0.25)
 
 
 class environment_header:

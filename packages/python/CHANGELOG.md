@@ -2,6 +2,7 @@
 
 ## [0.0.22] - 2026-12-14
 
+- No deprecation warnings on import with the newest dependencies: retries use tenacity 9.2's `multiplier` where available, and the OpenTelemetry log integration no longer imports `opentelemetry._logs` on opentelemetry-api 1.46 and later.
 - `AxonPushRunHooks` (OpenAI Agents) sends the model's name when an agent's model is an object such as `OpenAIChatCompletionsModel` or `LitellmModel`. The object itself could not be serialized, so the agent-start event was lost.
 - Records dropped because a publisher closed before sending them are reported as such, not as `queue full`, and the warning says to call `flush()` before exit.
 - The LangChain, LangGraph, Deep Agents, CrewAI, OpenAI Agents and Anthropic integrations send the agent as `agent_name`, so their events appear under that agent instead of with no agent.

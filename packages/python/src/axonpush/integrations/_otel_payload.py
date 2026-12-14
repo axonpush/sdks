@@ -8,10 +8,9 @@ The payload follows the OTLP/HTTP/JSON LogRecord format with lowerCamelCase
 field names (timeUnixNano, severityNumber, severityText, body, attributes,
 resource). See https://opentelemetry.io/docs/specs/otel/logs/data-model/.
 
-Severity mapping delegates to the canonical
-``opentelemetry._logs.severity`` module when ``opentelemetry-api`` is
-importable (which it is whenever the ``[otel]`` extra is installed —
-the dominant case). Otherwise we fall back to a small inline table.
+Severity mapping delegates to ``opentelemetry._logs.severity`` on
+opentelemetry-api releases that still ship it, and otherwise uses a small
+inline table with the same values.
 
 The payload-shaping code stays bespoke because the OTel SDK doesn't
 expose a public OTLP/JSON encoder — only protobuf via the exporter
@@ -26,11 +25,15 @@ import logging
 from typing import Any, Dict, Optional
 
 try:
+    import importlib.util
+
+    if importlib.util.find_spec("opentelemetry.logs") is not None:
+        # opentelemetry-api 1.46+ moved logs to ``opentelemetry.logs`` and
+        # dropped ``std_to_otel``; importing the old module only warns.
+        raise ImportError
     from opentelemetry._logs import severity as _otel_severity
 
     _OtelSeverityNumber = _otel_severity.SeverityNumber
-    # Some OTel releases do not expose this optional helper. Retain the
-    # existing fallback rather than depending on a private SDK implementation.
     _otel_std_to_otel = getattr(_otel_severity, "std_to_otel")
     _HAS_OTEL_SEVERITY = True
 except Exception:  # pragma: no cover — extra is optional
