@@ -9,13 +9,11 @@ import { runDeclaredTask } from "./_task_lifecycle.js";
 /**
  * OpenAI Agents JS run hooks.
  *
- * Pass an instance to `Runner.run({ hooks: ... })` (or per-agent via
- * `agent.runHooks`). Each handler maps the framework's lifecycle to a
- * single AxonPush event tagged `framework: "openai-agents"`.
- *
- * Tested against `@openai/agents@^0.1` (lifecycle method names follow
- * the framework's `RunHooks` interface: `onAgentStart`, `onAgentEnd`,
- * `onToolStart`, `onToolEnd`, `onHandoff`).
+ * Forward a `Runner`'s `agent_start`, `agent_end`, `agent_tool_start`,
+ * `agent_tool_end` and `agent_handoff` events to `onAgentStart`,
+ * `onAgentEnd`, `onToolStart`, `onToolEnd` and `onHandoff`. Each handler
+ * maps the framework's lifecycle to a single axonpush event tagged
+ * `framework: "openai-agents"`. Tested against `@openai/agents` 0.23.
  */
 export class AxonPushRunHooks {
   private client: AxonPush;
@@ -107,6 +105,7 @@ export class AxonPushRunHooks {
       compact({
         tool_name: toolName,
         agent_name: agentName,
+        "gen_ai.agent.name": agentName,
         "gen_ai.tool.name": toolName,
         "gen_ai.tool.call.id": call?.callId ?? call?.id,
         "gen_ai.tool.call.arguments":
@@ -131,6 +130,8 @@ export class AxonPushRunHooks {
       "agent.tool_call.end",
       compact({
         tool_name: toolName,
+        agent_name: agentName,
+        "gen_ai.agent.name": agentName,
         "gen_ai.tool.name": toolName,
         "gen_ai.tool.call.id": call?.callId ?? call?.id,
         "gen_ai.tool.call.result": jsonSafe(result),
@@ -145,7 +146,7 @@ export class AxonPushRunHooks {
     this.emit(
       "agent.handoff",
       "agent.handoff",
-      { from_agent: fromName, to_agent: toName },
+      { from_agent: fromName, to_agent: toName, "gen_ai.agent.name": fromName },
       fromName,
     );
   }

@@ -13,13 +13,11 @@ import {
 /**
  * Google Agent Development Kit (ADK) callbacks.
  *
- * Returns an object compatible with ADK's `before*` / `after*` hook
- * shape. Wire it into your `Agent` constructor's callback config.
- *
- * Tested against the public Google ADK preview (`@google/adk` ^0.1).
- * The hook surface is still in flux; this integration tracks the
- * `before/after Agent`, `before/after Model`, `before/after Tool` quad
- * which has been stable since the developer preview.
+ * Call these from an `LlmAgent`'s `beforeAgentCallback`,
+ * `afterAgentCallback`, `beforeModelCallback`, `afterModelCallback`,
+ * `beforeToolCallback` and `afterToolCallback` options. Events carry the
+ * name of the agent most recently started, as `gen_ai.agent.name`.
+ * Tested against `@google/adk` 2.6.
  */
 
 interface ADKCallbacks {
@@ -36,9 +34,11 @@ export function axonPushADKCallbacks(config: IntegrationConfig): ADKCallbacks {
   const channelId = coerceChannelId(config.channelId);
   const agentId = config.agentId ?? "google-adk";
   const trace = initTrace(config.traceId);
+  let agentName: string | undefined;
 
   function emit(identifier: string, eventType: EventType, payload: Record<string, unknown>): void {
-    void safePublish(client, channelId, identifier, eventType, payload, {
+    const body = agentName ? { "gen_ai.agent.name": agentName, ...payload } : payload;
+    void safePublish(client, channelId, identifier, eventType, body, {
       agentId,
       trace,
       metadata: { framework: "google-adk" },
@@ -47,6 +47,7 @@ export function axonPushADKCallbacks(config: IntegrationConfig): ADKCallbacks {
 
   return {
     beforeAgent(agent) {
+      if (agent?.name) agentName = agent.name;
       emit("agent.start", "agent.start", {
         agent_name: agent?.name ?? "unknown",
       });

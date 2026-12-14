@@ -229,8 +229,12 @@ describe("full GenAI content under semconv names", () => {
       { toolCall: { callId: "c1", arguments: JSON.stringify({ q: long }) } },
     );
     await hooks.onToolEnd({}, agent, { name: "lookup" }, long, { toolCall: { callId: "c1" } });
+    await hooks.onHandoff({}, agent, { name: "refunds" });
     await hooks.onAgentEnd({}, agent, long);
     await settle();
+    for (const id of ["tool.lookup.start", "tool.lookup.end", "agent.handoff"]) {
+      expect(payload(id)["gen_ai.agent.name"]).toBe("helper");
+    }
     expect(payload("agent.run.start")["gen_ai.system_instructions"]).toEqual([text(long)]);
     expect(payload("agent.run.start")["gen_ai.tool.definitions"]).toHaveLength(1);
     expect(payload("tool.lookup.start")["gen_ai.tool.call.arguments"]).toEqual({ q: long });

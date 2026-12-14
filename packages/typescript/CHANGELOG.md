@@ -2,6 +2,7 @@
 
 ## [0.0.15] - 2026-12-14
 
+- OpenAI Agents tool-call and hand-off events, and every Google ADK event, carry `gen_ai.agent.name`, so they appear under their agent instead of with no agent. Checked live against `@openai/agents` 0.23 and `@google/adk` 2.6.
 - Works with OpenTelemetry JS 2.x. The peer ranges only allowed 1.x, so `npm install` failed with a peer conflict next to OpenTelemetry 2, and `configureTelemetry` called `new Resource()` and `provider.addSpanProcessor()`, both removed in 2.x. Peers now accept `^1.18.0 || ^2.0.0`; the resource is built with `resourceFromAttributes` when available, and the span processor is attached to a 2.x provider's processor list. A provider the SDK creates itself is registered with `register()`, so active-span context works across `await`.
 - New trace ids reuse the active OpenTelemetry span's trace id, as in Python and .NET. Events published inside a span join its trace and nest under it (`parentSpanId`). Before, every publish started its own trace, so events never appeared next to the spans of the same run.
 - The winston and pino transports pick trace ids per record: the configured `traceId`, else the active OpenTelemetry span (the log takes its span id), else the bound trace, else a fresh trace. They used to stamp one trace, chosen when the transport was created, on every record.
