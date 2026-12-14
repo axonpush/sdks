@@ -69,6 +69,7 @@ export class AxonPushCallbackHandler {
 
     void safePublish(this.client, this.channelId, identifier, eventType, payload, {
       agentId: this.agentId,
+      agentName: this.agentId,
       trace: this.trace,
       metadata: meta,
     });

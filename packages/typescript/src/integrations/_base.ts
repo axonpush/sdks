@@ -149,6 +149,7 @@ export async function safePublish(
   payload: Record<string, unknown>,
   opts: {
     agentId?: string;
+    agentName?: string;
     trace: TraceContext;
     metadata?: Record<string, unknown>;
   },
@@ -159,6 +160,7 @@ export async function safePublish(
       payload,
       channelId: coerceChannelId(channelId),
       agentId: opts.agentId,
+      agentName: opts.agentName,
       traceId: opts.trace.traceId,
       spanId: opts.trace.nextSpanId(),
       eventType,

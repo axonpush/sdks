@@ -38,6 +38,7 @@ export function axonPushMiddleware(config: IntegrationConfig): LanguageModelMidd
   function emit(identifier: string, eventType: EventType, payload: Record<string, unknown>): void {
     void safePublish(client, channelId, identifier, eventType, payload, {
       agentId,
+      agentName: agentId,
       trace,
       metadata: { framework: "vercel-ai" },
     });

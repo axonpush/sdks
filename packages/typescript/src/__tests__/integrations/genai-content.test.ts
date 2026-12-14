@@ -244,6 +244,23 @@ describe("full GenAI content under semconv names", () => {
     ]);
   });
 
+  it("LangChain and Vercel AI events carry the agent name", async () => {
+    const { client, published } = fake();
+    const handler = new AxonPushCallbackHandler({ client, channelId: "ch", agentId: "support" });
+    await handler.handleChainStart({ name: "chain" } as never, {}, "r1");
+    const mw = axonPushMiddleware({ client, channelId: "ch", agentId: "writer" });
+    await mw.wrapGenerate?.({
+      doGenerate: async () => ({ text: "ok", finishReason: "stop", usage: {} }) as never,
+      params: { prompt: [] } as never,
+      model: { modelId: "m", provider: "p" } as never,
+    } as never);
+    await settle();
+    expect(published.map((p) => p.agentName)).toEqual(
+      expect.arrayContaining(["support", "writer"]),
+    );
+    expect(published.every((p) => p.agentName === p.agentId)).toBe(true);
+  });
+
   it("Google ADK callbacks name the running agent", async () => {
     const { client, payload } = fake();
     const callbacks = axonPushADKCallbacks({ client, channelId: "ch" });

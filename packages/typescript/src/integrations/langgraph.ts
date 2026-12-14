@@ -63,6 +63,7 @@ export class AxonPushLangGraphHandler extends AxonPushCallbackHandler {
         { node_name: nodeName, inputs: jsonSafe(inputs) },
         {
           agentId: this._agentId,
+          agentName: this._agentId,
           trace: this._trace,
           metadata: {
             framework: "langgraph",
@@ -90,6 +91,7 @@ export class AxonPushLangGraphHandler extends AxonPushCallbackHandler {
       { outputs: jsonSafe(outputs) },
       {
         agentId: this._agentId,
+        agentName: this._agentId,
         trace: this._trace,
         metadata: {
           framework: "langgraph",

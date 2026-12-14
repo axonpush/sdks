@@ -270,6 +270,7 @@ export class AxonPushMastraExporter implements ObservabilityExporter {
       ...params,
       channelId: this.channelId,
       agentId: this.agentId,
+      agentName: params.agentName ?? this.agentId,
     });
   }
 }
@@ -299,6 +300,7 @@ export class AxonPushMastraHooks {
   private emit(identifier: string, eventType: EventType, payload: Record<string, unknown>): void {
     void safePublish(this.client, this.channelId, identifier, eventType, payload, {
       agentId: this.agentId,
+      agentName: this.agentId,
       trace: this.trace,
       metadata: { framework: "mastra" },
     });
@@ -310,6 +312,7 @@ export class AxonPushMastraHooks {
       (event) => {
         void safePublish(this.client, this.channelId, event.identifier, "custom", event.payload, {
           agentId: this.agentId,
+          agentName: this.agentId,
           trace: this.trace,
           metadata: { framework: "mastra", ...event.metadata },
         });

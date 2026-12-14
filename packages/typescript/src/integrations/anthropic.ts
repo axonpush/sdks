@@ -44,6 +44,7 @@ export class AxonPushAnthropicTracer {
   private emit(identifier: string, eventType: EventType, payload: Record<string, unknown>): void {
     void safePublish(this.client, this.channelId, identifier, eventType, payload, {
       agentId: this.agentId,
+      agentName: this.agentId,
       trace: this.trace,
       metadata: { framework: "anthropic" },
     });
