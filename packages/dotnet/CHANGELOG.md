@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.0.9] - 2026-12-14
 
 - `PublishRequest.AgentName` sends `gen_ai.agent.name`, so published events are grouped under that agent, as in Python and TypeScript.
 - `AxonPushException` carries the API's explanation: `Detail` and `Errors` (new `AxonPushFieldError`) are read from the problem-details body, and the message ends with them, such as `validation failed: body.name: expected length >= 1`. Before, only the status line and the raw `ResponseBody` were kept.
@@ -11,9 +11,6 @@
 - Published events always carry W3C trace and span ids. Without an explicit `TraceId` they join the active `Activity` (OpenTelemetry span): logs (`app.log`, `agent.log`) take its span id and other events become its children. With no Activity a fresh 32-hex trace id is minted. Events used to go out with no trace id at all, so they never appeared in trace views or next to the spans of the same run. Request contexts also ignore non-W3C (hierarchical) Activities instead of recording an all-zero trace id.
 - `PublishRequest.ChannelId` is optional. It falls back to `AxonPushOptions.ChannelId` (`AXONPUSH_CHANNEL_ID`), which was read but never used, then to the organization's default channel.
 - `AxonPushOptions.TenantId` is optional. API keys already name their organization, and a tenant id that did not match it made every control-plane call (workspaces, identify, observations, telemetry reads) fail with 409.
-
-## [0.0.9] - 2026-12-14
-
 - Telemetry is sent in full. Remove `ContentCaptureMode`, `AxonPushTelemetryOptions.ContentCapture`, `AxonPushTelemetryOptions.MaxContentLength`, `AxonPushSpanExporterOptions.ContentCapture`, `TelemetryHandle.ContentCapture` and `TelemetryHandle.MaxContentLength`. Nothing is dropped, previewed (`[REDACTED_PREVIEW]`) or truncated (`[TRUNCATED]`) any more.
 - Credential masking now matches the server: secret-named keys (including dotted forms such as `http.request.header.authorization`), Bearer tokens, JWTs, `ak_` keys, PEM private keys and the values of secret-looking URL query parameters become `[REDACTED]`. Other query parameters stay visible. `RedactKeys` still adds extra key names.
 - `GenAi.RecordContent` now sets the semantic-convention attributes `gen_ai.input.messages`, `gen_ai.output.messages`, `gen_ai.system_instructions`, `gen_ai.tool.definitions`, `gen_ai.tool.call.arguments` and `gen_ai.tool.call.result` instead of `gen_ai.content.prompt` / `gen_ai.content.completion` span events. Its `prompt`, `completion`, `contentCapture` and `maxContentLength` parameters are removed.

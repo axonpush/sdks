@@ -247,6 +247,12 @@ class TestDictConfigConstructor:
         with pytest.raises(ValueError, match="provide either client="):
             AxonPushLoggingHandler(channel_id="ch_x", mode="sync")
 
+    def test_api_key_from_env_is_enough(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.delenv("AXONPUSH_TENANT_ID", raising=False)
+        monkeypatch.setenv("AXONPUSH_API_KEY", "ak_test")
+        handler = AxonPushLoggingHandler(channel_id="ch_x", mode="sync")
+        assert handler._client.settings.tenant_id is None
+
 
 class TestOtelCorrelation:
     def test_log_inside_otel_span_carries_its_ids(

@@ -473,14 +473,12 @@ class TestRqPublisherCredentials:
         with pytest.raises(ValueError, match="API key"):
             RqPublisher(client, redis_conn=_StubRedis())
 
-    def test_missing_tenant_id_raises_at_construction(
-        self, rq_stubs: None, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
+    def test_tenant_id_is_optional(self, rq_stubs: None, monkeypatch: pytest.MonkeyPatch) -> None:
         from axonpush import AxonPush
         from axonpush.integrations._publisher import RqPublisher
 
         monkeypatch.delenv("AXONPUSH_TENANT_ID", raising=False)
-        client = AxonPush(api_key="ak_test123")
+        publisher = RqPublisher(AxonPush(api_key="ak_test123"), redis_conn=_StubRedis())
 
-        with pytest.raises(ValueError, match="tenant id"):
-            RqPublisher(client, redis_conn=_StubRedis())
+        assert publisher._api_key == "ak_test123"
+        assert publisher._tenant_id is None

@@ -227,19 +227,17 @@ class AxonPushLoggingHandler(logging.Handler):
         base_url: Optional[str],
     ) -> "AxonPush":
         api_key = api_key or os.environ.get("AXONPUSH_API_KEY")
-        tenant_id = tenant_id or os.environ.get("AXONPUSH_TENANT_ID")
-        base_url = base_url or os.environ.get("AXONPUSH_BASE_URL")
-
-        if not api_key or not tenant_id:
+        if not api_key:
             raise ValueError(
-                "AxonPushLoggingHandler: provide either client= or "
-                "api_key=/tenant_id= (or set the AXONPUSH_API_KEY and "
-                "AXONPUSH_TENANT_ID environment variables)"
+                "AxonPushLoggingHandler: provide either client= or api_key= "
+                "(or set the AXONPUSH_API_KEY environment variable)"
             )
 
         from axonpush.client import AxonPush
 
-        kwargs: Dict[str, Any] = {"api_key": api_key, "tenant_id": tenant_id}
+        kwargs: Dict[str, Any] = {"api_key": api_key}
+        if tenant_id is not None:
+            kwargs["tenant_id"] = tenant_id
         if base_url is not None:
             kwargs["base_url"] = base_url
         return AxonPush(**kwargs)

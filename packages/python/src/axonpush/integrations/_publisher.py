@@ -515,14 +515,9 @@ class RqPublisher:
                 "RQ publisher requires an API key. Pass api_key= to the client "
                 "or set AXONPUSH_API_KEY."
             )
-        if settings.tenant_id is None:
-            raise ValueError(
-                "RQ publisher requires a tenant id. Pass tenant_id= to the client "
-                "or set AXONPUSH_TENANT_ID."
-            )
         self._client = client
         self._api_key: str = settings.api_key.get_secret_value()
-        self._tenant_id: str = settings.tenant_id
+        self._tenant_id: Optional[str] = settings.tenant_id
         self._base_url: str = str(settings.base_url).rstrip("/")
         self._conn = redis_conn or Redis()
         self._queue: "Queue" = Queue(name=queue_name, connection=self._conn)
@@ -560,7 +555,7 @@ class RqPublisher:
 
 def _rq_publish_job(
     api_key: str,
-    tenant_id: str,
+    tenant_id: Optional[str],
     base_url: str,
     publish_kwargs: PublishKwargs,
 ) -> None:

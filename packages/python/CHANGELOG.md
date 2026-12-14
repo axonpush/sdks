@@ -2,6 +2,8 @@
 
 ## [0.0.22] - 2026-12-14
 
+- `events.publish` takes `agent_name`, sent as `gen_ai.agent.name`, so published events are grouped under that agent. `agent_id` stays the agent's id.
+- `AxonPushLoggingHandler` built without `client=` and the RQ publisher no longer require `AXONPUSH_TENANT_ID`; the API key already names its organization.
 - Events published inside an active OpenTelemetry span now nest under it (`parent_span_id` is the span's id) as well as joining its trace, matching the .NET and TypeScript SDKs.
 - Errors carry the API's own explanation. The API answers with RFC 9457 problem details, which were not read, so every error said only `HTTP 422` or `HTTP 401`. The message is now the `detail` (or `title`), followed by each failing field, such as `validation failed: body.name: expected length >= 1`, and `AxonPushError.errors` lists the field problems.
 - New trace ids are W3C 32-hex instead of UUID4 and reuse the active OpenTelemetry span's trace id, so published events join the spans of the same run. Log records from the logging and structlog handlers carry the active span's ids.
@@ -136,9 +138,8 @@ versioning is [SemVer](https://semver.org/spec/v2.0.0.html).
   `gates`, `online_evaluations`, `issues`, `trace_intelligence`, `prompts`, and
   `assessments`. The LLM gateway helpers (`axonpush.gateway`) are unaffected.
 
-## [Unreleased]
+## [0.0.16]
 
-- `events.publish` takes `agent_name`, sent as `gen_ai.agent.name`, so published events are grouped under that agent. `agent_id` stays the agent's id.
 ### Added
 - **OTel-native telemetry (`axonpush.telemetry`).** `configure_telemetry()`
   reuses the application's own OpenTelemetry `TracerProvider` (or creates one),
