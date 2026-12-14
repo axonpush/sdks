@@ -25,7 +25,6 @@ Set credentials in your shell or in `examples/.env`:
 
 ```bash
 export AXONPUSH_API_KEY=ak_…
-export AXONPUSH_TENANT_ID=…       # your org UUID
 # optional
 export AXONPUSH_BASE_URL=http://localhost:3000
 export AXONPUSH_ENVIRONMENT=dev
@@ -63,7 +62,7 @@ All examples import `examples/config.py`, which loads `.env` and exposes:
 | Variable | Required | Default | Used by |
 |----------|----------|---------|---------|
 | `AXONPUSH_API_KEY` | Yes | - | All |
-| `AXONPUSH_TENANT_ID` | Yes | - | All |
+| `AXONPUSH_TENANT_ID` | No | the API key's organization | All |
 | `AXONPUSH_BASE_URL` | No | `http://localhost:3000` | All |
 | `AXONPUSH_ENVIRONMENT` | No | - | All |
 | `AXONPUSH_APP_ID` | No | scratch app | All |

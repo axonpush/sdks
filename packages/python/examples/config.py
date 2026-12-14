@@ -23,6 +23,7 @@ Plus a couple of optional knobs scoped to the integration examples:
 from __future__ import annotations
 
 import os
+from datetime import datetime, timezone
 import sys
 from pathlib import Path
 
@@ -42,12 +43,13 @@ APP_ID = os.environ.get("AXONPUSH_APP_ID")
 OPENAI_API_KEY = os.environ.get("OPENAI_API_KEY")
 WEBHOOK_URL = os.environ.get("WEBHOOK_URL")
 
+# Lower bound for listing only what this run published.
+RUN_STARTED = datetime.now(timezone.utc).isoformat()
+
 
 def require_credentials() -> None:
-    """Exit with a helpful message when ``AXONPUSH_API_KEY`` / ``AXONPUSH_TENANT_ID`` are missing."""
-    missing = [
-        k for k, v in (("AXONPUSH_API_KEY", API_KEY), ("AXONPUSH_TENANT_ID", TENANT_ID)) if not v
-    ]
+    """Exit with a helpful message when ``AXONPUSH_API_KEY`` is missing."""
+    missing = [k for k, v in (("AXONPUSH_API_KEY", API_KEY),) if not v]
     if missing:
         print(f"Missing env var(s): {', '.join(missing)}")
         print("Either:")

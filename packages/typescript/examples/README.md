@@ -8,7 +8,7 @@ Set the standard SDK env vars before running anything:
 
 ```
 export AXONPUSH_API_KEY=ak_...          # scopes depend on the example
-export AXONPUSH_TENANT_ID=<org-uuid>
+export AXONPUSH_TENANT_ID=<org-uuid>         # optional
 export AXONPUSH_CHANNEL_ID=<channel-uuid>
 export AXONPUSH_BASE_URL=http://localhost:3000   # optional
 export AXONPUSH_ENVIRONMENT=development          # optional

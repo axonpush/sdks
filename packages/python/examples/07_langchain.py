@@ -18,7 +18,7 @@ import sys
 
 from config import BASE_URL, ENVIRONMENT, OPENAI_API_KEY, require_credentials
 
-from resources import example_channel
+from resources import example_channel, published_events
 
 require_credentials()
 
@@ -72,10 +72,10 @@ def main() -> None:
             print("OPENAI_API_KEY not set — pattern only:")
             print("  chain.invoke(input, config={'callbacks': [handler]})\n")
 
-        listing = client.events.search(channel_id=channel_id, limit=20)
-        if listing is not None and (listing.events or []):
-            print(f"Events published ({len((listing.events or []))}):")
-            for ev in listing.events or []:
+        events = published_events(client, channel_id, expected=1)
+        if events:
+            print(f"Events published ({len(events)}):")
+            for ev in events:
                 print(f"  [{ev.event_type}] {ev.operation_name}")
         else:
             print("No events published (set OPENAI_API_KEY to run the chain).")

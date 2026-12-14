@@ -15,7 +15,7 @@ import sys
 
 from config import BASE_URL, ENVIRONMENT, require_credentials
 
-from resources import example_channel
+from resources import example_channel, published_events
 
 require_credentials()
 
@@ -63,10 +63,10 @@ def main() -> None:
         provider.force_flush()
         provider.shutdown()
 
-        listing = client.events.search(channel_id=channel_id, limit=20)
-        if listing is not None:
-            print(f"\nSpans published ({len((listing.events or []))}):")
-            for ev in listing.events or []:
+        events = published_events(client, channel_id, expected=3)
+        if events:
+            print(f"\nSpans published ({len(events)}):")
+            for ev in events:
                 print(f"  [{ev.event_type}] {ev.operation_name} (event_id={ev.event_id})")
             # Payload reads are separate and audited: client.telemetry.content(event_id)
             # requires content:read; search returns metadata only.

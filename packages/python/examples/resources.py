@@ -5,11 +5,13 @@ Otherwise contextlib cleans up only resources created by this example, including
 when the example raises. Set AXONPUSH_APP_ID to create a channel in an existing app.
 """
 
+import time
 from collections.abc import AsyncIterator, Iterator
+from typing import Any
 from contextlib import AsyncExitStack, ExitStack, asynccontextmanager, contextmanager
 
 from axonpush import AsyncAxonPush, AxonPush
-from config import APP_ID, CHANNEL_ID
+from config import APP_ID, CHANNEL_ID, RUN_STARTED
 
 
 @contextmanager
@@ -50,3 +52,16 @@ async def async_example_channel(client: AsyncAxonPush) -> AsyncIterator[str]:
             raise RuntimeError("Could not create the example channel")
         cleanup.push_async_callback(client.channels.delete, app_id, channel.channel_id)
         yield channel.channel_id
+
+
+def published_events(client: AxonPush, channel_id: str, expected: int) -> list[Any]:
+    """Events this run published, waiting briefly because ingest is asynchronous."""
+    events: list[Any] = []
+    deadline = time.monotonic() + 10
+    while time.monotonic() < deadline:
+        listing = client.events.search(channel_id=channel_id, since=RUN_STARTED, limit=50)
+        events = list(listing.events or []) if listing is not None else []
+        if len(events) >= expected:
+            break
+        time.sleep(0.5)
+    return events
