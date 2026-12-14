@@ -29,6 +29,7 @@ def test_runnable_examples_use_current_contract_and_own_cleanup(
     config.ENVIRONMENT = None
     config.APP_ID = None
     config.CHANNEL_ID = "ch_existing" if reuse_channel else None
+    config.RUN_STARTED = "2026-01-01T00:00:00+00:00"
     config.require_credentials = lambda: None
     monkeypatch.setitem(sys.modules, "config", config)
     monkeypatch.setenv("AXONPUSH_API_KEY", "ak_example_test")
