@@ -47,6 +47,17 @@ public class PublishRequestSerializationTests
     }
 
     [Fact]
+    public void AgentName_Is_Sent_As_GenAi_Agent_Name()
+    {
+        var request = new PublishRequest { Identifier = "e", Payload = new { }, AgentName = "planner" };
+
+        using var doc = JsonDocument.Parse(JsonSerializer.Serialize(request, AxonPushJsonOptions.Default));
+
+        Assert.Equal("planner", doc.RootElement.GetProperty("metadata").GetProperty("gen_ai.agent.name").GetString());
+        Assert.False(doc.RootElement.TryGetProperty("agentName", out _));
+    }
+
+    [Fact]
     public void Omits_Null_Optional_Fields()
     {
         var request = new PublishRequest

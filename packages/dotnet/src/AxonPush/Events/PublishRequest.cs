@@ -29,6 +29,10 @@ public sealed record PublishRequest
     /// <summary>Agent that emitted the event. Every other SDK sends this.</summary>
     public string? AgentId { get; init; }
 
+    /// <summary>Agent name, sent as <c>gen_ai.agent.name</c> so the event is grouped under that agent.</summary>
+    [JsonIgnore]
+    public string? AgentName { get; init; }
+
     /// <summary>Stable source identity across retries.</summary>
     public string? DedupKey { get; init; }
 
@@ -62,17 +66,18 @@ public sealed record PublishRequest
     [JsonIgnore]
     public IReadOnlyDictionary<string, object?>? Metadata { get; init; }
 
-    /// <summary>Metadata serialized with optional parent-event causality.</summary>
+    /// <summary>Metadata serialized with the agent name and optional parent-event causality.</summary>
     [JsonPropertyName("metadata")]
     public IReadOnlyDictionary<string, object?>? SerializedMetadata
     {
         get
         {
-            if (ParentEventId is null) return Metadata;
+            if (ParentEventId is null && AgentName is null) return Metadata;
             var metadata = Metadata is null
                 ? new Dictionary<string, object?>()
                 : new Dictionary<string, object?>(Metadata);
-            metadata["axonpush.parent_event_id"] = ParentEventId;
+            if (AgentName is not null) metadata["gen_ai.agent.name"] = AgentName;
+            if (ParentEventId is not null) metadata["axonpush.parent_event_id"] = ParentEventId;
             return metadata;
         }
     }
