@@ -4,9 +4,13 @@ import (
 	"context"
 	"errors"
 	"strings"
+	"sync/atomic"
 )
 
-type evidenceTask struct{ id, parent string }
+type evidenceTask struct {
+	id, parent string
+	runSeq     *atomic.Int64
+}
 
 type evidenceKey struct{}
 
@@ -15,7 +19,7 @@ func taskMetadata(ctx context.Context) map[string]any {
 	if !ok {
 		return nil
 	}
-	m := map[string]any{"axonpush.task_id": t.id}
+	m := map[string]any{"axonpush.task_id": t.id, "axonpush.run_seq": t.runSeq.Add(1)}
 	if t.parent != "" {
 		m["axonpush.parent_task_id"] = t.parent
 	}
@@ -62,7 +66,7 @@ func (r *EvidenceRecorder) Task(ctx context.Context, goal string, fn func(ctx co
 	if strings.TrimSpace(goal) == "" {
 		return errors.New("axonpush: a declared task requires a goal")
 	}
-	t := evidenceTask{id: newUUID()}
+	t := evidenceTask{id: newUUID(), runSeq: new(atomic.Int64)}
 	if parent, ok := ctx.Value(evidenceKey{}).(evidenceTask); ok {
 		t.parent = parent.id
 	}

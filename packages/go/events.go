@@ -138,8 +138,10 @@ func (c *Client) prepareEvent(ctx context.Context, p PublishParams) (*EventBody,
 		}
 	}
 	meta := map[string]any{}
-	for k, v := range taskMetadata(ctx) {
-		meta[k] = v
+	if _, explicit := p.Metadata["axonpush.run_seq"]; !explicit {
+		for k, v := range taskMetadata(ctx) {
+			meta[k] = v
+		}
 	}
 	for k, v := range p.Metadata {
 		meta[k] = v
