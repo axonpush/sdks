@@ -70,7 +70,10 @@ def _build_event_body(
     payload_dto.additional_properties = dict(redact(payload) if redact is not None else payload)
 
     metadata_dto: EventBodyMetadata | object = UNSET
-    canonical_metadata = {**task_metadata(), **(metadata or {})}
+    canonical_metadata = {
+        **({} if "axonpush.run_seq" in (metadata or {}) else task_metadata()),
+        **(metadata or {}),
+    }
     if agent_name is not None:
         canonical_metadata["gen_ai.agent.name"] = agent_name
     if prompt_id is not None:

@@ -63,6 +63,36 @@ def test_task_propagation_and_nested_context():
     assert task_metadata() == {}
 
 
+def test_run_seq_is_contiguous_per_task():
+    client = MagicMock()
+    client._redact_telemetry = None
+    events = Events(client)
+    recorder = EvidenceRecorder(events, "channel", "agent")
+    with recorder.task("Review a case"):
+        events.publish("ordinary", {}, "channel")
+        recorder.notice_shown("notice", "customer", "web")
+    sequences = [
+        call.kwargs["body"].metadata.additional_properties["axonpush.run_seq"]
+        for call in client._invoke.call_args_list
+    ]
+    assert sequences == [1, 2, 3, 4]
+
+
+def test_publish_does_not_advance_run_seq_when_metadata_already_has_it():
+    client = MagicMock()
+    client._redact_telemetry = None
+    events = Events(client)
+    recorder = EvidenceRecorder(events, "channel", "agent")
+    with recorder.task("Review a case"):
+        metadata = {"framework": "test", **task_metadata()}
+        events.publish("work", {}, "channel", metadata=metadata)
+    sequences = [
+        call.kwargs["body"].metadata.additional_properties["axonpush.run_seq"]
+        for call in client._invoke.call_args_list
+    ]
+    assert sequences == [1, 2, 3]
+
+
 def test_failure_preserves_application_exception():
     events = MagicMock()
     recorder = EvidenceRecorder(events, "channel", "agent")

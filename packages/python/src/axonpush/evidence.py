@@ -11,7 +11,7 @@ from collections.abc import AsyncIterator, Iterator
 from typing import Any, Literal
 from uuid import uuid4
 
-from ._evidence_context import current_task
+from ._evidence_context import TaskScope, current_task
 
 Decision = Literal["approved", "overrode", "stopped", "escalated"]
 
@@ -40,7 +40,7 @@ class EvidenceRecorder:
             raise ValueError("A declared task requires a goal")
         parent = current_task.get()
         task_id = str(uuid4())
-        token = current_task.set((task_id, parent[0] if parent else None))
+        token = current_task.set(TaskScope(task_id, parent[0] if parent else None))
         try:
             self._emit("agent.task.start", goal=goal)
             try:
@@ -85,7 +85,7 @@ class AsyncEvidenceRecorder(EvidenceRecorder):
             raise ValueError("A declared task requires a goal")
         parent = current_task.get()
         task_id = str(uuid4())
-        token = current_task.set((task_id, parent[0] if parent else None))
+        token = current_task.set(TaskScope(task_id, parent[0] if parent else None))
         try:
             await self._emit("agent.task.start", goal=goal)
             try:

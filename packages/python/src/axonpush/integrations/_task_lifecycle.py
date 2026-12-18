@@ -8,7 +8,7 @@ from threading import RLock
 from typing import Any
 from uuid import uuid4
 
-from axonpush._evidence_context import current_task
+from axonpush._evidence_context import TaskScope, current_task
 
 DeclaredTaskGoal = str | Callable[[dict[str, Any]], str | None]
 TaskBoundary = tuple[str, dict[str, Any], dict[str, Any]]
@@ -110,7 +110,7 @@ def declared_task(goal: str, emit: Callable[[TaskBoundary], None]) -> Iterator[s
         raise ValueError("A declared task requires a nonempty goal up to 32000 characters")
     parent = current_task.get()
     task = (str(uuid4()), parent[0] if parent else None, "scope")
-    token = current_task.set((task[0], task[1]))
+    token = current_task.set(TaskScope(task[0], task[1]))
     try:
         emit(_boundary(task, "agent.task.start", goal=goal))
         try:
