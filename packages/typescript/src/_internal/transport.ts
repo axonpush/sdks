@@ -8,6 +8,7 @@ import {
   isRetryable,
   RateLimitError,
 } from "../errors.js";
+import { actionHeaders, signActionEnvelope } from "../sar.js";
 import { currentTrace } from "../tracing.js";
 import type { Client, Config } from "./api/client/index.js";
 import { createClient } from "./api/client/index.js";
@@ -49,7 +50,7 @@ export const createClientConfig: CreateClientConfig = (override) => {
  * @param getSettings Returns the settings that should drive this client.
  */
 function attachInterceptors(client: Client, getSettings: () => ResolvedSettings): void {
-  client.interceptors.request.use((request) => {
+  client.interceptors.request.use(async (request) => {
     const s = getSettings();
     if (s.apiKey) {
       // `pt_` public ingest tokens go on X-Public-Token; `ak_` API keys on x-axonpush-api-key.
@@ -72,6 +73,28 @@ function attachInterceptors(client: Client, getSettings: () => ResolvedSettings)
         environment ? `deployment.environment.name=${encodeURIComponent(environment)}` : undefined,
       ].filter(Boolean);
       if (baggage.length > 0) request.headers.set("baggage", baggage.join(","));
+    }
+    const path = new URL(request.url).pathname;
+    if (
+      s.actionSigning &&
+      request.method === "POST" &&
+      (path === "/event" || path === "/events/batch")
+    ) {
+      // Sign the exact transmitted bytes on every attempt so retries carry a
+      // fresh nonce instead of replaying the first signature.
+      const body = new Uint8Array(await request.clone().arrayBuffer());
+      const envelope = signActionEnvelope({
+        privateKey: s.actionSigning.privateKey,
+        method: request.method,
+        targetUri: request.url,
+        body,
+        agentId: s.actionSigning.agentId,
+        runId: s.actionSigning.runId,
+        lifetime: s.actionSigning.lifetime,
+      });
+      for (const [name, value] of Object.entries(actionHeaders(envelope))) {
+        request.headers.set(name, value);
+      }
     }
     // Fetch strips standard Authorization on cross-origin redirects, but retains
     // our custom credential headers. Surface redirects as terminal responses.

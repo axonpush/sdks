@@ -76,6 +76,19 @@ describe("evidence task context", () => {
     expect(JSON.stringify(bodies)).not.toContain(failure.message);
   });
 
+  it("numbers events per task with contiguous axonpush.run_seq", async () => {
+    const { bodies, events, recorder } = fixture();
+    await recorder.task("Review a case", async () => {
+      await events.publish({ identifier: "ordinary", channelId: "channel", payload: {} });
+      await recorder.noticeShown("notice", "customer", "web");
+    });
+    expect(
+      bodies.map(
+        (body) => (body.metadata as Record<string, unknown> | undefined)?.["axonpush.run_seq"],
+      ),
+    ).toEqual([1, 2, 3, 4]);
+  });
+
   it("isolates concurrent tasks", async () => {
     const { bodies, recorder } = fixture();
     const ids = await Promise.all(

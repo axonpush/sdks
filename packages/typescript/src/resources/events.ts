@@ -128,7 +128,7 @@ export class EventsResource {
       params.promptId !== undefined ||
       params.promptVersionId !== undefined ||
       params.parentEventId !== undefined;
-    const contextMeta = taskMetadata();
+    const contextMeta = params.metadata?.["axonpush.run_seq"] !== undefined ? {} : taskMetadata();
     const rawMeta =
       hasMeta || Object.keys(contextMeta).length > 0
         ? {

@@ -1,0 +1,158 @@
+{
+  "purpose": "Public conformance fixture only. Never use this signing seed for a real agent.",
+  "profile": "sar-action-v1",
+  "privateKeySeedHex": "9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60",
+  "publicKeyX": "11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo",
+  "keyId": "kPrK_qmxVWaYVA9wwBF6Iuo3vVzz7TxHCTwXBygrS4k",
+  "cases": [
+    {
+      "name": "ingest-event",
+      "method": "POST",
+      "targetUri": "https://api.axonpush.xyz/event",
+      "body": "{\"identifier\":\"create_work_order\",\"payload\":{\"priority\":\"P2\"},\"agentId\":\"maintenance-dispatch-agent\"}",
+      "agentId": "maintenance-dispatch-agent",
+      "runId": "run-0001",
+      "created": 1797638400,
+      "expires": 1797638460,
+      "nonce": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEB",
+      "signatureBase": "\"@method\": POST\n\"@target-uri\": https://api.axonpush.xyz/event\n\"content-digest\": sha-256=:zGNWSgw5jRRm9butYSq+JJXhss5UAK11aJGqfe9vomw=:\n\"x-agent-id\": maintenance-dispatch-agent\n\"x-agent-run-id\": run-0001\n\"@signature-params\": (\"@method\" \"@target-uri\" \"content-digest\" \"x-agent-id\" \"x-agent-run-id\");created=1797638400;expires=1797638460;keyid=\"kPrK_qmxVWaYVA9wwBF6Iuo3vVzz7TxHCTwXBygrS4k\";alg=\"ed25519\";nonce=\"AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEB\";tag=\"sar-action-v1\"",
+      "headers": {
+        "content-digest": "sha-256=:zGNWSgw5jRRm9butYSq+JJXhss5UAK11aJGqfe9vomw=:",
+        "signature": "sar=:UT1dSs+rIdzdRSEtEXE2UwOHMP4GOX909QwDZpdy9/qbb8PZP63pbUm3QAK6u5DKX3ymvsmYykL+vfTxdAFhCA==:",
+        "signature-input": "sar=(\"@method\" \"@target-uri\" \"content-digest\" \"x-agent-id\" \"x-agent-run-id\");created=1797638400;expires=1797638460;keyid=\"kPrK_qmxVWaYVA9wwBF6Iuo3vVzz7TxHCTwXBygrS4k\";alg=\"ed25519\";nonce=\"AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEB\";tag=\"sar-action-v1\"",
+        "x-agent-id": "maintenance-dispatch-agent",
+        "x-agent-run-id": "run-0001"
+      }
+    },
+    {
+      "name": "patch-action",
+      "method": "PATCH",
+      "targetUri": "https://erp.example/v1/work-orders/WO-17?notify=true",
+      "body": "{\"status\":\"dispatched\"}",
+      "agentId": "maintenance-dispatch-agent",
+      "runId": "run-0001",
+      "created": 1797638410,
+      "expires": 1797638440,
+      "nonce": "AgICAgICAgICAgICAgICAg",
+      "signatureBase": "\"@method\": PATCH\n\"@target-uri\": https://erp.example/v1/work-orders/WO-17?notify=true\n\"content-digest\": sha-256=:Mv2BjZChINqTKUFRTGWAPugEJQuXxIB2O5h4NfwHJZ4=:\n\"x-agent-id\": maintenance-dispatch-agent\n\"x-agent-run-id\": run-0001\n\"@signature-params\": (\"@method\" \"@target-uri\" \"content-digest\" \"x-agent-id\" \"x-agent-run-id\");created=1797638410;expires=1797638440;keyid=\"kPrK_qmxVWaYVA9wwBF6Iuo3vVzz7TxHCTwXBygrS4k\";alg=\"ed25519\";nonce=\"AgICAgICAgICAgICAgICAg\";tag=\"sar-action-v1\"",
+      "headers": {
+        "content-digest": "sha-256=:Mv2BjZChINqTKUFRTGWAPugEJQuXxIB2O5h4NfwHJZ4=:",
+        "signature": "sar=:9EvmxZ7ZNDAIoD0IIatCm0wcgXlvzFOX2QZlbPEUi7K3bo44IOc1BOYi0bk52TuXmsNfTCBpXIj0oNZB9FR/AQ==:",
+        "signature-input": "sar=(\"@method\" \"@target-uri\" \"content-digest\" \"x-agent-id\" \"x-agent-run-id\");created=1797638410;expires=1797638440;keyid=\"kPrK_qmxVWaYVA9wwBF6Iuo3vVzz7TxHCTwXBygrS4k\";alg=\"ed25519\";nonce=\"AgICAgICAgICAgICAgICAg\";tag=\"sar-action-v1\"",
+        "x-agent-id": "maintenance-dispatch-agent",
+        "x-agent-run-id": "run-0001"
+      }
+    },
+    {
+      "name": "delete-empty",
+      "method": "DELETE",
+      "targetUri": "https://erp.example/v1/holds/H-9",
+      "body": "",
+      "agentId": "payout-agent",
+      "runId": "7f3c",
+      "created": 1797638420,
+      "expires": 1797638480,
+      "nonce": "AwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwM",
+      "signatureBase": "\"@method\": DELETE\n\"@target-uri\": https://erp.example/v1/holds/H-9\n\"content-digest\": sha-256=:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=:\n\"x-agent-id\": payout-agent\n\"x-agent-run-id\": 7f3c\n\"@signature-params\": (\"@method\" \"@target-uri\" \"content-digest\" \"x-agent-id\" \"x-agent-run-id\");created=1797638420;expires=1797638480;keyid=\"kPrK_qmxVWaYVA9wwBF6Iuo3vVzz7TxHCTwXBygrS4k\";alg=\"ed25519\";nonce=\"AwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwM\";tag=\"sar-action-v1\"",
+      "headers": {
+        "content-digest": "sha-256=:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=:",
+        "signature": "sar=:AWALvngQ6n2TqFc0Y0ZAdyICLuBpR6VH/Ca2/1m8mnx/ty7MJa/U7eOvZ+y9k3WjqaMTHxXL6TI6MwzQgq53Aw==:",
+        "signature-input": "sar=(\"@method\" \"@target-uri\" \"content-digest\" \"x-agent-id\" \"x-agent-run-id\");created=1797638420;expires=1797638480;keyid=\"kPrK_qmxVWaYVA9wwBF6Iuo3vVzz7TxHCTwXBygrS4k\";alg=\"ed25519\";nonce=\"AwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwM\";tag=\"sar-action-v1\"",
+        "x-agent-id": "payout-agent",
+        "x-agent-run-id": "7f3c"
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "body-changed",
+      "reason": "digest",
+      "body": "{\"identifier\":\"create_work_order\",\"payload\":{\"priority\":\"P1\"},\"agentId\":\"maintenance-dispatch-agent\"}",
+      "envelope": {
+        "method": "POST",
+        "targetUri": "https://api.axonpush.xyz/event",
+        "contentDigest": "sha-256=:zGNWSgw5jRRm9butYSq+JJXhss5UAK11aJGqfe9vomw=:",
+        "agentId": "maintenance-dispatch-agent",
+        "runId": "run-0001",
+        "signatureInput": "sar=(\"@method\" \"@target-uri\" \"content-digest\" \"x-agent-id\" \"x-agent-run-id\");created=1797638400;expires=1797638460;keyid=\"kPrK_qmxVWaYVA9wwBF6Iuo3vVzz7TxHCTwXBygrS4k\";alg=\"ed25519\";nonce=\"AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEB\";tag=\"sar-action-v1\"",
+        "signature": "sar=:UT1dSs+rIdzdRSEtEXE2UwOHMP4GOX909QwDZpdy9/qbb8PZP63pbUm3QAK6u5DKX3ymvsmYykL+vfTxdAFhCA==:"
+      },
+      "now": 1797638401
+    },
+    {
+      "name": "target-changed",
+      "reason": "signature",
+      "body": "{\"identifier\":\"create_work_order\",\"payload\":{\"priority\":\"P2\"},\"agentId\":\"maintenance-dispatch-agent\"}",
+      "envelope": {
+        "method": "POST",
+        "targetUri": "https://api.axonpush.xyz/events/batch",
+        "contentDigest": "sha-256=:zGNWSgw5jRRm9butYSq+JJXhss5UAK11aJGqfe9vomw=:",
+        "agentId": "maintenance-dispatch-agent",
+        "runId": "run-0001",
+        "signatureInput": "sar=(\"@method\" \"@target-uri\" \"content-digest\" \"x-agent-id\" \"x-agent-run-id\");created=1797638400;expires=1797638460;keyid=\"kPrK_qmxVWaYVA9wwBF6Iuo3vVzz7TxHCTwXBygrS4k\";alg=\"ed25519\";nonce=\"AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEB\";tag=\"sar-action-v1\"",
+        "signature": "sar=:UT1dSs+rIdzdRSEtEXE2UwOHMP4GOX909QwDZpdy9/qbb8PZP63pbUm3QAK6u5DKX3ymvsmYykL+vfTxdAFhCA==:"
+      },
+      "now": 1797638401
+    },
+    {
+      "name": "expired",
+      "reason": "time",
+      "body": "{\"identifier\":\"create_work_order\",\"payload\":{\"priority\":\"P2\"},\"agentId\":\"maintenance-dispatch-agent\"}",
+      "envelope": {
+        "method": "POST",
+        "targetUri": "https://api.axonpush.xyz/event",
+        "contentDigest": "sha-256=:zGNWSgw5jRRm9butYSq+JJXhss5UAK11aJGqfe9vomw=:",
+        "agentId": "maintenance-dispatch-agent",
+        "runId": "run-0001",
+        "signatureInput": "sar=(\"@method\" \"@target-uri\" \"content-digest\" \"x-agent-id\" \"x-agent-run-id\");created=1797638400;expires=1797638460;keyid=\"kPrK_qmxVWaYVA9wwBF6Iuo3vVzz7TxHCTwXBygrS4k\";alg=\"ed25519\";nonce=\"AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEB\";tag=\"sar-action-v1\"",
+        "signature": "sar=:UT1dSs+rIdzdRSEtEXE2UwOHMP4GOX909QwDZpdy9/qbb8PZP63pbUm3QAK6u5DKX3ymvsmYykL+vfTxdAFhCA==:"
+      },
+      "now": 1797638460
+    },
+    {
+      "name": "not-yet-valid",
+      "reason": "time",
+      "body": "{\"identifier\":\"create_work_order\",\"payload\":{\"priority\":\"P2\"},\"agentId\":\"maintenance-dispatch-agent\"}",
+      "envelope": {
+        "method": "POST",
+        "targetUri": "https://api.axonpush.xyz/event",
+        "contentDigest": "sha-256=:zGNWSgw5jRRm9butYSq+JJXhss5UAK11aJGqfe9vomw=:",
+        "agentId": "maintenance-dispatch-agent",
+        "runId": "run-0001",
+        "signatureInput": "sar=(\"@method\" \"@target-uri\" \"content-digest\" \"x-agent-id\" \"x-agent-run-id\");created=1797638400;expires=1797638460;keyid=\"kPrK_qmxVWaYVA9wwBF6Iuo3vVzz7TxHCTwXBygrS4k\";alg=\"ed25519\";nonce=\"AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEB\";tag=\"sar-action-v1\"",
+        "signature": "sar=:UT1dSs+rIdzdRSEtEXE2UwOHMP4GOX909QwDZpdy9/qbb8PZP63pbUm3QAK6u5DKX3ymvsmYykL+vfTxdAFhCA==:"
+      },
+      "now": 1797638394
+    },
+    {
+      "name": "lifetime-over-60",
+      "reason": "format",
+      "body": "{\"identifier\":\"create_work_order\",\"payload\":{\"priority\":\"P2\"},\"agentId\":\"maintenance-dispatch-agent\"}",
+      "envelope": {
+        "method": "POST",
+        "targetUri": "https://api.axonpush.xyz/event",
+        "contentDigest": "sha-256=:zGNWSgw5jRRm9butYSq+JJXhss5UAK11aJGqfe9vomw=:",
+        "agentId": "maintenance-dispatch-agent",
+        "runId": "run-0001",
+        "signatureInput": "sar=(\"@method\" \"@target-uri\" \"content-digest\" \"x-agent-id\" \"x-agent-run-id\");created=1797638400;expires=1797638461;keyid=\"kPrK_qmxVWaYVA9wwBF6Iuo3vVzz7TxHCTwXBygrS4k\";alg=\"ed25519\";nonce=\"AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEB\";tag=\"sar-action-v1\"",
+        "signature": "sar=:UT1dSs+rIdzdRSEtEXE2UwOHMP4GOX909QwDZpdy9/qbb8PZP63pbUm3QAK6u5DKX3ymvsmYykL+vfTxdAFhCA==:"
+      },
+      "now": 1797638401
+    },
+    {
+      "name": "parameters-out-of-order",
+      "reason": "format",
+      "body": "{\"identifier\":\"create_work_order\",\"payload\":{\"priority\":\"P2\"},\"agentId\":\"maintenance-dispatch-agent\"}",
+      "envelope": {
+        "method": "POST",
+        "targetUri": "https://api.axonpush.xyz/event",
+        "contentDigest": "sha-256=:zGNWSgw5jRRm9butYSq+JJXhss5UAK11aJGqfe9vomw=:",
+        "agentId": "maintenance-dispatch-agent",
+        "runId": "run-0001",
+        "signatureInput": "sar=(\"@method\" \"@target-uri\" \"content-digest\" \"x-agent-id\" \"x-agent-run-id\");created=1797638400;expires=1797638460;keyid=\"kPrK_qmxVWaYVA9wwBF6Iuo3vVzz7TxHCTwXBygrS4k\";nonce=\"AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEB\";tag=\"sar-action-v1\"",
+        "signature": "sar=:UT1dSs+rIdzdRSEtEXE2UwOHMP4GOX909QwDZpdy9/qbb8PZP63pbUm3QAK6u5DKX3ymvsmYykL+vfTxdAFhCA==:"
+      },
+      "now": 1797638401
+    }
+  ]
+}
