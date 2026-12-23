@@ -65,7 +65,7 @@ At 10 spans per second and 2 KB per span, seven hours is about 500 MB. Prompts a
 
 - `queue_size` is the limit per signal, in bytes. Traces and logs each have their own queue. The default here is 1 GB each.
 - Keep free disk of at least **twice** `queue_size` for each signal, so 4 GB with these settings. The files were up to 1.5 times the data in our tests, and they do not shrink afterwards. The space is used again.
-- When a queue is full, new data is refused and the oldest is kept. The app's exporter retries briefly, then drops it.
+- When a queue is full, new data is refused and the oldest is kept. The app's exporter retries until its timeout, then drops it.
 - Never let the disk itself fill up. The Collector then cannot remove what it has sent, loses data it had stored, and stays stuck after axonpush is back until space is freed.
 
 ## Know when it loses data
@@ -93,7 +93,7 @@ Collector 0.167.0 and Caddy 2.11.9, both built from source, with the two files i
 | 530 for 30 s, Collector stopped and restarted midway | 0 of 4,218 spans, 0 of 4,218 logs |
 | The same, Collector killed with `SIGKILL` | 0 of 4,223 and 0 of 4,223 |
 | Server not listening for 30 s, Collector restarted | 0 of 4,242 and 0 of 4,242 |
-| Server accepts connections but never answers, Collector restarted | 0 of 4,918 and 0 of 4,918 |
+| Server accepts connections but never answers, Collector restarted | 0 of 4,976 and 0 of 4,976 |
 | 280 MB buffered, Collector restarted | 0 of 7,994 and 0 of 7,994 |
 | 530 for 30 s **without Caddy** | 2,737 of 4,227 and 2,739 of 4,227 |
 
