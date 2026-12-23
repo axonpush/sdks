@@ -43,6 +43,9 @@ not hand-edit it. The generated client layers and .NET `Operations/*.g.cs` DTOs
 are likewise off limits; change the server, let the contract follow, and let
 codegen do the rest.
 
+[Keep traces and logs through a long outage](docs/outage-buffer/README.md) with an
+OpenTelemetry Collector and a disk queue next to your app.
+
 [Caller operation discovery](docs/operation-capabilities.md) provides advisory permissions for the authenticated caller without changing the SDK method surface.
 
 `tools/generate-operations.py` generates business operation wrappers and invokes
