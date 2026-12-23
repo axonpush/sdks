@@ -68,7 +68,6 @@ _TELEMETRY_WRITES = frozenset(
         "create_event_batch",
         "observations_accept",
         "activity_identify",
-        "workflows_facts",
     }
 )
 
@@ -154,10 +153,10 @@ class AxonPush:
         max_retries: Number of retry attempts on retryable failures. Falls
             back to ``AXONPUSH_MAX_RETRIES``.
         fail_open: When true (the default), a telemetry write (publishing
-            events, observations, identify and workflow facts) that fails for
-            any reason is logged and returns ``None``, so observability never
-            crashes the host application. Reads and management calls always
-            raise. Pass ``False`` to make telemetry writes raise too. Falls
+            events, observations and identify) that fails for any reason is
+            logged and returns ``None``, so observability never crashes the
+            host application. Workflow facts, reads and management calls
+            always raise. Pass ``False`` to make telemetry writes raise too. Falls
             back to ``AXONPUSH_FAIL_OPEN``.
         redact_keys: Extra key names to mask. Falls back to
             ``AXONPUSH_REDACT_KEYS``.

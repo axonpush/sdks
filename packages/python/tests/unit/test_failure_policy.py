@@ -1,4 +1,4 @@
-"""Telemetry writes never raise by default; reads and management calls always do."""
+"""Telemetry writes never raise by default; facts, reads and management calls always do."""
 
 from __future__ import annotations
 
@@ -17,6 +17,7 @@ from axonpush import (
     AxonPushError,
     FactsInputBody,
     ServerError,
+    ValidationError,
 )
 
 BASE = "http://policy.example.test"
@@ -38,7 +39,7 @@ def _writes(client: Any) -> list[Any]:
         lambda: client.events.publish("e", {}, "ch"),
         lambda: client.observe("ws", "accepted"),
         lambda: client.identify("ws", "user", "u", {}),
-        lambda: client.workflows.facts("ws", FACTS),
+        lambda: client.group("ws", "company", "c", {}),
     ]
 
 
@@ -71,6 +72,34 @@ def test_writes_raise_when_fail_open_is_off() -> None:
         for write in _writes(client):
             with pytest.raises(ServerError):
                 write()
+
+
+FACT_FAILURES = [
+    ({"return_value": httpx.Response(422, json={"title": "bad fact"})}, ValidationError),
+    ({"side_effect": httpx.ConnectError("refused")}, APIConnectionError),
+]
+
+
+@pytest.mark.parametrize(("mock", "error"), FACT_FAILURES, ids=["422", "refused"])
+def test_facts_raise_by_default(mock: dict[str, Any], error: type[AxonPushError]) -> None:
+    scope = {"workspace_id": "ws", "environment": "dev"}
+    with respx.mock() as router, AxonPush(**OPTIONS) as client:
+        router.route().mock(**mock)
+        with pytest.raises(error):
+            client.workflows.facts("ws", FACTS)
+        with client.with_context(**scope) as scoped, pytest.raises(error):
+            scoped.facts("booking", {"case_id": "c", "facts": [], "coverage": []})
+
+
+@pytest.mark.parametrize(("mock", "error"), FACT_FAILURES, ids=["422", "refused"])
+async def test_async_facts_raise_by_default(
+    mock: dict[str, Any], error: type[AxonPushError]
+) -> None:
+    with respx.mock() as router:
+        router.route().mock(**mock)
+        async with AsyncAxonPush(**OPTIONS) as client:
+            with pytest.raises(error):
+                await client.workflows.facts("ws", FACTS)
 
 
 def test_reads_and_management_calls_stay_strict() -> None:
