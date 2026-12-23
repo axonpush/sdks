@@ -49,9 +49,9 @@ def log_trace_ids() -> tuple[str, str]:
             return format(ctx.trace_id, "032x"), format(ctx.span_id, "016x")
     except ImportError:
         pass
-    from axonpush._tracing import current_trace, get_or_create_trace
+    from axonpush._tracing import current_trace, _ambient_trace
 
-    trace = current_trace() or get_or_create_trace()
+    trace = current_trace() or _ambient_trace()
     return trace.trace_id, trace.next_span_id()
 
 

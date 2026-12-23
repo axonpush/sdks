@@ -31,11 +31,11 @@ class Settings(BaseSettings):
         timeout: Total invocation timeout in seconds, including retries (``AXONPUSH_TIMEOUT``).
         max_retries: Maximum number of automatic retries for retryable
             failures (``AXONPUSH_MAX_RETRIES``).
-        fail_open: When true (the default), the facade swallows
-            :class:`~axonpush.exceptions.APIConnectionError` and returns
-            ``None`` from invocations, so observability never crashes the
-            host application. Set ``False`` (``AXONPUSH_FAIL_OPEN=false``)
-            to surface connection errors instead.
+        fail_open: When true (the default), a telemetry write that fails for
+            any reason is logged and returns ``None``, so observability never
+            crashes the host application. Reads and management calls always
+            raise. Set ``False`` (``AXONPUSH_FAIL_OPEN=false``) to make
+            telemetry writes raise too.
         redact_keys: Extra key names whose values are masked before
             telemetry leaves the process (``AXONPUSH_REDACT_KEYS``,
             comma-separated). Credentials are always masked; nothing else

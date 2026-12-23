@@ -19,17 +19,17 @@ import weakref
 from dataclasses import dataclass, field
 from typing import IO, TYPE_CHECKING, Any, Dict, Literal, Optional
 
-from axonpush._tracing import get_or_create_trace
+from axonpush._tracing import _ambient_trace
 from axonpush.integrations._otel_payload import build_log_payload
 from axonpush.integrations._publisher import (
     BackgroundPublisher,
     DEFAULT_QUEUE_SIZE,
     DEFAULT_SHUTDOWN_TIMEOUT_S,
+    build_publisher,
 )
 from axonpush.integrations._utils import (
     coerce_channel_id,
     fire_and_forget,
-    is_async_client,
 )
 from axonpush.models import EventType
 
@@ -96,7 +96,7 @@ class _AxonPushTeeStream:
         self._service_name = service_name
         self._publisher = publisher
         self._buffer = ""
-        self._trace = get_or_create_trace()
+        self._trace = _ambient_trace()
 
     def write(self, data: str) -> int:
         result = self._original.write(data)
@@ -190,14 +190,7 @@ def setup_print_capture(
     coerced_channel = coerce_channel_id(channel_id)
 
     resolved_mode = mode or "background"
-    publisher: Optional[BackgroundPublisher] = None
-    if resolved_mode == "background":
-        if not is_async_client(client):
-            publisher = BackgroundPublisher(
-                client,  # type: ignore[arg-type]
-                queue_size=queue_size,
-                shutdown_timeout=shutdown_timeout,
-            )
+    publisher = build_publisher(client, resolved_mode, queue_size, shutdown_timeout)
 
     orig_stdout, orig_stderr = sys.stdout, sys.stderr
 

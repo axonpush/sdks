@@ -1,5 +1,41 @@
 # Changelog
 
+## [0.0.23] - Unreleased
+
+### Upgrade notes
+
+- **Breaking:** with `fail_open=True` (the default), `events.publish`, `observations.accept`, `observe`, `observe_many`, `identify` and `group` no longer raise for any failed request. They log it on the `axonpush.publisher` logger and return `None`. A 401, 422, 429 or 503 used to raise into your app. Set `fail_open=False` to keep the exceptions.
+- **Breaking:** every other call, including reads and `workflows.facts`, raises on a connection failure even with `fail_open=True`. It used to return `None`, which looked like an empty result.
+- **Breaking:** removed the evidence and compliance helpers: `EvidenceRecorder` and `axonpush.evidence`, `axonpush.sar`, `client.audit_product`, `task_goal=` on the LangChain and Deep Agents handlers, and `.task()` / `listen_for_tasks` on the OpenAI Agents and CrewAI integrations. `client.audit` keeps `list` and `verify` for the log of admin actions. `cryptography` is no longer a dependency.
+- `configure_telemetry(environment=...)` now sends the environment to the server. An API key bound to another environment is refused.
+
+### Added
+
+- The background queue sends up to 50 events, or whatever arrived within 200 ms, through `POST /events/batch`. Only the items the server marks `retryable` are sent again. One malformed event no longer affects the others. Servers without the route get single events.
+- `http_client=` on `AxonPush` and `AsyncAxonPush` takes your own httpx client. The SDK does not close it.
+- `publisher.failed` counts events the server refused or that ran out of retries. `publisher.dropped` counts every event that was not delivered, and `flush()` returns whether the queue was emptied in time.
+- `configure_telemetry` takes `timeout`, `max_queue_size`, `max_export_batch_size` and `schedule_delay_millis`.
+- `ObserveParams`, `FactsInputBody`, `DeploymentPreviewInputBody`, `RegisterSourceInputBody`, `SourceInputBody` and `ActivateWorkflowInputBody` can be imported from `axonpush`. The old `axonpush._internal` paths still work.
+
+### Changed
+
+- `import axonpush` loads resources and generated models on first use. In our measurements it takes about 0.15 s instead of 3 s and adds under 2 MB of memory instead of 40 MB.
+- `content_capture_mode` and `max_content_length`, removed in 0.0.22, are accepted again on the clients. They have no effect and raise a `DeprecationWarning`.
+
+### Fixed
+
+- Process exit waited for the whole queue when the server was slow or down, about one request timeout per event. Exit now takes at most `shutdown_timeout` (2 seconds), shared by all publishers, and the events left are counted and logged.
+- Events lost in an outage were neither counted nor logged, because the publisher took a swallowed connection error for success.
+- `AxonPushSpanExporter`, the log handlers and `print()` capture lost every record when given `AsyncAxonPush` on a thread without an event loop. They now send from their own thread.
+- `AsyncBackgroundPublisher` keeps queued events when the event loop changes, and reports events left at exit.
+- A LangChain, LangGraph or Deep Agents handler shared between requests put every run in one trace. Each root run now has its own.
+- Closing a client sends what its background publishers still have queued, within their shutdown budget, and then closes them. Queued events used to fail because the connection was already closed. Events submitted after that are counted and logged.
+- Events and agent runs inside `with_context` share one trace even when the thread published or logged something before. Two such blocks on one thread no longer share a trace.
+- Any 2xx answer is parsed as success. A status the contract did not list, such as 200 instead of 202, used to return `None`.
+- A second `configure_telemetry` call returned a handle whose `flush()` sent nothing. `flush(timeout_ms)` ignored its timeout and reported success for spans the server refused.
+- `configure_telemetry` sends `pt_` tokens as `X-Public-Token`, and the environment also applies to a provider that already exists.
+- Jobs published through RQ raise on failure, so RQ retries them.
+
 ## [0.0.22] - 2026-12-14
 
 - Add `client.dashboards` (sync and async): `list`, `get`, `validate`, `create`, `update` and `delete` for saved dashboards. Writes need an API key with the `dashboards:manage` scope.
@@ -608,11 +644,3 @@ silently dedupe by `identifier`, same as before.
 ## [0.0.9] – earlier
 
 Previous PyPI release. No CHANGELOG entry.
-
-## Unreleased audit platform
-
-- Add generated archive and audit-workflow resource methods from the shared
-  server contract, preserving authorization and response envelopes.
-- Publish versioned evidence schemas and trusted-key offline verification docs.
-- Preserve declared task identity across background publisher handoffs without
-  leaking task context between unrelated work.

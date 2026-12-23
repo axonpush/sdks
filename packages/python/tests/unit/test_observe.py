@@ -197,12 +197,21 @@ def test_group_is_identify() -> None:
     assert result is not None and result.profile.entity == "company"
 
 
-def test_identify_fails_open_and_surfaces_validation() -> None:
+def test_identify_fails_open_and_logs_why(caplog: pytest.LogCaptureFixture) -> None:
     with respx.mock(base_url=BASE) as router, client() as sdk:
         route = router.post(f"/workspaces/{WS}/identify")
         route.mock(side_effect=httpx.ConnectError("down"))
         assert sdk.identify(WS, "agent", "a", {}) is None
         route.mock(return_value=httpx.Response(422, json={"title": "Unprocessable", "status": 422}))
+        assert sdk.identify(WS, "nope", "a", {}) is None
+    assert "Unprocessable" in caplog.text
+
+
+def test_identify_surfaces_validation_when_fail_open_disabled() -> None:
+    with respx.mock(base_url=BASE) as router, client(fail_open=False) as sdk:
+        router.post(f"/workspaces/{WS}/identify").mock(
+            return_value=httpx.Response(422, json={"title": "Unprocessable", "status": 422})
+        )
         with pytest.raises(ValidationError):
             sdk.identify(WS, "nope", "a", {})
 

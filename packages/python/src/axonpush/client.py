@@ -1,4 +1,4 @@
-"""Public facade for the AxonPush SDK.
+"""Public facade for the axonpush SDK.
 
 Provides :class:`AxonPush` (synchronous) and :class:`AsyncAxonPush`
 (asynchronous) clients. Both expose lazily-loaded resource accessors and a
@@ -18,9 +18,11 @@ rebuild lazily — see :meth:`AsyncAxonPush._get_client`.
 from __future__ import annotations
 
 import asyncio
+import warnings
 from collections.abc import Mapping, Sequence
 from datetime import datetime
 from typing import TYPE_CHECKING, Any, Callable, TypeVar, cast
+from weakref import WeakSet
 
 from pydantic import HttpUrl, SecretStr
 
@@ -30,8 +32,10 @@ from axonpush._internal.transport import (
     build_sync_client,
     call_with_retries_async,
     call_with_retries_sync,
+    environment_header,
+    raw_ingest,
 )
-from axonpush.exceptions import APIConnectionError
+from axonpush._failures import _log_publish_failure
 from axonpush._observe import (
     ObserveParams,
     identify_body,
@@ -42,12 +46,14 @@ from axonpush._redaction import mask_credentials
 from axonpush.request_context import observation as context_observation
 
 if TYPE_CHECKING:
+    import httpx
+
+    from axonpush.integrations._publisher import AsyncBackgroundPublisher, BackgroundPublisher
     from axonpush.request_context import RequestScope
     from axonpush.resources.workflows import Workflows, AsyncWorkflows
     from axonpush._internal.api.client import AuthenticatedClient
     from axonpush._internal.api.models import ActivityIngestReport, IdentifyOutputBody
     from axonpush.resources.audit import Audit, AsyncAudit
-    from axonpush.resources.audit_product import AuditProduct, AsyncAuditProduct
     from axonpush.resources.workspaces import Workspaces, AsyncWorkspaces
     from axonpush.resources.templates import Templates, AsyncTemplates
     from axonpush.resources.dashboards import Dashboards, AsyncDashboards
@@ -57,6 +63,45 @@ if TYPE_CHECKING:
 
 
 R = TypeVar("R")
+
+_TELEMETRY_WRITES = frozenset(
+    {
+        "create_event",
+        "create_event_batch",
+        "observations_accept",
+        "activity_identify",
+    }
+)
+
+
+def _op_name(op: Any) -> str:
+    return str(getattr(op, "__name__", "")).rsplit(".", 1)[-1]
+
+
+def _is_idempotent(op: Any, body: Any) -> bool:
+    """Whether the server deduplicates a repeat of this write."""
+    name = _op_name(op)
+    if name == "create_event":
+        return bool(getattr(body, "dedup_key", None))
+    if name == "observations_accept":
+        observations = getattr(body, "observations", None)
+        return (
+            isinstance(observations, list)
+            and bool(observations)
+            and all(getattr(item, "source_event_id", None) for item in observations)
+        )
+    return False
+
+
+def _warn_ignored(**arguments: object) -> None:
+    for name, value in arguments.items():
+        if value is not None:
+            warnings.warn(
+                f"{name} is ignored and will be removed: telemetry is sent in full with "
+                "credentials masked. Use redact_keys to mask more keys.",
+                DeprecationWarning,
+                stacklevel=3,
+            )
 
 
 def _build_settings(
@@ -109,11 +154,20 @@ class AxonPush:
             ``AXONPUSH_TIMEOUT``.
         max_retries: Number of retry attempts on retryable failures. Falls
             back to ``AXONPUSH_MAX_RETRIES``.
-        fail_open: When true (the default), suppress
-            :class:`~axonpush.exceptions.APIConnectionError` and return
-            ``None`` from :meth:`_invoke` so observability never crashes
-            the host application. Pass ``False`` to surface those errors.
-            Falls back to ``AXONPUSH_FAIL_OPEN``.
+        fail_open: When true (the default), a telemetry write (publishing
+            events, observations and identify) that fails for any reason is
+            logged and returns ``None``, so observability never crashes the
+            host application. Workflow facts, reads and management calls
+            always raise. Pass ``False`` to make telemetry writes raise too. Falls
+            back to ``AXONPUSH_FAIL_OPEN``.
+        redact_keys: Extra key names to mask. Falls back to
+            ``AXONPUSH_REDACT_KEYS``.
+        http_client: Your own ``httpx.Client`` (``httpx.AsyncClient`` for
+            :class:`AsyncAxonPush`), for a proxy, custom TLS or a shared pool.
+            It keeps its own hooks and transport, is not modified, and is never
+            closed by the SDK. Requests stay bounded by ``timeout``.
+        content_capture_mode: Deprecated and ignored.
+        max_content_length: Deprecated and ignored.
 
     Example::
 
@@ -132,7 +186,13 @@ class AxonPush:
         max_retries: int | None = None,
         fail_open: bool | None = None,
         redact_keys: list[str] | None = None,
+        http_client: httpx.Client | None = None,
+        content_capture_mode: str | None = None,
+        max_content_length: int | None = None,
     ) -> None:
+        _warn_ignored(
+            content_capture_mode=content_capture_mode, max_content_length=max_content_length
+        )
         self._settings = _build_settings(
             api_key=api_key,
             tenant_id=tenant_id,
@@ -143,7 +203,8 @@ class AxonPush:
             fail_open=fail_open,
             redact_keys=redact_keys,
         )
-        self._client: AuthenticatedClient = build_sync_client(self._settings)
+        self._client: AuthenticatedClient = build_sync_client(self._settings, http_client)
+        self._publishers: WeakSet[BackgroundPublisher] = WeakSet()
         self._closed = False
 
     @property
@@ -153,7 +214,7 @@ class AxonPush:
 
     @property
     def fail_open(self) -> bool:
-        """Whether the facade swallows :class:`APIConnectionError`."""
+        """Whether a failed telemetry write is logged instead of raised."""
         return self._settings.fail_open
 
     @property
@@ -186,13 +247,13 @@ class AxonPush:
             **kwargs: Keyword args forwarded to ``op.sync_detailed``.
 
         Returns:
-            The parsed response (optionally coerced), or ``None`` when
-            ``fail_open=True`` and the call raised
-            :class:`APIConnectionError`.
+            The parsed response (optionally coerced), or ``None`` when a
+            telemetry write failed and ``fail_open`` is true. That failure is
+            logged on the ``axonpush.publisher`` logger.
 
         Raises:
-            AxonPushError: When the call fails and ``fail_open`` is false
-                (or the failure is not a connection error).
+            AxonPushError: When a read or management call fails, or a
+                telemetry write fails and ``fail_open`` is false.
         """
         try:
             response = call_with_retries_sync(
@@ -200,16 +261,30 @@ class AxonPush:
                 client=self._client,
                 max_retries=self._settings.max_retries,
                 timeout=self._settings.timeout,
+                retry_safe=_is_idempotent(op, kwargs.get("body")),
                 **kwargs,
             )
-        except APIConnectionError:
-            if self._settings.fail_open:
+        except Exception as exc:
+            if self._settings.fail_open and _op_name(op) in _TELEMETRY_WRITES:
+                _log_publish_failure(exc)
                 return None
             raise
         parsed = getattr(response, "parsed", response)
         if _coerce is not None and parsed is not None:
             return _coerce(parsed)
         return parsed
+
+    def _send_events(self, path: str, content: bytes, environment: str | None) -> Any:
+        """Post encoded events once, raising on failure. The publisher owns retries."""
+        with environment_header(environment):
+            return call_with_retries_sync(
+                raw_ingest,
+                client=self._client,
+                max_retries=0,
+                timeout=self._settings.timeout,
+                path=path,
+                content=content,
+            )
 
     def observe(
         self,
@@ -232,8 +307,8 @@ class AxonPush:
         ``occurred_at`` when absent, and the bound trace id when there is one.
         Attribute keys the workspace has not declared are dropped by the
         server and listed in the report's ``dropped``. Nothing is sent unless
-        this is called. Returns ``None`` when fail-open swallowed a
-        connection error.
+        this is called. Returns ``None`` when the write failed and
+        ``fail_open`` is on.
         """
         params: ObserveParams = {"event": event}
         for key, value in (
@@ -292,11 +367,22 @@ class AxonPush:
         return self.identify(workspace_id, entity, id, traits)
 
     def close(self) -> None:
-        """Close the underlying HTTP client. Idempotent."""
+        """Send what integrations have queued, then close the HTTP client. Idempotent.
+
+        Background publishers built on this client are closed with it. They share
+        one budget, the longest ``shutdown_timeout`` among them (2 seconds by
+        default), and what is left after it is counted and logged.
+        """
         if self._closed:
             return
-        self._client.get_httpx_client().close()
-        self._closed = True
+        try:
+            if self._publishers:
+                from axonpush.integrations._publisher import close_publishers
+
+                close_publishers(self._publishers, with_client=True)
+        finally:
+            self._client.get_httpx_client().close()
+            self._closed = True
 
     def __enter__(self) -> "AxonPush":
         return self
@@ -312,13 +398,8 @@ class AxonPush:
 
     @property
     def audit(self) -> Audit:
-        """Typed audit operations (lazy import)."""
+        """Log of admin actions and its integrity check (lazy import)."""
         return cast("Audit", self._resource("audit", "Audit"))
-
-    @property
-    def audit_product(self) -> AuditProduct:
-        """Typed audit operations (lazy import)."""
-        return cast("AuditProduct", self._resource("audit_product", "AuditProduct"))
 
     @property
     def workspaces(self) -> Workspaces:
@@ -434,7 +515,13 @@ class AsyncAxonPush:
         max_retries: int | None = None,
         fail_open: bool | None = None,
         redact_keys: list[str] | None = None,
+        http_client: httpx.AsyncClient | None = None,
+        content_capture_mode: str | None = None,
+        max_content_length: int | None = None,
     ) -> None:
+        _warn_ignored(
+            content_capture_mode=content_capture_mode, max_content_length=max_content_length
+        )
         self._settings = _build_settings(
             api_key=api_key,
             tenant_id=tenant_id,
@@ -445,6 +532,7 @@ class AsyncAxonPush:
             fail_open=fail_open,
             redact_keys=redact_keys,
         )
+        self._http_client = http_client
         self._client: AuthenticatedClient | None = None
         # Reference to the asyncio loop the cached _client is bound to. We
         # compare with `is` not `id()` because Python may reuse a closed
@@ -452,6 +540,7 @@ class AsyncAxonPush:
         # exact case this fix is here to handle. Holding a strong ref is
         # safe: we always overwrite it, so at most one loop is retained.
         self._client_loop: Any = None
+        self._publishers: WeakSet[AsyncBackgroundPublisher] = WeakSet()
         self._closed = False
 
     def _get_client(self) -> "AuthenticatedClient":
@@ -476,9 +565,11 @@ class AsyncAxonPush:
             current_loop = asyncio.get_running_loop()
         except RuntimeError:
             current_loop = None
-        if self._client is not None and self._client_loop is current_loop:
+        if self._client is not None and (
+            self._client_loop is current_loop or self._http_client is not None
+        ):
             return self._client
-        self._client = build_async_client(self._settings)
+        self._client = build_async_client(self._settings, self._http_client)
         self._client_loop = current_loop
         return self._client
 
@@ -489,7 +580,7 @@ class AsyncAxonPush:
 
     @property
     def fail_open(self) -> bool:
-        """Whether the facade swallows :class:`APIConnectionError`."""
+        """Whether a failed telemetry write is logged instead of raised."""
         return self._settings.fail_open
 
     @property
@@ -524,16 +615,39 @@ class AsyncAxonPush:
                 client=client,
                 max_retries=self._settings.max_retries,
                 timeout=self._settings.timeout,
+                retry_safe=_is_idempotent(op, kwargs.get("body")),
                 **kwargs,
             )
-        except APIConnectionError:
-            if self._settings.fail_open:
+        except Exception as exc:
+            if self._settings.fail_open and _op_name(op) in _TELEMETRY_WRITES:
+                _log_publish_failure(exc)
                 return None
             raise
         parsed = getattr(response, "parsed", response)
         if _coerce is not None and parsed is not None:
             return _coerce(parsed)
         return parsed
+
+    async def _send_events(self, path: str, content: bytes, environment: str | None) -> Any:
+        """Post encoded events once, raising on failure. The publisher owns retries."""
+        with environment_header(environment):
+            return await call_with_retries_async(
+                raw_ingest,
+                client=self._get_client(),
+                max_retries=0,
+                timeout=self._settings.timeout,
+                path=path,
+                content=content,
+            )
+
+    def _sync_twin(self) -> AxonPush:
+        """A synchronous client with the same settings, for work off the event loop."""
+        twin = AxonPush.__new__(AxonPush)
+        twin._settings = self._settings
+        twin._client = build_sync_client(self._settings)
+        twin._publishers = WeakSet()
+        twin._closed = False
+        return twin
 
     async def observe(
         self,
@@ -556,8 +670,8 @@ class AsyncAxonPush:
         ``occurred_at`` when absent, and the bound trace id when there is one.
         Attribute keys the workspace has not declared are dropped by the
         server and listed in the report's ``dropped``. Nothing is sent unless
-        this is called. Returns ``None`` when fail-open swallowed a
-        connection error.
+        this is called. Returns ``None`` when the write failed and
+        ``fail_open`` is on.
         """
         params: ObserveParams = {"event": event}
         for key, value in (
@@ -616,14 +730,22 @@ class AsyncAxonPush:
         return await self.identify(workspace_id, entity, id, traits)
 
     async def close(self) -> None:
-        """Close the underlying HTTP client on the current loop. Idempotent.
+        """Send what integrations have queued, then close the HTTP client. Idempotent.
 
+        Async publishers built on this client are closed with it, within 2 seconds.
         Only closes the client bound to the current running loop (if any).
         Clients bound to closed loops are unreachable; their sockets are
         reclaimed by GC.
         """
         if self._closed:
             return
+        try:
+            await asyncio.gather(*(pub._close_with_client() for pub in list(self._publishers)))
+        finally:
+            await self._close_http()
+            self._closed = True
+
+    async def _close_http(self) -> None:
         client = self._client
         try:
             current_loop = asyncio.get_running_loop()
@@ -637,7 +759,6 @@ class AsyncAxonPush:
                 pass
             self._client = None
             self._client_loop = None
-        self._closed = True
 
     aclose = close
 
@@ -655,13 +776,8 @@ class AsyncAxonPush:
 
     @property
     def audit(self) -> AsyncAudit:
-        """Typed audit operations (lazy import)."""
+        """Log of admin actions and its integrity check (lazy import)."""
         return cast("AsyncAudit", self._resource("audit", "AsyncAudit"))
-
-    @property
-    def audit_product(self) -> AsyncAuditProduct:
-        """Typed audit operations (lazy import)."""
-        return cast("AsyncAuditProduct", self._resource("audit_product", "AsyncAuditProduct"))
 
     @property
     def workspaces(self) -> AsyncWorkspaces:

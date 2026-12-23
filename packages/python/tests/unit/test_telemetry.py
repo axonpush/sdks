@@ -3,6 +3,11 @@
 from __future__ import annotations
 
 import json
+import socket
+import subprocess
+import sys
+import threading
+import time
 
 import pytest
 
@@ -10,11 +15,16 @@ pytest.importorskip("opentelemetry.sdk.trace")
 pytest.importorskip("opentelemetry.exporter.otlp.proto.http.trace_exporter")
 
 from opentelemetry.sdk.trace import TracerProvider  # noqa: E402
-from opentelemetry.sdk.trace.export import SimpleSpanProcessor, SpanExportResult  # noqa: E402
+from opentelemetry.sdk.trace.export import (  # noqa: E402
+    BatchSpanProcessor,
+    SimpleSpanProcessor,
+    SpanExportResult,
+)
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import (  # noqa: E402
     InMemorySpanExporter,
 )
 
+from axonpush import AxonPush  # noqa: E402
 import axonpush.telemetry.core as telemetry  # noqa: E402
 from axonpush.telemetry import (  # noqa: E402
     configure_telemetry,
@@ -125,6 +135,131 @@ def test_idempotent_processor_install():
     )
     after = len(provider._active_span_processor._span_processors)
     assert after == before + 1
+
+
+def _configure(provider, **overrides):
+    options = {"base_url": "https://a.co", "api_key": "ak", "channel_id": "ch"}
+    return configure_telemetry(tracer_provider=provider, **{**options, **overrides})
+
+
+def _span(provider):
+    with provider.get_tracer("t").start_as_current_span("s"):
+        pass
+
+
+def test_second_configure_returns_the_installed_processor(monkeypatch):
+    exported = []
+
+    def export(self, spans):
+        exported.extend(spans)
+        return SpanExportResult.SUCCESS
+
+    monkeypatch.setattr(telemetry.OTLPSpanExporter, "export", export)
+    provider = TracerProvider()
+    first, second = _configure(provider), _configure(provider)
+    assert second._processor is first._processor
+    _span(provider)
+    assert second.flush() is True
+    assert len(exported) == 1
+
+
+def test_configure_after_shutdown_installs_a_live_processor():
+    provider = TracerProvider()
+    first = _configure(provider)
+    first.shutdown()
+    first.shutdown()
+    assert first.flush() is False
+    second = _configure(provider)
+    assert second._processor is not first._processor
+    assert second.flush() is True
+
+
+def test_public_tokens_use_their_own_header(exporter_options):
+    _configure(TracerProvider(), api_key="pt_synthetic")
+    assert exporter_options["headers"]["X-Public-Token"] == "pt_synthetic"
+    assert "X-API-Key" not in exporter_options["headers"]
+
+
+def test_environment_is_sent_for_an_existing_provider(monkeypatch, exporter_options):
+    _configure(TracerProvider(), environment="staging")
+    assert exporter_options["headers"]["X-Axonpush-Environment"] == "staging"
+    monkeypatch.setenv("AXONPUSH_ENVIRONMENT", "from-env")
+    _configure(TracerProvider())
+    assert exporter_options["headers"]["X-Axonpush-Environment"] == "from-env"
+    client = AxonPush(api_key="ak", base_url="https://a.co", environment="from-client")
+    _configure(TracerProvider(), client=client)
+    assert exporter_options["headers"]["X-Axonpush-Environment"] == "from-client"
+
+
+def test_timeout_and_batch_settings_reach_the_exporter(monkeypatch, exporter_options):
+    seen = {}
+    original = BatchSpanProcessor.__init__
+
+    def init(self, exporter, **options):
+        seen.update(options)
+        original(self, exporter, **options)
+
+    monkeypatch.setattr(BatchSpanProcessor, "__init__", init)
+    _configure(
+        TracerProvider(),
+        timeout=3,
+        max_queue_size=64,
+        max_export_batch_size=8,
+        schedule_delay_millis=250,
+    )
+    assert exporter_options["timeout"] == 3
+    assert seen == {"max_queue_size": 64, "max_export_batch_size": 8, "schedule_delay_millis": 250}
+
+
+def test_flush_reports_a_failed_export(monkeypatch):
+    monkeypatch.setattr(
+        telemetry.OTLPSpanExporter, "export", lambda *args: SpanExportResult.FAILURE
+    )
+    provider = TracerProvider()
+    handle = _configure(provider)
+    _span(provider)
+    assert handle.flush() is False
+    assert handle.flush() is True
+
+
+def test_flush_and_shutdown_keep_to_their_budget(monkeypatch):
+    release = threading.Event()
+
+    def export(self, spans):
+        release.wait(20)
+        return SpanExportResult.SUCCESS
+
+    monkeypatch.setattr(telemetry.OTLPSpanExporter, "export", export)
+    monkeypatch.setattr(telemetry, "_SHUTDOWN_TIMEOUT_S", 0.2)
+    provider = TracerProvider()
+    handle = _configure(provider)
+    _span(provider)
+    started = time.monotonic()
+    assert handle.flush(200) is False
+    handle.shutdown()
+    assert time.monotonic() - started < 2
+    release.set()
+
+
+def test_exit_is_bounded_when_the_collector_hangs():
+    with socket.socket() as listener:
+        listener.bind(("127.0.0.1", 0))
+        listener.listen(8)
+        code = f"""
+import time
+import axonpush.telemetry.core as core
+core._SHUTDOWN_TIMEOUT_S = 0.5
+handle = core.configure_telemetry(
+    base_url="http://127.0.0.1:{listener.getsockname()[1]}", api_key="ak_x", channel_id="ch"
+)
+with handle.tracer().start_as_current_span("s"):
+    pass
+print(time.time())
+"""
+        done = subprocess.run(
+            [sys.executable, "-c", code], capture_output=True, text=True, timeout=60, check=True
+        )
+        assert time.time() - float(done.stdout) < 4
 
 
 def test_attaches_to_existing_global_provider(monkeypatch):

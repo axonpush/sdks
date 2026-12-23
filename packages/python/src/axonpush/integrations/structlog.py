@@ -57,9 +57,9 @@ from axonpush.integrations._otel_payload import (
     severity_from_text,
 )
 from axonpush.integrations._publisher import (
-    BackgroundPublisher,
     DEFAULT_QUEUE_SIZE,
     DEFAULT_SHUTDOWN_TIMEOUT_S,
+    build_publisher,
     detect_serverless,
     flush_after_invocation,
     in_publisher_path,
@@ -68,7 +68,6 @@ from axonpush.integrations._utils import (
     build_resource,
     coerce_channel_id,
     fire_and_forget,
-    is_async_client,
     log_trace_ids,
 )
 from axonpush.models import EventType
@@ -114,17 +113,7 @@ class _AxonPushStructlogProcessor:
         self._event_type = EventType.APP_LOG if source == "app" else EventType.AGENT_LOG
         self._resource = build_resource(service_name, service_version, environment)
 
-        if resolved_mode == "background":
-            if is_async_client(client):
-                self._publisher: Optional[BackgroundPublisher] = None
-            else:
-                self._publisher = BackgroundPublisher(
-                    client,  # type: ignore[arg-type]
-                    queue_size=queue_size,
-                    shutdown_timeout=shutdown_timeout,
-                )
-        else:
-            self._publisher = None
+        self._publisher = build_publisher(client, resolved_mode, queue_size, shutdown_timeout)
 
         serverless = detect_serverless()
         if serverless is not None and self._publisher is not None:
@@ -155,17 +144,10 @@ class _AxonPushStructlogProcessor:
             return event_dict
         try:
             publish_kwargs = self._build_publish_kwargs(method_name, event_dict)
-        except Exception as exc:
-            _internal_logger.warning("AxonPush structlog processor failed: %s", exc)
-            return event_dict
-
-        if self._publisher is not None:
-            self._publisher.submit(publish_kwargs)
-            return event_dict
-
-        try:
-            result = self._client.events.publish(**publish_kwargs)
-            fire_and_forget(result)
+            if self._publisher is not None:
+                self._publisher.submit(publish_kwargs)
+            else:
+                fire_and_forget(self._client.events.publish(**publish_kwargs))
         except Exception as exc:
             _internal_logger.warning("AxonPush structlog processor failed: %s", exc)
 

@@ -63,7 +63,8 @@ class APIConnectionError(RetryableError):
     """Raised when the SDK cannot reach the AxonPush API.
 
     Covers DNS failures, connection refused, read timeouts and similar
-    transport-layer faults. The facade swallows this when ``fail_open=True``.
+    transport-layer faults. Telemetry writes log it instead of raising when
+    ``fail_open`` is true.
     """
 
 

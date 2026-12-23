@@ -25,8 +25,6 @@ Usage::
 from __future__ import annotations
 
 import logging
-from contextlib import asynccontextmanager
-from collections.abc import AsyncIterator
 from typing import TYPE_CHECKING, Any, Dict, Literal, Optional, Union
 
 try:
@@ -37,8 +35,7 @@ except ImportError:
         "Install it with: pip install axonpush[openai-agents]"
     ) from None
 
-from axonpush._evidence_context import task_metadata
-from axonpush._tracing import get_or_create_trace
+from axonpush._tracing import _ambient_trace
 from axonpush.integrations import _genai
 from axonpush.integrations._publisher import (
     AsyncBackgroundPublisher,
@@ -47,7 +44,6 @@ from axonpush.integrations._publisher import (
 )
 from axonpush.integrations._utils import coerce_channel_id
 from axonpush.models import EventType
-from axonpush.integrations._task_lifecycle import TaskBoundary, declared_task
 
 if TYPE_CHECKING:
     from axonpush.client import AsyncAxonPush
@@ -74,7 +70,7 @@ class AxonPushRunHooks(RunHooks[Any]):
         self._client = client
         self._channel_id = coerce_channel_id(channel_id)
         self._default_agent_id = agent_id
-        self._trace = get_or_create_trace(trace_id)
+        self._trace = _ambient_trace(trace_id)
 
         resolved_mode = mode or "background"
         if resolved_mode == "rq":
@@ -83,17 +79,6 @@ class AxonPushRunHooks(RunHooks[Any]):
             self._publisher = AsyncBackgroundPublisher(client, max_pending=max_pending)
         else:
             self._publisher = None
-
-    @asynccontextmanager
-    async def task(self, goal: str) -> AsyncIterator[str]:
-        """Await the complete Runner call/stream here; handoffs do not end the task."""
-
-        def emit(boundary: TaskBoundary) -> None:
-            kind, payload, metadata = boundary
-            self._publish(kind, EventType.CUSTOM, payload, extra_metadata=metadata)
-
-        with declared_task(goal, emit) as task_id:
-            yield task_id
 
     async def on_agent_start(self, context: RunContextWrapper[Any], agent: Agent[Any]) -> None:
         agent_name = getattr(agent, "name", None) or self._default_agent_id or "openai-agent"
@@ -217,7 +202,6 @@ class AxonPushRunHooks(RunHooks[Any]):
         payload: Dict[str, Any],
         *,
         agent_id: Optional[str] = None,
-        extra_metadata: Optional[Dict[str, Any]] = None,
     ) -> None:
         try:
             publish_kwargs: Dict[str, Any] = {
@@ -229,11 +213,7 @@ class AxonPushRunHooks(RunHooks[Any]):
                 "trace_id": self._trace.trace_id,
                 "span_id": self._trace.next_span_id(),
                 "event_type": event_type,
-                "metadata": {
-                    "framework": "openai-agents",
-                    **task_metadata(),
-                    **(extra_metadata or {}),
-                },
+                "metadata": {"framework": "openai-agents"},
             }
 
             if self._publisher is not None:

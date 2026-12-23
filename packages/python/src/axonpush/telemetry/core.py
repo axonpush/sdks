@@ -2,7 +2,7 @@
 
 Emits real OTLP over HTTP to the AxonPush ingest endpoint
 (``POST {base}/v1/traces``), routed by the ``X-Axonpush-Channel`` header
-and authed by ``X-API-Key``. Spans follow the GenAI semantic conventions
+and authed by ``X-API-Key`` (``X-Public-Token`` for ``pt_`` tokens). Spans follow the GenAI semantic conventions
 so they are portable to any OTLP backend, not just AxonPush.
 
 Unlike :mod:`axonpush.integrations.otel` (which converts spans to
@@ -40,8 +40,10 @@ from __future__ import annotations
 import json
 import logging as _stdlib_logging
 import os
+import threading
 from contextlib import contextmanager
 from typing import TYPE_CHECKING, Any, Callable, Iterator, Optional, Sequence, Tuple
+from weakref import WeakKeyDictionary
 
 try:
     from opentelemetry import trace as _trace_api
@@ -49,7 +51,7 @@ try:
     from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
     from opentelemetry.sdk.resources import Resource
     from opentelemetry.sdk.trace import TracerProvider
-    from opentelemetry.sdk.trace.export import BatchSpanProcessor
+    from opentelemetry.sdk.trace.export import BatchSpanProcessor, SpanExporter, SpanExportResult
 except ImportError:
     raise ImportError(
         "axonpush.telemetry requires the 'otel' extra. Install it with: pip install axonpush[otel]"
@@ -72,10 +74,13 @@ __all__ = [
 
 _internal_logger = _stdlib_logging.getLogger("axonpush")
 
-#: Guards against attaching our processor to the same (endpoint, channel)
-#: twice — e.g. when ``configure_telemetry`` is called from multiple modules
-#: that all reuse the global provider.
-_INSTALLED: set[tuple[int, str, Optional[str], int]] = set()
+_SHUTDOWN_TIMEOUT_S = 5.0
+
+#: Live processors per provider, so that a second ``configure_telemetry`` call
+#: for the same destination returns the processor that receives the spans.
+_INSTALLED: "WeakKeyDictionary[TracerProvider, dict[tuple[Any, ...], _SpanProcessor]]" = (
+    WeakKeyDictionary()
+)
 
 
 class TelemetryHandle:
@@ -85,7 +90,7 @@ class TelemetryHandle:
         self,
         *,
         provider: TracerProvider,
-        processor: BatchSpanProcessor,
+        processor: "_SpanProcessor",
         owns_provider: bool,
         settings: Settings,
     ) -> None:
@@ -97,16 +102,16 @@ class TelemetryHandle:
     def flush(self, timeout_ms: int = 2000) -> bool:
         """Block until buffered spans are exported, or until ``timeout_ms``.
 
-        Returns ``True`` if the flush completed within the timeout. Call this
+        Returns ``True`` if the spans were exported within the timeout, and
+        ``False`` when it ran out or the server did not accept them. Call this
         at the end of each invocation on serverless platforms where the
         container is frozen between calls.
         """
         return bool(self._processor.force_flush(timeout_ms))
 
     def shutdown(self) -> None:
-        """Flush and stop the processor. Idempotent."""
-        shutdown: Callable[[], None] = self._processor.shutdown
-        shutdown()
+        """Flush for at most 5 seconds, then stop the processor. Idempotent."""
+        self._processor.shutdown()
 
     def tracer(self, name: str = "axonpush") -> "Tracer":
         """Return a tracer from the underlying provider."""
@@ -125,17 +130,31 @@ def configure_telemetry(
     tracer_provider: Optional[TracerProvider] = None,
     client: Any = None,
     redact_keys: Optional[Sequence[str]] = None,
+    timeout: Optional[float] = None,
+    max_queue_size: Optional[int] = None,
+    max_export_batch_size: Optional[int] = None,
+    schedule_delay_millis: Optional[float] = None,
 ) -> TelemetryHandle:
     """Install an OTLP span processor that ships GenAI spans to AxonPush.
 
-    Resolution order for ``base_url`` / ``api_key`` / ``channel_id`` is
-    argument, then the matching ``AXONPUSH_*`` environment variable.
+    Resolution order for ``base_url`` / ``api_key`` / ``channel_id`` /
+    ``environment`` is argument, then ``client``, then the matching
+    ``AXONPUSH_*`` environment variable.
+
+    ``environment`` is sent as ``X-Axonpush-Environment`` with every export, so
+    it also applies when the provider already exists. ``timeout`` limits one
+    export in seconds, retries included. ``max_queue_size``,
+    ``max_export_batch_size`` and ``schedule_delay_millis`` configure the batch
+    processor. All four fall back to the standard ``OTEL_*`` variables.
+
+    A second call for the same provider and destination returns a handle on the
+    processor that is already installed and leaves its settings as they are.
 
     Provider selection:
-        * ``tracer_provider`` given — attach to it.
-        * global provider is already a real SDK ``TracerProvider`` — attach
+        * ``tracer_provider`` given: attach to it.
+        * global provider is already a real SDK ``TracerProvider``: attach
           our processor to it (never replace).
-        * otherwise — create a new provider with a resource describing the
+        * otherwise: create a new provider with a resource describing the
           service and set it as the global provider.
 
     The returned :class:`TelemetryHandle` carries ``redact_keys`` for use by
@@ -151,6 +170,10 @@ def configure_telemetry(
     if client is not None:
         settings_kwargs.setdefault("base_url", client._settings.base_url)
         settings_kwargs.setdefault("api_key", client._settings.api_key)
+        if environment is None:
+            environment = client._settings.environment
+    if environment is not None:
+        settings_kwargs["environment"] = environment
     settings = Settings(**settings_kwargs)
     base = str(settings.base_url).rstrip("/")
     resolved_api_key = settings.api_key.get_secret_value() if settings.api_key else None
@@ -160,7 +183,7 @@ def configure_telemetry(
     provider, owns_provider = _resolve_provider(
         tracer_provider,
         service_name=service_name,
-        environment=environment,
+        environment=settings.environment,
         service_version=service_version,
     )
 
@@ -169,14 +192,19 @@ def configure_telemetry(
         endpoint=endpoint,
         api_key=resolved_api_key,
         channel_id=resolved_channel,
+        environment=settings.environment,
         client=client,
+        timeout=timeout,
+        max_queue_size=max_queue_size,
+        max_export_batch_size=max_export_batch_size,
+        schedule_delay_millis=schedule_delay_millis,
     )
 
     if detect_serverless() is not None:
         _internal_logger.info(
             "AxonPush telemetry detected a serverless host. The batch "
             "processor's atexit flush is unreliable when the container is "
-            "frozen — call handle.flush() at the end of each invocation."
+            "frozen. Call handle.flush() at the end of each invocation."
         )
 
     return TelemetryHandle(
@@ -213,17 +241,84 @@ def _resolve_provider(
     return provider, True
 
 
-class _ContextBatchSpanProcessor(BatchSpanProcessor):
-    def __init__(self, exporter: OTLPSpanExporter, client: Any) -> None:
-        super().__init__(exporter)
+class _Exporter(SpanExporter):
+    """Counts failed exports, which OpenTelemetry logs but never reports back."""
+
+    def __init__(self, exporter: OTLPSpanExporter) -> None:
+        self._exporter = exporter
+        self._stopped = False
+        self.failures = 0
+
+    def export(self, spans: Any) -> SpanExportResult:
+        try:
+            result: SpanExportResult = self._exporter.export(spans)
+        except Exception:
+            self.failures += 1
+            raise
+        if result is not SpanExportResult.SUCCESS:
+            self.failures += 1
+        return result
+
+    def shutdown(self) -> None:
+        if not self._stopped:
+            self._stopped = True
+            shutdown: Callable[[], None] = self._exporter.shutdown
+            shutdown()
+
+    def force_flush(self, timeout_millis: int = 30000) -> bool:
+        return True
+
+
+def _run_within(task: Callable[[], object], seconds: float) -> bool:
+    """Run ``task`` on a daemon thread and stop waiting for it after ``seconds``."""
+    thread = threading.Thread(target=task, name="axonpush-telemetry", daemon=True)
+    try:
+        thread.start()
+    except RuntimeError:
+        # Python refuses new threads late in interpreter shutdown.
+        return False
+    thread.join(seconds)
+    return not thread.is_alive()
+
+
+class _SpanProcessor(BatchSpanProcessor):
+    """A batch processor whose flush and shutdown keep to their time budget.
+
+    OpenTelemetry's ``force_flush`` ignores its timeout, and its ``shutdown``
+    waits up to 30 seconds.
+    """
+
+    def __init__(self, exporter: OTLPSpanExporter, client: Any, **options: Any) -> None:
+        self._failures = _Exporter(exporter)
+        super().__init__(self._failures, **options)
         self._context_client = client
+        self.closed = False
 
     def on_start(self, span: Any, parent_context: Any = None) -> None:
-        from axonpush.request_context import current_context, attributes
+        if self._context_client is not None:
+            from axonpush.request_context import attributes, current_context
 
-        for key, value in attributes(current_context(self._context_client)).items():
-            span.set_attribute(key, json.dumps(value) if isinstance(value, dict) else value)
+            for key, value in attributes(current_context(self._context_client)).items():
+                span.set_attribute(key, json.dumps(value) if isinstance(value, dict) else value)
         super().on_start(span, parent_context)
+
+    def force_flush(self, timeout_millis: Optional[int] = None) -> bool:
+        if self.closed:
+            return False
+        budget = _SHUTDOWN_TIMEOUT_S if timeout_millis is None else timeout_millis / 1000
+        failures = self._failures.failures
+        finished = _run_within(super().force_flush, budget)
+        return finished and self._failures.failures == failures
+
+    def shutdown(self) -> None:
+        if self.closed:
+            return
+        self.closed = True
+        if not _run_within(super().shutdown, _SHUTDOWN_TIMEOUT_S):
+            _internal_logger.warning(
+                "axonpush telemetry stopped before every span was exported; spans may be lost"
+            )
+            self._failures.shutdown()
 
 
 def _install_processor(
@@ -232,14 +327,26 @@ def _install_processor(
     endpoint: str,
     api_key: Optional[str],
     channel_id: Optional[str],
+    environment: Optional[str] = None,
     client: Any = None,
-) -> BatchSpanProcessor:
-    key = (id(provider), endpoint, channel_id, id(client))
+    timeout: Optional[float] = None,
+    max_queue_size: Optional[int] = None,
+    max_export_batch_size: Optional[int] = None,
+    schedule_delay_millis: Optional[float] = None,
+) -> _SpanProcessor:
+    key = (endpoint, api_key, channel_id, environment, id(client))
+    installed = _INSTALLED.setdefault(provider, {})
+    existing = installed.get(key)
+    if existing is not None and not existing.closed:
+        return existing
+
     headers: dict[str, str] = {}
     if api_key is not None:
-        headers["X-API-Key"] = api_key
+        headers["X-Public-Token" if api_key.startswith("pt_") else "X-API-Key"] = api_key
     if channel_id is not None:
         headers["X-Axonpush-Channel"] = channel_id
+    if environment is not None:
+        headers["X-Axonpush-Environment"] = environment
 
     # The exporter uses requests, whose default redirects retain X-API-Key.
     # Native Session limits stop before dispatching to any redirect target.
@@ -251,22 +358,18 @@ def _install_processor(
         session=session,
         endpoint=endpoint,
         headers=headers,
+        timeout=timeout,
         compression=Compression.Gzip,
     )
-    processor = (
-        _ContextBatchSpanProcessor(exporter, client)
-        if client is not None
-        else BatchSpanProcessor(exporter)
+    processor = _SpanProcessor(
+        exporter,
+        client,
+        max_queue_size=max_queue_size,
+        max_export_batch_size=max_export_batch_size,
+        schedule_delay_millis=schedule_delay_millis,
     )
-
-    if key not in _INSTALLED:
-        provider.add_span_processor(processor)
-        _INSTALLED.add(key)
-    else:
-        _internal_logger.debug(
-            "AxonPush telemetry already installed for %s; skipping duplicate processor.",
-            key,
-        )
+    provider.add_span_processor(processor)
+    installed[key] = processor
     return processor
 
 

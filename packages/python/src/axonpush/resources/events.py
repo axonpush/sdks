@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+import json
 from uuid import uuid4
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from datetime import datetime
 from typing import TYPE_CHECKING, Any
 
@@ -17,8 +18,7 @@ from axonpush._internal.api.models import (
 )
 from axonpush._internal.api.types import UNSET
 from axonpush._internal.transport import environment_header
-from axonpush._tracing import active_otel_span_ids, current_trace, get_or_create_trace
-from axonpush._evidence_context import task_metadata
+from axonpush._tracing import active_otel_span_ids, current_trace, _ambient_trace
 from axonpush.request_context import capture_event
 from axonpush.models import Event, EventType
 
@@ -62,7 +62,7 @@ def _build_event_body(
     otel = active_otel_span_ids() if trace_id is None and current_trace() is None else None
     if parent_span_id is None and otel is not None:
         parent_span_id = otel[1]
-    trace = get_or_create_trace(trace_id)
+    trace = _ambient_trace(trace_id)
     resolved_trace = trace.trace_id
     resolved_span = span_id if span_id is not None else trace.next_span_id()
 
@@ -70,10 +70,7 @@ def _build_event_body(
     payload_dto.additional_properties = dict(redact(payload) if redact is not None else payload)
 
     metadata_dto: EventBodyMetadata | object = UNSET
-    canonical_metadata = {
-        **({} if "axonpush.run_seq" in (metadata or {}) else task_metadata()),
-        **(metadata or {}),
-    }
+    canonical_metadata = dict(metadata or {})
     if agent_name is not None:
         canonical_metadata["gen_ai.agent.name"] = agent_name
     if prompt_id is not None:
@@ -101,6 +98,28 @@ def _build_event_body(
         event_type=_coerce_event_type(event_type),  # type: ignore[arg-type]
         metadata=metadata_dto,  # type: ignore[arg-type]
     )
+
+
+_OPTIONAL_BODY_FIELDS = (
+    "agent_id",
+    "trace_id",
+    "span_id",
+    "parent_span_id",
+    "dedup_key",
+    "event_type",
+    "metadata",
+    "prompt_id",
+    "prompt_version_id",
+)
+
+
+def encode_event(client: object, params: Mapping[str, Any]) -> tuple[bytes, str | None]:
+    """Encode ``publish`` arguments once for delivery: the JSON body and its environment."""
+    fields = {**dict.fromkeys(_OPTIONAL_BODY_FIELDS), **params}
+    environment = fields.pop("environment", None)
+    body = _build_event_body(redact=_client_redactor(client), **fields)
+    text = json.dumps(body.to_dict(), ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+    return text.encode("utf-8", "replace"), environment
 
 
 def _client_redactor(client: object) -> Callable[[Any], Any] | None:
@@ -156,11 +175,11 @@ class Events:
 
         Returns:
             The :class:`Event` ingest ack (``event_id`` + ``status``), or
-            ``None`` if ``fail_open`` swallowed a transport error.
+            ``None`` when the write failed and ``fail_open`` is on.
 
         Raises:
-            AxonPushError: For API errors; connection failures also raise when
-                ``fail_open`` is False.
+            AxonPushError: When the write fails and ``fail_open`` is False.
+            ValueError: When the event contradicts the bound request context.
         """
         context_params = capture_event(
             self._client, {"metadata": metadata, "environment": environment, "payload": payload}
@@ -240,8 +259,7 @@ class Events:
             attr_value: Attribute value to match.
 
         Returns:
-            A :class:`SearchEventsOutputBody` (``events`` list) or ``None`` on
-            fail-open.
+            A :class:`SearchEventsOutputBody` (``events`` list).
         """
         kwargs = _filter_kwargs(
             {

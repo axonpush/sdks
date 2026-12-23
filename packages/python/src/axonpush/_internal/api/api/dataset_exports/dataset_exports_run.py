@@ -28,7 +28,7 @@ def _get_kwargs(
 def _parse_response(
     *, client: AuthenticatedClient | Client, response: httpx.Response
 ) -> DatasetExportRunDTO | ErrorModel:
-    if response.status_code == 202:
+    if response.is_success:
         response_202 = DatasetExportRunDTO.from_dict(response.json())
 
         return response_202
@@ -45,7 +45,9 @@ def _build_response(
         status_code=HTTPStatus(response.status_code),
         content=response.content,
         headers=response.headers,
-        parsed=_parse_response(client=client, response=response),
+        parsed=None
+        if response.is_success and not response.content
+        else _parse_response(client=client, response=response),
     )
 
 

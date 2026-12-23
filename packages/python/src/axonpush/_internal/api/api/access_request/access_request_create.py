@@ -53,7 +53,7 @@ def _get_kwargs(
 def _parse_response(
     *, client: AuthenticatedClient | Client, response: httpx.Response
 ) -> CreateOutputBody2 | ErrorModel:
-    if response.status_code == 201:
+    if response.is_success:
         response_201 = CreateOutputBody2.from_dict(response.json())
 
         return response_201
@@ -70,7 +70,9 @@ def _build_response(
         status_code=HTTPStatus(response.status_code),
         content=response.content,
         headers=response.headers,
-        parsed=_parse_response(client=client, response=response),
+        parsed=None
+        if response.is_success and not response.content
+        else _parse_response(client=client, response=response),
     )
 
 

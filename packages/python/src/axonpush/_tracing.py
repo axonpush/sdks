@@ -15,7 +15,7 @@ import hashlib
 import secrets
 import uuid
 from contextvars import ContextVar, Token
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 _current_trace: ContextVar["TraceContext | None"] = ContextVar("_current_trace", default=None)
 
@@ -52,9 +52,12 @@ class TraceContext:
     Attributes:
         trace_id: A W3C 32-hex trace id. Generated automatically when not supplied,
             from the active OpenTelemetry span when there is one.
+        implicit: True when the SDK created the context for its own events and
+            nobody asked for it. It must not tie unrelated runs together.
     """
 
     trace_id: str = field(default_factory=_new_trace_id)
+    implicit: bool = field(default=False, repr=False, compare=False)
 
     def next_span_id(self) -> str:
         """Return a fresh W3C-compatible span identifier.
@@ -100,10 +103,21 @@ def get_or_create_trace(trace_id: str | None = None) -> TraceContext:
         return ctx
 
     existing = _current_trace.get()
-    if existing is not None:
+    if existing is not None and not existing.implicit:
         return existing
 
-    ctx = TraceContext()
+    ctx = replace(existing, implicit=False) if existing is not None else TraceContext()
+    _current_trace.set(ctx)
+    return ctx
+
+
+def _ambient_trace(trace_id: str | None = None) -> TraceContext:
+    """``get_or_create_trace`` for the SDK's own events: a new context is marked implicit."""
+    existing = _current_trace.get()
+    if existing is not None and trace_id in (None, existing.trace_id):
+        return existing
+    implicit = existing is None or existing.implicit
+    ctx = TraceContext(implicit=implicit) if trace_id is None else TraceContext(trace_id, implicit)
     _current_trace.set(ctx)
     return ctx
 

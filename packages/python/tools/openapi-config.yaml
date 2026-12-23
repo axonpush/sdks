@@ -6,4 +6,5 @@ content_type_overrides:
   application/json: "application/json"
 post_hooks:
   - "ruff check --fix --exit-zero --select I --line-length 88"
+  - "python ../tools/postprocess-generated.py"
   - "ruff format --line-length 88"

@@ -55,9 +55,9 @@ from axonpush.integrations._otel_payload import (
     severity_from_python_level,
 )
 from axonpush.integrations._publisher import (
-    BackgroundPublisher,
     DEFAULT_QUEUE_SIZE,
     DEFAULT_SHUTDOWN_TIMEOUT_S,
+    build_publisher,
     detect_serverless,
     flush_after_invocation,
     in_publisher_path,
@@ -66,7 +66,6 @@ from axonpush.integrations._utils import (
     build_resource,
     coerce_channel_id,
     fire_and_forget,
-    is_async_client,
     log_trace_ids,
 )
 from axonpush.models import EventType
@@ -198,17 +197,7 @@ class AxonPushLoggingHandler(logging.Handler):
         resolved_mode = mode or "background"
         if resolved_mode not in ("background", "sync"):
             raise ValueError(f"mode must be 'background' or 'sync', got {resolved_mode!r}")
-        if resolved_mode == "background":
-            if is_async_client(self._client):
-                self._publisher: Optional[BackgroundPublisher] = None
-            else:
-                self._publisher = BackgroundPublisher(
-                    self._client,  # type: ignore[arg-type]
-                    queue_size=queue_size,
-                    shutdown_timeout=shutdown_timeout,
-                )
-        else:
-            self._publisher = None
+        self._publisher = build_publisher(self._client, resolved_mode, queue_size, shutdown_timeout)
 
         serverless = detect_serverless()
         if serverless is not None and self._publisher is not None:
