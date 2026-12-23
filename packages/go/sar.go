@@ -21,8 +21,6 @@ const ActionMaxLifetime = 60
 // ActionSkew is the allowed signer clock lead in seconds.
 const ActionSkew = 5
 
-const actionComponents = `("@method" "@target-uri" "content-digest" "x-agent-id" "x-agent-run-id")`
-
 var (
 	actionInputPattern     = regexp.MustCompile(`^sar=\("@method" "@target-uri" "content-digest" "x-agent-id" "x-agent-run-id"\);created=([0-9]{1,15});expires=([0-9]{1,15});keyid="([A-Za-z0-9_-]{43})";alg="ed25519";nonce="([A-Za-z0-9_-]{22,43})";tag="sar-action-v1"$`)
 	actionSignaturePattern = regexp.MustCompile(`^sar=:([A-Za-z0-9+/]{86}==):$`)
