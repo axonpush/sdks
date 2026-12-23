@@ -47,7 +47,6 @@ if TYPE_CHECKING:
     from axonpush._internal.api.client import AuthenticatedClient
     from axonpush._internal.api.models import ActivityIngestReport, IdentifyOutputBody
     from axonpush.resources.audit import Audit, AsyncAudit
-    from axonpush.resources.audit_product import AuditProduct, AsyncAuditProduct
     from axonpush.resources.workspaces import Workspaces, AsyncWorkspaces
     from axonpush.resources.templates import Templates, AsyncTemplates
     from axonpush.resources.dashboards import Dashboards, AsyncDashboards
@@ -312,13 +311,8 @@ class AxonPush:
 
     @property
     def audit(self) -> Audit:
-        """Typed audit operations (lazy import)."""
+        """Log of admin actions and its integrity check (lazy import)."""
         return cast("Audit", self._resource("audit", "Audit"))
-
-    @property
-    def audit_product(self) -> AuditProduct:
-        """Typed audit operations (lazy import)."""
-        return cast("AuditProduct", self._resource("audit_product", "AuditProduct"))
 
     @property
     def workspaces(self) -> Workspaces:
@@ -655,13 +649,8 @@ class AsyncAxonPush:
 
     @property
     def audit(self) -> AsyncAudit:
-        """Typed audit operations (lazy import)."""
+        """Log of admin actions and its integrity check (lazy import)."""
         return cast("AsyncAudit", self._resource("audit", "AsyncAudit"))
-
-    @property
-    def audit_product(self) -> AsyncAuditProduct:
-        """Typed audit operations (lazy import)."""
-        return cast("AsyncAuditProduct", self._resource("audit_product", "AsyncAuditProduct"))
 
     @property
     def workspaces(self) -> AsyncWorkspaces:

@@ -47,7 +47,6 @@ import queue
 import threading
 import time
 import weakref
-from axonpush._evidence_context import capture_task, current_task
 from axonpush.request_context import capture_event, _current
 from axonpush._tracing import _current_trace
 from functools import wraps
@@ -254,7 +253,6 @@ class BackgroundPublisher:
                 if item is None:
                     return
                 token = _in_publisher_path.set(True)
-                task_token = current_task.set(None)
                 customer_token = _current.set({})
                 trace_token = _current_trace.set(None)
                 try:
@@ -264,14 +262,13 @@ class BackgroundPublisher:
                 finally:
                     _current_trace.reset(trace_token)
                     _current.reset(customer_token)
-                    current_task.reset(task_token)
                     _in_publisher_path.reset(token)
             finally:
                 self._queue.task_done()
 
     def submit(self, publish_kwargs: PublishKwargs) -> None:
         """Enqueue a publish, dropping per ``overflow_policy`` when full."""
-        publish_kwargs = capture_event(self._client, capture_task(publish_kwargs))
+        publish_kwargs = capture_event(self._client, publish_kwargs)
         if self._closed:
             return
         try:
@@ -393,7 +390,6 @@ class AsyncBackgroundPublisher:
                 if item is None:
                     return
                 token = _in_publisher_path.set(True)
-                task_token = current_task.set(None)
                 customer_token = _current.set({})
                 trace_token = _current_trace.set(None)
                 try:
@@ -406,14 +402,13 @@ class AsyncBackgroundPublisher:
                 finally:
                     _current_trace.reset(trace_token)
                     _current.reset(customer_token)
-                    current_task.reset(task_token)
                     _in_publisher_path.reset(token)
             finally:
                 q.task_done()
 
     def submit(self, publish_kwargs: PublishKwargs) -> None:
         """Enqueue a publish on the running event loop, drop on full."""
-        publish_kwargs = capture_event(self._client, capture_task(publish_kwargs))
+        publish_kwargs = capture_event(self._client, publish_kwargs)
         if self._closed:
             return
         q = self._ensure_worker()
@@ -536,7 +531,7 @@ class RqPublisher:
         self._closed = False
 
     def submit(self, publish_kwargs: PublishKwargs) -> None:
-        publish_kwargs = capture_event(self._client, capture_task(publish_kwargs))
+        publish_kwargs = capture_event(self._client, publish_kwargs)
         if self._closed:
             return
         try:

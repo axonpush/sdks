@@ -13,7 +13,7 @@ import re
 import sys
 from pathlib import Path
 
-LAZY_LOADER = '''
+LAZY_LOADER = """
 
 def __getattr__(name: str) -> Any:
     module = _MODULES.get(name)
@@ -26,7 +26,7 @@ def __getattr__(name: str) -> Any:
 
 def __dir__() -> list[str]:
     return sorted({*globals(), *_MODULES})
-'''
+"""
 
 
 def lazy_models(init: Path) -> None:
@@ -44,7 +44,10 @@ def lazy_models(init: Path) -> None:
         "from typing import TYPE_CHECKING, Any",
         "",
         "if TYPE_CHECKING:",
-        *(f"    from .{module} import {name}" for module, name in sorted((m, n) for n, m in models)),
+        *(
+            f"    from .{module} import {name}"
+            for module, name in sorted((m, n) for n, m in models)
+        ),
         "",
         "_MODULES = {",
         *(f'    "{name}": "{module}",' for name, module in models),
@@ -65,9 +68,7 @@ def accept_any_success(operation: Path) -> None:
         return
     if len(statuses) > 1:
         raise SystemExit(f"{operation}: several success codes need separate parsing")
-    source = source.replace(
-        f"if response.status_code == {statuses[0]}:", "if response.is_success:"
-    )
+    source = source.replace(f"if response.status_code == {statuses[0]}:", "if response.is_success:")
     parse = "parsed=_parse_response(client=client, response=response),"
     if source.count(parse) != 1:
         raise SystemExit(f"{operation}: _build_response no longer has the expected shape")

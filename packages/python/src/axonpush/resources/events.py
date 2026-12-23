@@ -18,7 +18,6 @@ from axonpush._internal.api.models import (
 from axonpush._internal.api.types import UNSET
 from axonpush._internal.transport import environment_header
 from axonpush._tracing import active_otel_span_ids, current_trace, get_or_create_trace
-from axonpush._evidence_context import task_metadata
 from axonpush.request_context import capture_event
 from axonpush.models import Event, EventType
 
@@ -70,10 +69,7 @@ def _build_event_body(
     payload_dto.additional_properties = dict(redact(payload) if redact is not None else payload)
 
     metadata_dto: EventBodyMetadata | object = UNSET
-    canonical_metadata = {
-        **({} if "axonpush.run_seq" in (metadata or {}) else task_metadata()),
-        **(metadata or {}),
-    }
+    canonical_metadata = dict(metadata or {})
     if agent_name is not None:
         canonical_metadata["gen_ai.agent.name"] = agent_name
     if prompt_id is not None:
