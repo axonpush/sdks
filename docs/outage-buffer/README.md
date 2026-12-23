@@ -35,8 +35,8 @@ You need the `contrib` build of the Collector (the core build has no `file_stora
    |---|---|---|
    | `AXONPUSH_BASE_URL` | Caddy | Your axonpush API URL, without a path |
    | `AXONPUSH_API_KEY` | Collector | An axonpush API key with the `events:publish` scope, not a `pt_` token |
-| `AXONPUSH_CHANNEL_ID` | Collector | Optional. The channel to send to, see [below](#choose-the-channel-and-environment) |
-| `AXONPUSH_ENVIRONMENT` | Collector | Optional. The environment to send to |
+   | `AXONPUSH_CHANNEL_ID` | Collector | Optional. The channel to send to, see [below](#choose-the-channel-and-environment) |
+   | `AXONPUSH_ENVIRONMENT` | Collector | Optional. The environment to send to |
    | `AXONPUSH_BUFFER_DIR` | Collector | The folder from step 1 |
 
 3. Start both under your service manager so they restart on failure:
@@ -79,7 +79,7 @@ The Collector does **not** pass on the headers your app sends. The API key, `X-A
 - **Environment:** set `AXONPUSH_ENVIRONMENT` for the Collector, or leave it empty and set the resource attribute in each app, for example `OTEL_RESOURCE_ATTRIBUTES=deployment.environment.name=staging`. The attribute counts only if the key is not bound to an environment and the variable is empty. `configure_telemetry(environment=...)` sets the attribute only when it creates the tracer provider, not on one your app already has.
 - A channel or environment that the key may not use is refused, and the Collector discards refused data. Check that data arrives before you rely on the buffer.
 
-One Collector with this file sends everything to one channel. Apps that need different channels each need their own Collector, with its own ports and folder.
+One Collector with this file sends everything to one channel. Apps that need different channels each need their own Collector, with its own folder and its own ports. That includes port 8888, where a Collector serves its own metrics: a second one does not start while the first holds it. Turn it off there with `--set service::telemetry::metrics::level=none`.
 
 ## Size the disk
 
@@ -122,7 +122,7 @@ Collector 0.167.0 and Caddy 2.11.9, both built from source, with the two files i
 | Server not listening for 30 s, Collector restarted | 0 of 4,156 and 0 of 4,156 |
 | Server accepts connections but never answers, Collector restarted | 0 of 5,031 and 0 of 5,031 |
 | 530 for 30 s with 20 KB items, Collector restarted just before recovery with 263 MB of queue files | 0 of 8,236 and 0 of 8,236 |
-| 530 for 30 s **without Caddy** | 2,737 of 4,227 and 2,739 of 4,227 |
+| 530 for 30 s **without Caddy** | 2,796 of 4,229 and 2,786 of 4,229 |
 
 None of these runs produced duplicates. When the server stored data but answered 504, it received some items more than once. The channel and environment headers set for the Collector reached the server on every request, and one 30 MB batch got through over both HTTP and gRPC.
 
