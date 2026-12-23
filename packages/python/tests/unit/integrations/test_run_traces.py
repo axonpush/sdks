@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 import asyncio
+import contextvars
+import json
 import re
 import uuid
 from typing import Any
 
+import httpx
 import pytest
 
 pytest.importorskip("langchain_core")
@@ -92,6 +95,31 @@ def test_a_run_joins_the_trace_the_caller_bound() -> None:
     log_trace_ids()
     bound = get_or_create_trace()
     assert traces.trace_id(uuid.uuid4(), None) == bound.trace_id
+
+
+def test_scoped_events_and_runs_share_a_trace_after_earlier_telemetry() -> None:
+    sent: list[dict[str, Any]] = []
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        sent.append(json.loads(request.content))
+        return httpx.Response(201, json={"eventId": "e", "status": "accepted"})
+
+    def scenario() -> None:
+        transport = httpx.MockTransport(answer)
+        client = AxonPush(api_key="ak_test", http_client=httpx.Client(transport=transport))
+        handler = AxonPushCallbackHandler(client, "ch", mode="sync")
+        client.events.publish("before", {}, "ch")
+        for _ in range(2):
+            with client.with_context(workspace_id="ws", environment="dev"):
+                client.events.publish("inside", {}, "ch")
+                _chain().invoke(1, config={"callbacks": [handler]})
+
+    contextvars.Context().run(scenario)
+    before, first, second = sent[:1], sent[1:8], sent[8:]
+    assert len(second) == 7
+    traces = [{body["traceId"] for body in group} for group in (before, first, second)]
+    assert [len(ids) for ids in traces] == [1, 1, 1]
+    assert len(set.union(*traces)) == 3
 
 
 def test_a_run_joins_the_active_otel_span() -> None:
