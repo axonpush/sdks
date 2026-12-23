@@ -3,7 +3,7 @@ import PQueue from "p-queue";
 import type { AxonPush } from "../client.js";
 import { logger as sdkLogger } from "../logger.js";
 import { captureContextEvent, withoutRequestContext } from "../request-context.js";
-import { buildEventBody, type PublishParams } from "../resources/events.js";
+import { buildEventBody, type PublishParams, pinEvent } from "../resources/events.js";
 import { MAX_BATCH_EVENTS, type PreparedEvent, sendEvents } from "./_batch.js";
 
 const publisherScope = new AsyncLocalStorage<true>();
@@ -193,9 +193,7 @@ export class BackgroundPublisher {
   private prepare(params: PublishParams): PreparedEvent | undefined {
     const bound = captureContextEvent(this.client, params);
     try {
-      const body = buildEventBody(this.client, bound);
-      const sourceTime = bound.payload.startTimeUnixNano ?? bound.payload.timeUnixNano;
-      if (!body.occurredAt && sourceTime === undefined) body.occurredAt = new Date().toISOString();
+      const body = buildEventBody(this.client, pinEvent(this.client, bound));
       return { body, environment: bound.environment, signal: bound.signal };
     } catch (error) {
       this.recordFailures(1, error);

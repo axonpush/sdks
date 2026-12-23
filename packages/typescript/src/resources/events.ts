@@ -99,10 +99,35 @@ export interface EventSearchParams {
   attrValue?: string;
 }
 
-/** Resolve ids and masking into the wire body of one event. */
-export function buildEventBody(client: ResourceClient, params: PublishParams): EventBody {
+function eventIdentity(client: ResourceClient, params: PublishParams) {
   const otel = params.traceId === undefined && !currentTrace() ? activeOtelSpan() : undefined;
   const trace = client.getOrCreateTrace(params.traceId);
+  const parentSpanId = params.parentSpanId ?? otel?.spanId;
+  return {
+    traceId: trace.traceId,
+    spanId: params.spanId ?? trace.nextSpanId(),
+    ...(parentSpanId !== undefined ? { parentSpanId } : {}),
+    dedupKey: params.dedupKey || randomUUID(),
+  };
+}
+
+/**
+ * Fix an event's ids and time on the caller's flow, so sending it later, or
+ * more than once, yields the same event.
+ */
+export function pinEvent(client: ResourceClient, params: PublishParams): PublishParams {
+  const sourceTime = params.payload.startTimeUnixNano ?? params.payload.timeUnixNano;
+  return {
+    ...params,
+    ...eventIdentity(client, params),
+    ...(!params.occurredAt && sourceTime === undefined
+      ? { occurredAt: new Date().toISOString() }
+      : {}),
+  };
+}
+
+/** Resolve ids and masking into the wire body of one event. */
+export function buildEventBody(client: ResourceClient, params: PublishParams): EventBody {
   const metadata = {
     ...(params.metadata ?? {}),
     ...(params.agentName === undefined ? {} : { "gen_ai.agent.name": params.agentName }),
@@ -115,18 +140,14 @@ export function buildEventBody(client: ResourceClient, params: PublishParams): E
       : { "axonpush.parent_event_id": params.parentEventId }),
   };
   const hasMetadata = params.metadata !== undefined || Object.keys(metadata).length > 0;
-  const parentSpanId = params.parentSpanId ?? otel?.spanId;
   return {
     identifier: params.identifier,
     payload: client.redactTelemetry?.(params.payload) ?? params.payload,
     channel_id: params.channelId,
-    traceId: trace.traceId,
-    spanId: params.spanId ?? trace.nextSpanId(),
+    ...eventIdentity(client, params),
     eventType: params.eventType ?? "custom",
     sync: params.sync ?? false,
     ...(params.agentId !== undefined ? { agentId: params.agentId } : {}),
-    ...(parentSpanId !== undefined ? { parentSpanId } : {}),
-    dedupKey: params.dedupKey || randomUUID(),
     ...(params.occurredAt !== undefined ? { occurredAt: params.occurredAt } : {}),
     ...(params.expiresAt !== undefined ? { expiresAt: params.expiresAt } : {}),
     ...(hasMetadata ? { metadata: client.redactTelemetry?.(metadata) ?? metadata } : {}),

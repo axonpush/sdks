@@ -1,7 +1,7 @@
 import type { AxonPush } from "../client.js";
 import { logger as sdkLogger } from "../logger.js";
 import { captureContextEvent, withoutRequestContext } from "../request-context.js";
-import { type PublishParams, publishEvent } from "../resources/events.js";
+import { type PublishParams, pinEvent, publishEvent } from "../resources/events.js";
 import {
   DEFAULT_FLUSH_TIMEOUT_MS,
   DEFAULT_QUEUE_SIZE,
@@ -116,8 +116,10 @@ export class BullMQPublisher {
       this.dropped++;
       return;
     }
+    // BullMQ may run a job several times, so its identity must be in the job. A signal cannot be.
+    const { signal: _signal, ...job } = pinEvent(this.client, params);
     this.inFlight++;
-    void this.enqueue(params)
+    void this.enqueue(job)
       .catch((err) => {
         if (this.abandoned) return;
         this.failed++;

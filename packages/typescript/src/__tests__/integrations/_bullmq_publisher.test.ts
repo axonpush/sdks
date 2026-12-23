@@ -1,10 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 import { AxonPush } from "../../client.js";
 import { APIConnectionError } from "../../errors.js";
-import { BullMQPublisher } from "../../integrations/_bullmq_publisher.js";
+import { BullMQPublisher, createBullMQWorker } from "../../integrations/_bullmq_publisher.js";
 import * as bullmqEntry from "../../integrations/bullmq.js";
 import { logger } from "../../logger.js";
 import { type PublishParams, publishEvent } from "../../resources/events.js";
+import { withTrace } from "../../tracing.js";
 
 function makeParams(id: string): PublishParams {
   return {
@@ -15,7 +16,7 @@ function makeParams(id: string): PublishParams {
   };
 }
 
-const fakeClient = {} as AxonPush;
+const fakeClient = new AxonPush({ apiKey: "k", tenantId: "t", baseUrl: "http://127.0.0.1:1" });
 
 class FakeQueue {
   public added: Array<{ name: string; data: unknown; opts?: unknown }> = [];
@@ -166,6 +167,77 @@ describe("publishEvent in a worker", () => {
     await expect(
       publishEvent(client, makeParams("job"), { failOpen: false }),
     ).rejects.toBeInstanceOf(APIConnectionError);
+  });
+});
+
+describe("a job BullMQ runs more than once", () => {
+  type Processor = (job: { data: unknown }) => Promise<void>;
+
+  async function queued(params: PublishParams, submit = (run: () => void) => run()) {
+    const queue = new FakeQueue();
+    const publisher = new BullMQPublisher(fakeClient, { connection: {} });
+    (publisher as unknown as { queue: FakeQueue }).queue = queue;
+    submit(() => publisher.submit(params));
+    await publisher.close();
+    return JSON.parse(JSON.stringify(queue.added[0]?.data)) as PublishParams;
+  }
+
+  async function runTwice(data: PublishParams): Promise<Record<string, unknown>[]> {
+    let run: Processor | undefined;
+    vi.doMock("bullmq", () => ({
+      Queue: FakeQueue,
+      Worker: class {
+        constructor(_name: string, processor: Processor) {
+          run = processor;
+        }
+        async close(): Promise<void> {}
+      },
+    }));
+    const bodies: Record<string, unknown>[] = [];
+    vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+      bodies.push((await new Request(input, init).json()) as Record<string, unknown>);
+      throw new TypeError("connection reset");
+    });
+    try {
+      const client = new AxonPush({
+        apiKey: "k",
+        tenantId: "t",
+        baseUrl: "http://127.0.0.1:1",
+        maxRetries: 0,
+      });
+      await createBullMQWorker({ client, connection: {} });
+      for (let attempt = 0; attempt < 2; attempt++)
+        await expect(run?.({ data })).rejects.toBeInstanceOf(APIConnectionError);
+    } finally {
+      vi.unstubAllGlobals();
+      vi.doUnmock("bullmq");
+    }
+    return bodies;
+  }
+
+  it("sends the same event each time, dated when it was submitted", async () => {
+    const before = Date.now();
+    const data = await queued({ ...makeParams("e1"), signal: new AbortController().signal });
+    const after = Date.now();
+    await new Promise((r) => setTimeout(r, 5));
+    const [first, second] = await runTwice(data);
+
+    expect(first?.dedupKey).toMatch(/^[0-9a-f-]{36}$/);
+    expect(first?.traceId).toMatch(/^[0-9a-f]{32}$/);
+    expect(first?.spanId).toMatch(/^[0-9a-f]{16}$/);
+    const occurredAt = Date.parse(first?.occurredAt as string);
+    expect(occurredAt).toBeGreaterThanOrEqual(before);
+    expect(occurredAt).toBeLessThanOrEqual(after);
+    expect(second).toEqual(first);
+  });
+
+  it("keeps the caller's ids, trace and source time", async () => {
+    const traceId = "a".repeat(32);
+    const params = { ...makeParams("e1"), dedupKey: "mine", payload: { timeUnixNano: "1" } };
+    const [first, second] = await runTwice(await queued(params, (run) => withTrace(traceId, run)));
+    expect(first).toMatchObject({ dedupKey: "mine", traceId });
+    expect(first).not.toHaveProperty("occurredAt");
+    expect(second).toEqual(first);
   });
 });
 
