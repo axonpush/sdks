@@ -32,10 +32,16 @@ const pascal = (name: string) => {
   const result = camel(name);
   return result[0].toUpperCase() + result.slice(1);
 };
+const unwrapped = new Set(
+  read("contract/unwrapped.txt")
+    .split("\n")
+    .filter((line) => line && !line.startsWith("#")),
+);
 let count = 0;
 for (const id of operationIds) {
+  if (unwrapped.has(id)) continue;
   const [group, ...parts] = id.split(".");
-  const method = ["audit", "auditProduct"].includes(group) ? parts.join(".") : parts[0];
+  const method = group === "audit" ? parts.join(".") : parts[0];
   const filename = snake(group);
   if (
     ![
@@ -47,7 +53,6 @@ for (const id of operationIds) {
       "telemetry",
       "capabilities",
       "audit",
-      "auditProduct",
       "dashboards",
     ].includes(group)
   )
@@ -63,11 +68,6 @@ for (const id of operationIds) {
     if (!read(file).includes(token)) throw new Error(`${id} is not reachable in ${file}`);
   count++;
 }
-const unwrapped = new Set(
-  read("contract/unwrapped.txt")
-    .split("\n")
-    .filter((line) => line && !line.startsWith("#")),
-);
 const resourceFiles = readdirSync(join(root, "packages/typescript/src/resources")).filter(
   (file) => file.endsWith(".ts") && !file.startsWith("_"),
 );
