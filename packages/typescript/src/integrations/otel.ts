@@ -4,6 +4,8 @@ import { logger as sdkLogger } from "../logger.js";
 import type { PublishParams } from "../resources/events.js";
 import {
   coerceChannelId,
+  type DeliveryStats,
+  deliveryStats,
   dispatchPublish,
   type IntegrationConfig,
   makePublisher,
@@ -24,8 +26,8 @@ export { flushAfterInvocation } from "./_publisher.js";
  * (`@opentelemetry/sdk-trace-base@^1.18`). Both are OPTIONAL peer deps:
  *   npm install @opentelemetry/api @opentelemetry/sdk-trace-base
  *
- * **Protocol**: this exporter ships each span via
- * `client.events.publish(...)` as an `app.span` event with an
+ * **Protocol**: this exporter ships each span as an `app.span` event, up to
+ * 50 per `POST /events/batch` request, with an
  * OTLP-shaped JSON payload (`name`, `traceId`, `spanId`,
  * `startTimeUnixNano`, `endTimeUnixNano`, `kind`, `status`,
  * `attributes`, `events`, `links`, `resource`, `scope`). The backend
@@ -35,10 +37,9 @@ export { flushAfterInvocation } from "./_publisher.js";
  *
  * Span exports are **non-blocking** by default: each span is pushed
  * onto a bounded in-memory queue and drained by a background task. The
- * OTel `forceFlush()` hook drains the queue synchronously — it's
- * called by the tracer provider before shutdown, so a
- * `provider.shutdown()` at process exit guarantees pending spans are
- * delivered. In a Lambda handler, call `exporter.forceFlush()` (or wrap
+ * OTel `forceFlush()` hook waits for the queue, at most 5 seconds, and is
+ * called by the tracer provider before shutdown. Spans that could not be
+ * delivered are counted by `stats()`. In a Lambda handler, call `exporter.forceFlush()` (or wrap
  * the handler with `flushAfterInvocation`) at the end of each
  * invocation.
  *
@@ -139,6 +140,10 @@ export class AxonPushSpanExporter {
 
   async flush(timeoutMs?: number): Promise<void> {
     if (this.holder.publisher) await this.holder.publisher.flush(timeoutMs);
+  }
+
+  stats(): DeliveryStats {
+    return deliveryStats(this.holder);
   }
 
   private exportSingleSpan(span: ReadableSpanLike): void {

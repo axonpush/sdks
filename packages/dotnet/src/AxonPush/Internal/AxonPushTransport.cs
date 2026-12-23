@@ -3,8 +3,10 @@ using Polly;
 using Polly.Retry;
 using System.Diagnostics;
 using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Reflection;
+using System.Text.Json;
 using AxonPush.Events;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -23,6 +25,13 @@ internal sealed class AxonPushTransport : IDisposable
     /// ContractTests asserts it against contract/openapi.sdk.json.
     /// </summary>
     internal const string EventsPath = "event";
+
+    internal const string EventBatchPath = "events/batch";
+
+    internal const int MaxBatchEvents = 50;
+
+    /// <summary>Leaves room for the envelope under the route's 1 MiB limit.</summary>
+    internal const int MaxBatchBytes = 1000 * 1024;
 
     private static readonly string UserAgent =
         $"axonpush-dotnet/{typeof(AxonPushTransport).Assembly.GetName().Version?.ToString(3) ?? "0.0.0"}";
@@ -100,9 +109,18 @@ internal sealed class AxonPushTransport : IDisposable
         catch (Exception ex) { ex.Data["AxonPush.Attempts"] = attempts; throw; }
     }
 
+    private PublishRequest WithDefaults(PublishRequest request) => request with
+    {
+        DedupKey = string.IsNullOrEmpty(request.DedupKey) ? Guid.NewGuid().ToString() : request.DedupKey,
+        ChannelId = string.IsNullOrWhiteSpace(request.ChannelId) ? _options.ChannelId : request.ChannelId,
+    };
+
+    public void ReportLosses(long failed, long dropped, string reason) =>
+        AxonPushTransportLogs.RecordsLost(_logger, failed, dropped, reason);
+
     public async Task<PublishResult> PostEventAsync(PublishRequest request, CancellationToken userCancellation)
     {
-        request = request with { DedupKey = string.IsNullOrEmpty(request.DedupKey) ? Guid.NewGuid().ToString() : request.DedupKey, ChannelId = string.IsNullOrWhiteSpace(request.ChannelId) ? _options.ChannelId : request.ChannelId };
+        request = WithDefaults(request);
         var attempts = 0;
         try
         {
@@ -122,6 +140,106 @@ internal sealed class AxonPushTransport : IDisposable
         catch (AxonPushException ex) { return HandleFailure(ex, ex.Data["AxonPush.Attempts"] as int? ?? attempts); }
         catch (Exception ex) { return HandleFailure(new AxonPushException("AxonPush publish failed.", ex), ex.Data["AxonPush.Attempts"] as int? ?? attempts); }
     }
+
+    /// <summary>Delivers events in as few requests as the server's limits allow and reports the losses.</summary>
+    public async Task<BatchLoss> PostEventBatchAsync(IEnumerable<PublishRequest> requests, CancellationToken cancellationToken)
+    {
+        var loss = BatchLoss.None;
+        foreach (var group in requests.GroupBy(request => request.Environment))
+        {
+            var chunk = new List<byte[]>();
+            var bytes = 0;
+            foreach (var request in group)
+            {
+                byte[] json;
+                try { json = JsonSerializer.SerializeToUtf8Bytes(WithDefaults(request), AxonPushJsonOptions.Default); }
+                catch (Exception ex) { loss = loss.Plus(1, ex.Message); continue; }
+                if (chunk.Count == MaxBatchEvents || (chunk.Count > 0 && bytes + json.Length + 1 > MaxBatchBytes))
+                {
+                    loss = loss.Plus(await SendBatchAsync(chunk, group.Key, cancellationToken).ConfigureAwait(false));
+                    chunk = [];
+                    bytes = 0;
+                }
+                chunk.Add(json);
+                bytes += json.Length + 1;
+            }
+            if (chunk.Count > 0) loss = loss.Plus(await SendBatchAsync(chunk, group.Key, cancellationToken).ConfigureAwait(false));
+        }
+        return loss;
+    }
+
+    private async Task<BatchLoss> SendBatchAsync(List<byte[]> events, string? environment, CancellationToken cancellationToken)
+    {
+        var loss = BatchLoss.None;
+        for (var attempt = 0; ; attempt++)
+        {
+            List<BatchResult>? results;
+            try
+            {
+                results = await PostBatchAsync(events, environment, cancellationToken).ConfigureAwait(false);
+            }
+            catch (AxonPushException ex) when (events.Count > 1 && ex.StatusCode is HttpStatusCode.BadRequest or HttpStatusCode.RequestEntityTooLarge or HttpStatusCode.UnprocessableEntity)
+            {
+                // One bad event fails the whole request; halve it to keep the good ones.
+                var half = events.Count / 2;
+                loss = loss.Plus(await SendBatchAsync(events[..half], environment, cancellationToken).ConfigureAwait(false));
+                return loss.Plus(await SendBatchAsync(events[half..], environment, cancellationToken).ConfigureAwait(false));
+            }
+            catch (Exception ex)
+            {
+                return loss.Plus(events.Count, ex.Message);
+            }
+
+            if (results is not { Count: > 0 }) return loss;
+            var again = new List<byte[]>();
+            string? reason = null;
+            for (var i = 0; i < events.Count; i++)
+            {
+                var result = results.Find(r => r.Index == i);
+                if (result?.Status == "accepted") continue;
+                reason = $"event {result?.ErrorCode ?? "not accepted"}";
+                if (result?.Status == "retryable") again.Add(events[i]);
+                else loss = loss.Plus(1, reason);
+            }
+            if (again.Count == 0) return loss;
+            if (attempt >= _options.MaxRetries) return loss.Plus(again.Count, reason);
+            events = again;
+            try { await Task.Delay(RetryPolicy.DelayFor(attempt + 1), cancellationToken).ConfigureAwait(false); }
+            catch (OperationCanceledException ex) { return loss.Plus(events.Count, ex.Message); }
+        }
+    }
+
+    private async Task<List<BatchResult>?> PostBatchAsync(List<byte[]> events, string? environment, CancellationToken cancellationToken)
+    {
+        using var body = new MemoryStream();
+        body.Write("{\"events\":["u8);
+        for (var i = 0; i < events.Count; i++)
+        {
+            if (i > 0) body.Write(","u8);
+            body.Write(events[i]);
+        }
+        body.Write("]}"u8);
+        var bytes = body.ToArray();
+        var (response, _) = await SendWithRetryAsync(() =>
+        {
+            var message = new HttpRequestMessage(HttpMethod.Post, EventBatchPath) { Content = new ByteArrayContent(bytes) };
+            message.Content.Headers.ContentType = new MediaTypeHeaderValue("application/json") { CharSet = "utf-8" };
+            if (!string.IsNullOrWhiteSpace(environment)) message.Headers.Add("X-Axonpush-Environment", environment);
+            return message;
+        }, true, cancellationToken).ConfigureAwait(false);
+        using (response)
+        {
+            var text = await ReadBodyAsync(response).ConfigureAwait(false);
+            if (!response.IsSuccessStatusCode)
+                throw AxonPushException.FromResponse("AxonPush batch publish", response.StatusCode, response.ReasonPhrase, text);
+            if (string.IsNullOrWhiteSpace(text)) return null;
+            return JsonSerializer.Deserialize<BatchReply>(text, AxonPushJsonOptions.Default)?.Results;
+        }
+    }
+
+    private sealed record BatchReply(List<BatchResult>? Results);
+
+    private sealed record BatchResult(int Index, string? Status, string? ErrorCode);
 
     /// <summary>Typed control-plane operations never fail open.</summary>
     public async Task<TResponse?> SendAsync<TResponse>(HttpMethod method, string path, object? body, CancellationToken userCancellation) where TResponse : class
@@ -224,4 +342,14 @@ internal sealed class AxonPushTransport : IDisposable
             _httpClient.Dispose();
         }
     }
+}
+
+/// <summary>Events lost while sending a batch, with the latest reason.</summary>
+internal sealed record BatchLoss(int Count, string? Reason)
+{
+    public static BatchLoss None { get; } = new(0, null);
+
+    public BatchLoss Plus(int count, string? reason) => new(Count + count, reason ?? Reason);
+
+    public BatchLoss Plus(BatchLoss other) => Plus(other.Count, other.Reason);
 }

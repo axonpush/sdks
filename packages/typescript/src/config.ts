@@ -1,28 +1,4 @@
-import type { KeyObject } from "node:crypto";
 import { z } from "zod";
-
-/**
- * Opt-in SAR-Action-v1 request signing for `POST /event` and
- * `POST /events/batch`. The private key stays in the process.
- */
-export interface ActionSigningOptions {
-  /** Ed25519 private key: PKCS8 KeyObject, 32-byte seed, hex seed or base64url seed. */
-  privateKey: KeyObject | Uint8Array | string;
-  /** Agent id registered for the key and covered by every signature. */
-  agentId: string;
-  /** Run id covered by every signature. */
-  runId: string;
-  /** Signature lifetime in seconds, 1 to 60. Default `60`. */
-  lifetime?: number;
-}
-
-/** Resolved SAR-Action-v1 signing settings. */
-export interface ResolvedActionSigning {
-  privateKey: KeyObject | Uint8Array | string;
-  agentId: string;
-  runId: string;
-  lifetime: number;
-}
 
 /**
  * Caller-supplied AxonPush configuration. Falsy values fall through to the
@@ -63,11 +39,6 @@ export interface AxonPushOptions {
    * truncated.
    */
   redactKeys?: string[];
-  /**
-   * Opt-in SAR-Action-v1 signing for event ingest requests. When set, sends
-   * POST `/event` and `/events/batch` with fresh Ed25519 signature headers.
-   */
-  actionSigning?: ActionSigningOptions;
 }
 
 /**
@@ -86,7 +57,6 @@ export interface ResolvedSettings {
   maxRetries: number;
   failOpen: boolean;
   redactKeys: string[];
-  actionSigning: ResolvedActionSigning | undefined;
 }
 
 const DEFAULT_BASE_URL = "https://api.axonpush.xyz";
@@ -126,25 +96,6 @@ export function resolveSettings(options?: AxonPushOptions): ResolvedSettings {
   const opts = options ?? {};
   const orgId = opts.orgId ?? envString("AXONPUSH_ORG_ID") ?? envString("AXONPUSH_TENANT_ID");
   const tenantId = opts.tenantId ?? envString("AXONPUSH_TENANT_ID") ?? orgId;
-  const signingKey = opts.actionSigning?.privateKey ?? envString("AXONPUSH_SIGNING_KEY");
-  const signingAgent = opts.actionSigning?.agentId ?? envString("AXONPUSH_AGENT_ID");
-  const signingRun = opts.actionSigning?.runId ?? envString("AXONPUSH_AGENT_RUN_ID");
-  const signingLifetime = opts.actionSigning?.lifetime ?? envInt("AXONPUSH_SIGNING_LIFETIME") ?? 60;
-  let actionSigning: ResolvedActionSigning | undefined;
-  if (signingKey !== undefined || signingAgent !== undefined || signingRun !== undefined) {
-    if (!signingKey || !signingAgent || !signingRun) {
-      throw new Error("actionSigning requires privateKey, agentId and runId");
-    }
-    if (!Number.isInteger(signingLifetime) || signingLifetime < 1 || signingLifetime > 60) {
-      throw new RangeError("actionSigning.lifetime must be an integer from 1 to 60 seconds");
-    }
-    actionSigning = {
-      privateKey: signingKey,
-      agentId: signingAgent,
-      runId: signingRun,
-      lifetime: signingLifetime,
-    };
-  }
   const settings = {
     apiKey: opts.apiKey ?? envString("AXONPUSH_API_KEY"),
     tenantId,
@@ -162,7 +113,6 @@ export function resolveSettings(options?: AxonPushOptions): ResolvedSettings {
         .map((key) => key.trim())
         .filter(Boolean) ??
       [],
-    actionSigning,
   };
   z.object({
     timeout: z.number().finite().positive(),

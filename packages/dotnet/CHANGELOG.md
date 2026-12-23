@@ -1,5 +1,13 @@
 # Changelog
 
+## [Unreleased]
+
+- The `ILogger` provider sends records through `POST /events/batch`, up to 50 per request, instead of one request per record. A partial batch goes out after `AxonPushLoggerOptions.FlushInterval` (200 ms). Records the server marks retryable are sent again, and one bad record no longer costs the others in its batch.
+- `AxonPushLoggerProvider.DroppedCount` and `FailedCount` count lost records. A full queue, an outage and a disposal that ran out of time used to lose them silently.
+- Disposing the provider cancels a request still in flight at `ShutdownTimeout`. It used to keep running after disposal.
+- `AxonPushSpanExporter` sends one export as batches of up to 50 spans instead of one blocking request per span, counts lost spans in `FailedCount`, and stops a running export when the exporter shuts down.
+- **Breaking:** remove `AxonPush.Evidence` (`EvidenceRecorder`) and `client.AuditProduct`. `client.Audit` keeps `ListAsync` and `VerifyAsync`. The server is dropping these features.
+
 ## [0.0.9] - 2026-12-14
 
 - Add `client.Dashboards` (`ListAsync`, `GetAsync`, `ValidateAsync`, `CreateAsync`, `UpdateAsync`, `DeleteAsync`) for saved dashboards. Writes need an API key with the `dashboards:manage` scope.

@@ -98,8 +98,8 @@ func (c *Client) sendEvent(ctx context.Context, body *EventBody, env string) (*E
 	return out, nil
 }
 
-// prepareEvent binds p to the ambient context (request context, evidence
-// task, active span) and builds the wire body.
+// prepareEvent binds p to the ambient context (request context, active span)
+// and builds the wire body.
 func (c *Client) prepareEvent(ctx context.Context, p PublishParams) (*EventBody, string, error) {
 	if p.Identifier == "" {
 		return nil, "", fmt.Errorf("axonpush: publish requires an identifier")
@@ -138,11 +138,6 @@ func (c *Client) prepareEvent(ctx context.Context, p PublishParams) (*EventBody,
 		}
 	}
 	meta := map[string]any{}
-	if _, explicit := p.Metadata["axonpush.run_seq"]; !explicit {
-		for k, v := range taskMetadata(ctx) {
-			meta[k] = v
-		}
-	}
 	for k, v := range p.Metadata {
 		meta[k] = v
 	}

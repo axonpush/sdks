@@ -77,14 +77,14 @@ describe("customer request context", () => {
     );
     await publisher.flush();
     await publisher.close();
-    const users = invoke.mock.calls.map(
-      (call) =>
-        (call[1] as { body: { metadata: Record<string, unknown> } }).body.metadata["user.id"],
-    );
-    expect(users).toEqual(["alice", "bob"]);
-    const traces = invoke.mock.calls.map(
-      (call) => (call[1] as { body: { traceId: string } }).body.traceId,
-    );
+    expect(invoke).toHaveBeenCalledTimes(1);
+    const { events } = (
+      invoke.mock.calls[0]?.[1] as {
+        body: { events: { traceId: string; metadata: Record<string, unknown> }[] };
+      }
+    ).body;
+    expect(events.map((event) => event.metadata["user.id"])).toEqual(["alice", "bob"]);
+    const traces = events.map((event) => event.traceId);
     expect(new Set(traces).size).toBe(2);
     expect(currentRequestContext(client)).toBeUndefined();
   });

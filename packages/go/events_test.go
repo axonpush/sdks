@@ -2,7 +2,6 @@ package axonpush
 
 import (
 	"context"
-	"reflect"
 	"regexp"
 	"testing"
 	"time"
@@ -122,96 +121,5 @@ func TestPublishRequiresIdentifier(t *testing.T) {
 	c, _ := testClient(t, "http://127.0.0.1:1")
 	if _, err := c.Events.Publish(context.Background(), PublishParams{}); err == nil {
 		t.Fatal("expected an error")
-	}
-}
-
-func TestEvidenceRunSeq(t *testing.T) {
-	srv, rec := newTestServer(t, nil)
-	c, _ := testClient(t, srv.URL)
-	r := NewEvidenceRecorder(c.Events, "ch", "agent")
-	err := r.Task(context.Background(), "refund", func(ctx context.Context, id string) error {
-		if _, err := c.Events.Publish(ctx, PublishParams{Identifier: "work"}); err != nil {
-			return err
-		}
-		return r.Decision(ctx, DecisionApproved, "span1", "ops@example.com", "fine")
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	var seqs []float64
-	for _, x := range rec.all() {
-		m, _ := x.Body["metadata"].(map[string]any)
-		seq, ok := m["axonpush.run_seq"].(float64)
-		if !ok {
-			t.Fatalf("event %v missing run_seq: %v", x.Body["identifier"], m)
-		}
-		seqs = append(seqs, seq)
-	}
-	want := []float64{1, 2, 3, 4}
-	if !reflect.DeepEqual(seqs, want) {
-		t.Fatalf("run_seq %v, want %v", seqs, want)
-	}
-}
-
-func TestPublishDoesNotAdvanceRunSeqWhenMetadataHasIt(t *testing.T) {
-	srv, rec := newTestServer(t, nil)
-	c, _ := testClient(t, srv.URL)
-	r := NewEvidenceRecorder(c.Events, "ch", "agent")
-	err := r.Task(context.Background(), "refund", func(ctx context.Context, id string) error {
-		meta := map[string]any{}
-		for k, v := range taskMetadata(ctx) {
-			meta[k] = v
-		}
-		if _, err := c.Events.Publish(ctx, PublishParams{Identifier: "work", Metadata: meta}); err != nil {
-			return err
-		}
-		return nil
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	var seqs []float64
-	for _, x := range rec.all() {
-		m, _ := x.Body["metadata"].(map[string]any)
-		seqs = append(seqs, m["axonpush.run_seq"].(float64))
-	}
-	want := []float64{1, 2, 3}
-	if !reflect.DeepEqual(seqs, want) {
-		t.Fatalf("run_seq %v, want %v", seqs, want)
-	}
-}
-
-func TestEvidenceRecorder(t *testing.T) {
-	srv, rec := newTestServer(t, nil)
-	c, _ := testClient(t, srv.URL)
-	r := NewEvidenceRecorder(c.Events, "ch", "agent")
-	var outer, inner string
-	err := r.Task(context.Background(), "refund", func(ctx context.Context, id string) error {
-		outer = id
-		_ = r.Task(ctx, "lookup", func(ctx context.Context, id string) error {
-			inner = id
-			_, err := c.Events.Publish(ctx, PublishParams{Identifier: "work"})
-			return err
-		})
-		return r.Decision(ctx, DecisionApproved, "span1", "ops@example.com", "fine")
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	var sawWork bool
-	for _, x := range rec.all() {
-		m, _ := x.Body["metadata"].(map[string]any)
-		if x.Body["identifier"] == "work" {
-			sawWork = true
-			if m["axonpush.task_id"] != inner || m["axonpush.parent_task_id"] != outer {
-				t.Errorf("task linkage %v", m)
-			}
-		}
-		if x.Body["identifier"] == "agent.task.start" && (m["axonpush.evidence.version"] != float64(1) || m["axonpush.evidence.origin"] != "sdk_reported") {
-			t.Errorf("evidence metadata %v", m)
-		}
-	}
-	if !sawWork || len(rec.all()) != 6 {
-		t.Fatalf("published %d events", len(rec.all()))
 	}
 }

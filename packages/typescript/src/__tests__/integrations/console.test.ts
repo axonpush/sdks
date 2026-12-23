@@ -1,20 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { AxonPush } from "../../client.js";
 import { setupConsoleCapture } from "../../integrations/console.js";
-import type { PublishParams } from "../../resources/events.js";
-
-function makeFakeClient() {
-  const published: PublishParams[] = [];
-  const client = {
-    events: {
-      async publish(p: PublishParams) {
-        published.push(p);
-        return undefined;
-      },
-    },
-  } as unknown as AxonPush;
-  return { client, published };
-}
+import { makeFakeClient } from "../helpers/fake-client.js";
 
 describe("console capture", () => {
   it("sends a large native Error stack in full", async () => {
@@ -203,18 +189,13 @@ describe("console capture", () => {
   });
 
   it("does not loop console.warn calls produced inside the publisher path", async () => {
-    const failingClient = {
-      events: {
-        async publish() {
-          // simulate a failure to provoke an internal sdkLogger.warn → console
-          throw new Error("simulated");
-        },
-      },
-    } as unknown as AxonPush;
+    const { client, batches } = makeFakeClient(() => {
+      throw new Error("simulated");
+    });
 
     console.log = vi.fn();
     console.warn = vi.fn();
-    const handle = setupConsoleCapture({ client: failingClient, channelId: "ch-1" });
+    const handle = setupConsoleCapture({ client, channelId: "ch-1" });
     try {
       console.log("trigger");
       await handle.flush(2000);
@@ -222,8 +203,7 @@ describe("console capture", () => {
       handle.unpatch();
       await handle.close();
     }
-    // The test asserts no infinite loop / no crash; the absence of a hang
-    // is the contract.
-    expect(true).toBe(true);
+    expect(batches).toHaveLength(1);
+    expect(handle.stats()).toEqual({ dropped: 0, failed: 1 });
   });
 });

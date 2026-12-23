@@ -8,7 +8,7 @@ import {
   isRetryable,
   RateLimitError,
 } from "../errors.js";
-import { actionHeaders, signActionEnvelope } from "../sar.js";
+import { logger } from "../logger.js";
 import { currentTrace } from "../tracing.js";
 import type { Client, Config } from "./api/client/index.js";
 import { createClient } from "./api/client/index.js";
@@ -73,28 +73,6 @@ function attachInterceptors(client: Client, getSettings: () => ResolvedSettings)
         environment ? `deployment.environment.name=${encodeURIComponent(environment)}` : undefined,
       ].filter(Boolean);
       if (baggage.length > 0) request.headers.set("baggage", baggage.join(","));
-    }
-    const path = new URL(request.url).pathname;
-    if (
-      s.actionSigning &&
-      request.method === "POST" &&
-      (path === "/event" || path === "/events/batch")
-    ) {
-      // Sign the exact transmitted bytes on every attempt so retries carry a
-      // fresh nonce instead of replaying the first signature.
-      const body = new Uint8Array(await request.clone().arrayBuffer());
-      const envelope = signActionEnvelope({
-        privateKey: s.actionSigning.privateKey,
-        method: request.method,
-        targetUri: request.url,
-        body,
-        agentId: s.actionSigning.agentId,
-        runId: s.actionSigning.runId,
-        lifetime: s.actionSigning.lifetime,
-      });
-      for (const [name, value] of Object.entries(actionHeaders(envelope))) {
-        request.headers.set(name, value);
-      }
     }
     // Fetch strips standard Authorization on cross-origin redirects, but retains
     // our custom credential headers. Surface redirects as terminal responses.
@@ -217,6 +195,20 @@ export type GeneratedOp<T = unknown> = (args: any) => Promise<{ data?: T; [k: st
 
 export const RETRY_BACKOFF_MS = [250, 500, 1000, 2000, 4000] as const;
 
+const FAIL_OPEN_WARNING_INTERVAL_MS = 10_000;
+let failedOpen = 0;
+let failOpenWarnedAt = Number.NEGATIVE_INFINITY;
+
+function warnFailedOpen(error: APIConnectionError): void {
+  failedOpen++;
+  const now = performance.now();
+  if (now - failOpenWarnedAt < FAIL_OPEN_WARNING_INTERVAL_MS) return;
+  failOpenWarnedAt = now;
+  logger.warn(
+    `axonpush unreachable, ${failedOpen} calls returned null so far (failOpen): ${error.message}`,
+  );
+}
+
 async function runOp<T>(
   op: GeneratedOp<T>,
   args: unknown,
@@ -237,13 +229,20 @@ async function runOp<T>(
     const method = String(request.method).toUpperCase();
     const path = String(request.url).split("?")[0] ?? "";
     const body = request.body as
-      | { dedupKey?: string; observations?: { source_event_id?: string }[] }
+      | {
+          dedupKey?: string;
+          events?: { dedupKey?: string }[];
+          observations?: { source_event_id?: string }[];
+        }
       | undefined;
     retrySafe =
       method === "GET" ||
       method === "HEAD" ||
       (method === "POST" &&
         ((path === "/event" && typeof body?.dedupKey === "string" && body.dedupKey.length > 0) ||
+          (path === "/events/batch" &&
+            Array.isArray(body?.events) &&
+            body.events.every((event) => !!event.dedupKey)) ||
           (/^\/workspaces\/[^/]+\/observations$/.test(path) &&
             Array.isArray(body?.observations) &&
             body.observations.every(
@@ -297,7 +296,10 @@ async function runOp<T>(
     const failure = budget.aborted
       ? new APIConnectionError("AxonPush retry budget exhausted")
       : error;
-    if (opts.failOpen && failure instanceof APIConnectionError) return null;
+    if (opts.failOpen && failure instanceof APIConnectionError) {
+      warnFailedOpen(failure);
+      return null;
+    }
     throw failure;
   }
 }

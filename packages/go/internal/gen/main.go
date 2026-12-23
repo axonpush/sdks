@@ -97,26 +97,35 @@ type spec struct {
 
 // Operations the Go client does not expose as service methods, with the
 // reason. Everything else in the contract is generated.
-var excludedPrefixes = []string{"admin.", "billing.", "session."}
+var excludedPrefixes = append([]string{"admin.", "billing.", "session."}, removedFeatures...)
+
+// Features removed from the product. A contract cut before the removal still
+// lists them.
+var removedFeatures = []string{
+	"agentKeys.", "annotationQueues.", "archive.", "auditProduct.", "audittrail.", "branding.", "comments.",
+	"datasets.", "evaluators.", "experiments.", "export.", "llmCredentials.", "monitors.", "playground.",
+	"prompts.", "replays.", "reports.", "savedQueries.", "scoreConfigs.", "topics.",
+	"audit.content", "audit.evidence.", "audit.governance.", "audit.holds.", "audit.job", "audit.proof",
+	"audit.receipts.", "audit.reconcile", "audit.restore", "audit.retention", "audit.seal", "audit.segment",
+	"audit.status", "audit.storage",
+	"insights.get", "insights.list", "insights.update",
+	"traces.archiveFetch", "traces.getArchived",
+}
 
 var excluded = map[string]string{
-	"get-healthz":            "infrastructure",
-	"featureFlags.me":        "dashboard session",
-	"mcp.connections":        "dashboard session",
-	"accessRequest.create":   "console",
-	"feedback.create":        "console",
-	"user.me":                "dashboard session",
-	"user.me.setActiveOrg":   "dashboard session",
-	"user.me.update":         "dashboard session",
-	"user.me.orgAllowance":   "dashboard session",
-	"createEventBatch":       "ingest wire protocol",
-	"events.live":            "server-sent event stream",
-	"createEvent":            "hand-written as EventsService.Publish",
-	"branding.logo.put":      "binary logo upload from the dashboard",
-	"branding.apps.logo.put": "binary logo upload from the dashboard",
-	"branding.logo.get":      "image bytes for the dashboard",
-	"branding.apps.logo.get": "image bytes for the dashboard",
-	"reports.public.logo":    "image bytes for the shared report page",
+	"get-healthz":          "infrastructure",
+	"featureFlags.me":      "dashboard session",
+	"mcp.connections":      "dashboard session",
+	"accessRequest.create": "console",
+	"feedback.create":      "console",
+	"user.me":              "dashboard session",
+	"user.me.setActiveOrg": "dashboard session",
+	"user.me.update":       "dashboard session",
+	"user.me.orgAllowance": "dashboard session",
+	"createEventBatch":     "ingest wire protocol",
+	"events.live":          "server-sent event stream",
+	"insights.run":         "removed with insight generation",
+	"createEvent":          "hand-written as EventsService.Publish",
 }
 
 var serviceAlias = map[string]string{

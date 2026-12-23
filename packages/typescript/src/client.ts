@@ -22,7 +22,6 @@ import { AlertsResource } from "./resources/alerts.js";
 import { AnalyticsResource } from "./resources/analytics.js";
 import { AppsResource } from "./resources/apps.js";
 import { AuditResource } from "./resources/audit.js";
-import { AuditProductResource } from "./resources/audit_product.js";
 import { CapabilitiesResource } from "./resources/capabilities.js";
 import { ChannelsResource } from "./resources/channels.js";
 import { DashboardsResource } from "./resources/dashboards.js";
@@ -53,8 +52,8 @@ export class AxonPush {
   /** Per-instance transport; carries this facade's settings, no shared slot. */
   private readonly transport: Transport;
 
+  /** Log of administrative actions: `list` and `verify`. */
   readonly audit: AuditResource;
-  readonly auditProduct: AuditProductResource;
   readonly workspaces: WorkspacesResource;
   readonly templates: TemplatesResource;
   readonly dashboards: DashboardsResource;
@@ -99,7 +98,6 @@ export class AxonPush {
     this.settings = resolveSettings(options);
     this.transport = new Transport(this.settings);
     this.audit = new AuditResource(this);
-    this.auditProduct = new AuditProductResource(this);
     this.workspaces = new WorkspacesResource(this);
     this.workflows = new WorkflowsResource(this);
     this.templates = new TemplatesResource(this);
@@ -195,12 +193,13 @@ export class AxonPush {
    * @typeParam T Success-response type returned by `op`.
    * @param op A function from `src/_internal/api/sdk.gen.ts`.
    * @param args Options bag forwarded to `op`.
+   * @param opts Overrides the client's `failOpen` for this call.
    * @returns The unwrapped response data, or `null` if `failOpen` swallowed
    *   an `APIConnectionError`.
    * @throws {AxonPushError} On non-retryable failures.
    */
-  invoke<T>(op: GeneratedOp<T>, args?: unknown): Promise<T | null> {
-    return this.transport.invoke<T>(op, args);
+  invoke<T>(op: GeneratedOp<T>, args?: unknown, opts?: { failOpen?: boolean }): Promise<T | null> {
+    return this.transport.invoke<T>(op, args, opts);
   }
 
   /**

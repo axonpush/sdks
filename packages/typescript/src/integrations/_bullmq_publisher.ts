@@ -1,8 +1,12 @@
 import type { AxonPush } from "../client.js";
-import { captureTask, withoutEvidenceTask } from "../evidence-context.js";
 import { logger as sdkLogger } from "../logger.js";
 import { captureContextEvent, withoutRequestContext } from "../request-context.js";
-import type { PublishParams } from "../resources/events.js";
+import { type PublishParams, pinEvent, publishEvent } from "../resources/events.js";
+import {
+  DEFAULT_FLUSH_TIMEOUT_MS,
+  DEFAULT_QUEUE_SIZE,
+  DEFAULT_SHUTDOWN_TIMEOUT_MS,
+} from "./_publisher.js";
 
 /**
  * Durable Redis-backed publisher using BullMQ.
@@ -24,6 +28,10 @@ export interface BullMQPublisherOptions {
   /** BullMQ job options — merged with the publisher defaults
    * (`attempts=3`, `removeOnComplete=true`, `removeOnFail` keeps 24h). */
   jobOptions?: Record<string, unknown>;
+  /** Enqueues awaiting Redis before new events are dropped. Default: 1000. */
+  queueSize?: number;
+  /** Upper bound on `close()`. Default: 2000. */
+  shutdownTimeoutMs?: number;
 }
 
 interface BullMQQueue {
@@ -70,9 +78,13 @@ export class BullMQPublisher {
   private readonly connection: ConnectionLike;
   private queue: BullMQQueue | null = null;
   private initPromise: Promise<void> | null = null;
+  private readonly queueSize: number;
+  private readonly shutdownTimeoutMs: number;
   private inFlight = 0;
   private dropped = 0;
+  private failed = 0;
   private closed = false;
+  private abandoned = false;
 
   constructor(
     private readonly client: AxonPush,
@@ -83,22 +95,34 @@ export class BullMQPublisher {
     }
     this.connection = opts.connection;
     this.queueName = opts.queueName ?? DEFAULT_QUEUE_NAME;
+    this.queueSize = opts.queueSize ?? DEFAULT_QUEUE_SIZE;
+    this.shutdownTimeoutMs = opts.shutdownTimeoutMs ?? DEFAULT_SHUTDOWN_TIMEOUT_MS;
     this.jobOptions = { ...DEFAULT_JOB_OPTIONS, ...(opts.jobOptions ?? {}) };
   }
 
+  /** Events never handed to Redis: too many were waiting, or the publisher closed first. */
   get droppedCount(): number {
     return this.dropped;
   }
 
+  /** Events Redis refused. */
+  get failedCount(): number {
+    return this.failed;
+  }
+
   submit(params: PublishParams): void {
-    params = captureContextEvent(this.client, captureTask(params));
-    if (this.closed) {
+    params = captureContextEvent(this.client, params);
+    if (this.closed || this.inFlight >= this.queueSize) {
       this.dropped++;
       return;
     }
+    // BullMQ may run a job several times, so its identity must be in the job. A signal cannot be.
+    const { signal: _signal, ...job } = pinEvent(this.client, params);
     this.inFlight++;
-    void this.enqueue(params)
+    void this.enqueue(job)
       .catch((err) => {
+        if (this.abandoned) return;
+        this.failed++;
         sdkLogger.warn(`axonpush bullmq enqueue failed: ${(err as Error).message ?? err}`);
       })
       .finally(() => {
@@ -116,6 +140,7 @@ export class BullMQPublisher {
     if (!this.initPromise) {
       this.initPromise = (async () => {
         const mod = await loadBullMQ();
+        if (this.abandoned) return;
         this.queue = new mod.Queue(this.queueName, { connection: this.connection });
       })();
     }
@@ -126,28 +151,45 @@ export class BullMQPublisher {
 
   /**
    * Wait for in-flight enqueues to resolve. The Redis queue itself is
-   * durable, so this only drains the local microtask backlog.
+   * durable, so this only drains the local backlog.
+   *
+   * @returns False when enqueues were still pending at the deadline.
    */
-  async flush(timeoutMs?: number): Promise<void> {
-    const deadline = timeoutMs !== undefined ? Date.now() + timeoutMs : Number.POSITIVE_INFINITY;
+  async flush(timeoutMs: number = DEFAULT_FLUSH_TIMEOUT_MS): Promise<boolean> {
+    const deadline = Date.now() + timeoutMs;
     while (this.inFlight > 0) {
-      if (Date.now() >= deadline) return;
+      if (Date.now() >= deadline) return false;
       await new Promise((r) => setTimeout(r, 1));
     }
+    return true;
   }
 
-  async close(timeoutMs?: number): Promise<void> {
+  async close(timeoutMs: number = this.shutdownTimeoutMs): Promise<void> {
     if (this.closed) return;
     this.closed = true;
+    const deadline = Date.now() + timeoutMs;
     await this.flush(timeoutMs);
-    if (this.queue) {
-      try {
-        await this.queue.close();
-      } catch (err) {
-        sdkLogger.warn(`axonpush bullmq queue close failed: ${(err as Error).message ?? err}`);
-      }
-      this.queue = null;
+    this.dropped += this.inFlight;
+    this.abandoned = true;
+    const queue = this.queue;
+    this.queue = null;
+    if (queue) {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const expired = new Promise<void>((resolve) => {
+        timer = setTimeout(resolve, Math.max(100, deadline - Date.now()));
+      });
+      await Promise.race([
+        queue.close().catch((err) => {
+          sdkLogger.warn(`axonpush bullmq queue close failed: ${(err as Error).message ?? err}`);
+        }),
+        expired,
+      ]);
+      clearTimeout(timer);
     }
+    if (this.dropped > 0 || this.failed > 0)
+      sdkLogger.warn(
+        `axonpush bullmq publisher closed (${this.failed} events failed, ${this.dropped} dropped)`,
+      );
   }
 
   async [Symbol.asyncDispose](): Promise<void> {
@@ -174,15 +216,9 @@ export async function createBullMQWorker(
   const worker = new mod.Worker(
     queueName,
     async (job) => {
-      const params = job.data as PublishParams;
+      // Failing closed is what makes BullMQ retry the job during an outage.
       await withoutRequestContext(() =>
-        withoutEvidenceTask(() =>
-          (
-            opts.client as unknown as {
-              events: { publish(p: PublishParams): Promise<unknown> };
-            }
-          ).events.publish(params),
-        ),
+        publishEvent(opts.client, job.data as PublishParams, { failOpen: false }),
       );
     },
     { connection: opts.connection },

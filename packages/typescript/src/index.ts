@@ -17,7 +17,7 @@ export type {
 } from "./_internal/api/types.gen.js";
 // Core
 export { AxonPush } from "./client.js";
-export type { ActionSigningOptions, AxonPushOptions } from "./config.js";
+export type { AxonPushOptions } from "./config.js";
 export type { FieldError } from "./errors.js";
 export {
   APIConnectionError,
@@ -30,13 +30,13 @@ export {
   ServerError,
   ValidationError,
 } from "./errors.js";
-export { EvidenceRecorder, type OversightDecision } from "./evidence.js";
 // Integrations — primitives + helpers.
 // Framework-specific installers are reachable via
 // `@axonpush/sdk/integrations/<name>` per package.json `exports`.
 export {
   type ChannelIdInput,
   coerceChannelId,
+  type DeliveryStats,
   type IntegrationConfig,
   safePublish,
 } from "./integrations/_base.js";
@@ -49,6 +49,8 @@ export {
 export {
   BackgroundPublisher,
   type BackgroundPublisherOptions,
+  DEFAULT_FLUSH_INTERVAL_MS,
+  DEFAULT_FLUSH_TIMEOUT_MS,
   DEFAULT_QUEUE_SIZE,
   DEFAULT_SHUTDOWN_TIMEOUT_MS,
   detectServerless,
@@ -117,7 +119,6 @@ export { AlertsResource } from "./resources/alerts.js";
 export { AnalyticsResource } from "./resources/analytics.js";
 export { AppsResource } from "./resources/apps.js";
 export { AuditResource } from "./resources/audit.js";
-export { AuditProductResource } from "./resources/audit_product.js";
 export type { OperationAvailability, OperationCapabilities } from "./resources/capabilities.js";
 export { CapabilitiesResource, operationAvailability } from "./resources/capabilities.js";
 export { ChannelsResource } from "./resources/channels.js";
@@ -133,24 +134,5 @@ export { TemplatesResource } from "./resources/templates.js";
 export { TracesResource, TracesV2Resource } from "./resources/traces.js";
 export { WebhooksResource } from "./resources/webhooks.js";
 export { WorkspacesResource } from "./resources/workspaces.js";
-export {
-  type ActionEnvelope,
-  type ActionFailureReason,
-  type ActionPrivateKey,
-  type ActionPublicKey,
-  type ActionSignatureParams,
-  type ActionVerification,
-  actionDigest,
-  actionHeaders,
-  actionKeyId,
-  actionSignatureBase,
-  SAR_ACTION_MAX_LIFETIME,
-  SAR_ACTION_PROFILE,
-  SAR_ACTION_SKEW,
-  type SignActionEnvelopeOptions,
-  signActionEnvelope,
-  type VerifyActionEnvelopeOptions,
-  verifyActionEnvelope,
-} from "./sar.js";
 export { currentTrace, getOrCreateTrace, TraceContext } from "./tracing.js";
 export { __version__ } from "./version.js";

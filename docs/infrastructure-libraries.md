@@ -20,6 +20,35 @@ Retry counts must be nonnegative integers; timeouts must be finite and
 positive. TypeScript validates with Zod; Python uses existing Pydantic. Transport
 calls copy rather than mutate caller argument objects.
 
+## Background publishing
+
+This section describes the unreleased versions under each package's `Unreleased`
+changelog heading.
+
+Background publishers collect events for up to 200ms and send at most 50 of them,
+or about 1000 KiB, in one `POST /events/batch` request. A request carries one
+environment, so events for different environments never share one. Every event has
+a deduplication key before its first attempt, so a batch is safe to retry. The
+server answers per event: events marked `retryable` are sent again, `rejected`
+events are lost. When the server refuses a whole batch with 400, 413 or 422 it is
+halved until the bad event is alone.
+
+Two counters say what was lost, with the same meaning in every SDK. *Dropped*
+events were never delivered because the queue was full or shutdown reached its
+deadline. *Failed* events were refused, or axonpush could not be reached. Batches do
+not use the client's fail-open setting, so an outage is counted. Both are reported
+through the SDK logger, at most once every 10 seconds.
+
+Flushing and closing are always bounded. A close that reaches its deadline cancels
+the request in flight and counts everything unsent as dropped. A canceled request
+may still have been stored, so that count is an upper bound.
+
+| | Counters | Flush default | Close default |
+|---|---|---|---|
+| TypeScript `BackgroundPublisher` | `droppedCount`, `failedCount`, `stats()` on integrations | 5s | 2s |
+| Go `LogHandler` | `Dropped()`, `Failed()` | 5s | 5s |
+| .NET `AxonPushLoggerProvider` | `DroppedCount`, `FailedCount` | caller supplies it | 5s |
+
 TypeScript synchronous submit with overflowPolicy="block" is deprecated and now
 drops newest when full. submitAsync(params,{signal}) resolves true when admitted,
 false when closed or waiting capacity is full, and rejects caller cancellation
@@ -56,8 +85,8 @@ compatibility methods remain intact. The native GenAI helper resolves the offici
 OpenTelemetry `SpanKind.CLIENT` instead of confusing API and protobuf enum values.
 
 Native OTLP already delegates serialization and batching to official exporters.
-The legacy span exporters deliberately continue publishing `app.span` events to
-`/event`: switching those classes to OTLP would change routing, capture policy,
+The legacy span exporters deliberately continue publishing `app.span` events, in
+batches, instead of OTLP: switching those classes to OTLP would change routing, capture policy,
 metadata, and event receipts. Their dictionary-shaped attributes are not OTLP
 AnyValue messages. Python log, span-event, and span-link records now share the
 legacy attribute compatibility adapter; the remaining per-language span mapping

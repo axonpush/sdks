@@ -10,7 +10,7 @@ namespace AxonPush.Otel;
 
 /// <summary>
 /// OpenTelemetry span exporter that maps each <see cref="Activity"/> to an AxonPush
-/// <c>app.span</c> event. Wrap in <c>BatchActivityExportProcessor</c> for production workloads.
+/// <c>app.span</c> event, up to 50 per request. Wrap in <c>BatchActivityExportProcessor</c> for production workloads.
 /// </summary>
 public sealed class AxonPushSpanExporter : BaseExporter<Activity>
 {
@@ -18,6 +18,8 @@ public sealed class AxonPushSpanExporter : BaseExporter<Activity>
     private readonly AxonPushSpanExporterOptions _options;
     private readonly Dictionary<string, object?> _resource;
     private readonly ILogger<AxonPushSpanExporter> _logger;
+    private readonly CancellationTokenSource _stop = new();
+    private long _failed;
 
     public AxonPushSpanExporter(
         AxonPushClient client,
@@ -33,61 +35,56 @@ public sealed class AxonPushSpanExporter : BaseExporter<Activity>
         _resource = BuildResource(options);
     }
 
+    /// <summary>Spans lost because axonpush refused them or could not be reached.</summary>
+    public long FailedCount => Interlocked.Read(ref _failed);
+
     public override ExportResult Export(in Batch<Activity> batch)
     {
-        var anyFailure = false;
-
-        using (SuppressInstrumentationScope.Begin())
+        using var suppressed = SuppressInstrumentationScope.Begin();
+        var requests = new List<PublishRequest>();
+        var lost = 0;
+        foreach (var activity in batch)
         {
-            foreach (var activity in batch)
+            try
             {
-                if (!TryExport(activity))
-                {
-                    anyFailure = true;
-                }
+                requests.Add(_client.Events.Prepare(BuildRequest(activity)));
+            }
+            catch (Exception ex)
+            {
+                lost++;
+                AxonPushOtelLogs.ExportThrew(_logger, activity.DisplayName, ex);
             }
         }
 
-        return anyFailure ? ExportResult.Failure : ExportResult.Success;
+        var loss = _client.Events.SendBatchAsync(requests, _stop.Token).GetAwaiter().GetResult();
+        if (loss.Count > 0) AxonPushOtelLogs.ExportFailed(_logger, loss.Count, loss.Reason ?? string.Empty);
+        lost += loss.Count;
+        Interlocked.Add(ref _failed, lost);
+        return lost == 0 ? ExportResult.Success : ExportResult.Failure;
     }
 
-    private bool TryExport(Activity activity)
+    private PublishRequest BuildRequest(Activity activity) => new()
     {
-        try
-        {
-            var payload = SpanPayloadBuilder.Build(activity, _resource);
-            var request = new PublishRequest
-            {
-                Identifier = activity.SpanId.ToHexString(),
-                Payload = payload,
-                ChannelId = string.IsNullOrWhiteSpace(_options.ChannelId) ? null : _options.ChannelId,
-                EventType = EventType.AppSpan,
-                TraceId = activity.TraceId.ToHexString(),
-                SpanId = activity.SpanId.ToHexString(),
-                ParentSpanId = activity.ParentSpanId == default ? null : activity.ParentSpanId.ToHexString(),
-                DedupKey = "otel:" + activity.TraceId.ToHexString() + ":" + activity.SpanId.ToHexString(),
-                OccurredAt = new DateTimeOffset(activity.StartTimeUtc),
-                Environment = _options.Environment,
-            };
-
-            var result = _client.Events.PublishAsync(request).GetAwaiter().GetResult();
-            if (!result.Success)
-            {
-                AxonPushOtelLogs.ExportFailed(_logger, activity.DisplayName, result.ErrorMessage ?? string.Empty);
-                return false;
-            }
-            return true;
-        }
-        catch (Exception ex)
-        {
-            AxonPushOtelLogs.ExportThrew(_logger, activity.DisplayName, ex);
-            return false;
-        }
-    }
+        Identifier = activity.SpanId.ToHexString(),
+        Payload = SpanPayloadBuilder.Build(activity, _resource),
+        ChannelId = string.IsNullOrWhiteSpace(_options.ChannelId) ? null : _options.ChannelId,
+        EventType = EventType.AppSpan,
+        TraceId = activity.TraceId.ToHexString(),
+        SpanId = activity.SpanId.ToHexString(),
+        ParentSpanId = activity.ParentSpanId == default ? null : activity.ParentSpanId.ToHexString(),
+        DedupKey = "otel:" + activity.TraceId.ToHexString() + ":" + activity.SpanId.ToHexString(),
+        OccurredAt = new DateTimeOffset(activity.StartTimeUtc),
+        Environment = _options.Environment,
+    };
 
     protected override bool OnForceFlush(int timeoutMilliseconds) => true;
 
-    protected override bool OnShutdown(int timeoutMilliseconds) => true;
+    // The processor has already waited for its queue, so an export still running is past the deadline.
+    protected override bool OnShutdown(int timeoutMilliseconds)
+    {
+        _stop.Cancel();
+        return true;
+    }
 
     private static Dictionary<string, object?> BuildResource(AxonPushSpanExporterOptions options)
     {
@@ -113,8 +110,8 @@ public sealed class AxonPushSpanExporter : BaseExporter<Activity>
 internal static partial class AxonPushOtelLogs
 {
     [LoggerMessage(EventId = 2000, Level = LogLevel.Warning,
-        Message = "AxonPush span export failed for '{SpanName}': {Reason}")]
-    public static partial void ExportFailed(ILogger logger, string spanName, string reason);
+        Message = "AxonPush could not export {Count} spans: {Reason}")]
+    public static partial void ExportFailed(ILogger logger, int count, string reason);
 
     [LoggerMessage(EventId = 2001, Level = LogLevel.Warning,
         Message = "AxonPush span exporter threw while exporting '{SpanName}'.")]

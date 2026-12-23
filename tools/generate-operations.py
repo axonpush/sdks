@@ -15,9 +15,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 spec = json.loads((ROOT / "contract/openapi.sdk.json").read_text())
 schemas = spec["components"]["schemas"]
-groups = {"workflows": "Workflows", "workspaces": "Workspaces", "templates": "Templates", "observations": "Observations", "activity": "Activity", "telemetry": "Telemetry", "capabilities": "Capabilities", "audit": "Audit", "auditProduct": "AuditProduct", "dashboards": "Dashboards"}
+groups = {"workflows": "Workflows", "workspaces": "Workspaces", "templates": "Templates", "observations": "Observations", "activity": "Activity", "telemetry": "Telemetry", "capabilities": "Capabilities", "audit": "Audit", "dashboards": "Dashboards"}
 # Read resources emitted for .NET only; Python and TypeScript keep hand-written facades.
 dotnet_groups = {"traces": ("Traces", {"traces.list", "traces.get", "traces.groups", "traces.groupMembers"}), "errors": ("Errors", {"errors.list", "errors.get", "errors.events", "errors.triage"})}
+unwrapped = {line for line in (ROOT / "contract/unwrapped.txt").read_text().splitlines() if line and not line.startswith("#")}
 ops: dict[str, list[dict]] = {g: [] for g in [*groups, *dotnet_groups]}
 
 
@@ -48,11 +49,13 @@ for path, item in spec["paths"].items():
         group = oid.split(".")[0]
         if group not in groups and oid not in dotnet_groups.get(group, ("", set()))[1]:
             continue
+        if oid in unwrapped:
+            continue
         body = operation.get("requestBody", {}).get("content", {}).get("application/json", {}).get("schema", {})
         responses = [r for code, r in operation["responses"].items() if code.startswith("2")]
         response = responses[0].get("content", {}).get("application/json", {}).get("schema", {})
         body_required = operation.get("requestBody", {}).get("required", False)
-        ops[group].append(dict(oid=oid, path=path, verb=verb, name=camel(oid.split(".",1)[1]) if group in ("audit","auditProduct") else oid.split(".")[-1], body=ref(body), body_required=body_required, response=ref(response), params=operation.get("parameters", []), tag=operation["tags"][0], summary=operation.get("summary", "")))
+        ops[group].append(dict(oid=oid, path=path, verb=verb, name=camel(oid.split(".",1)[1]) if group == "audit" else oid.split(".")[-1], body=ref(body), body_required=body_required, response=ref(response), params=operation.get("parameters", []), tag=operation["tags"][0], summary=operation.get("summary", "")))
 
 for group, cls in groups.items():
     # Capabilities keeps its published get() facade and pure discovery helper.

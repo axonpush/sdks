@@ -1,25 +1,12 @@
 import { describe, expect, it } from "vitest";
-import type { AxonPush } from "../../client.js";
 import { createAxonPushWinstonTransport } from "../../integrations/winston.js";
-import type { PublishParams } from "../../resources/events.js";
-
-function makeFakeClient() {
-  const published: PublishParams[] = [];
-  const client = {
-    events: {
-      async publish(p: PublishParams) {
-        published.push(p);
-        return undefined;
-      },
-    },
-  } as unknown as AxonPush;
-  return { client, published };
-}
+import { makeFakeClient } from "../helpers/fake-client.js";
 
 interface AxonPushTransport {
   log(info: Record<string, unknown>, cb: () => void): void;
   flushAxonPush(timeoutMs?: number): Promise<void>;
   close(): void;
+  axonPushStats(): { dropped: number; failed: number };
 }
 
 describe("winston transport", () => {
@@ -103,6 +90,20 @@ describe("winston transport", () => {
       expect(p.severityText).toBe(expectedText);
     });
 
+    transport.close();
+  });
+
+  it("reports records it could not deliver", async () => {
+    const { client } = makeFakeClient(() => {
+      throw new Error("down");
+    });
+    const transport = (await createAxonPushWinstonTransport({
+      client,
+      channelId: "ch-1",
+    })) as AxonPushTransport;
+    transport.log({ level: "info", message: "lost" }, () => {});
+    await transport.flushAxonPush();
+    expect(transport.axonPushStats()).toEqual({ dropped: 0, failed: 1 });
     transport.close();
   });
 });

@@ -26,14 +26,23 @@ public sealed class LoggerProviderTests : IDisposable
     private sealed class Capture : HttpMessageHandler
     {
         public Func<Task>? OnSend { get; set; }
+        public Func<JsonElement[], CancellationToken, Task<HttpResponseMessage>>? Reply { get; set; }
         public List<JsonElement> Bodies { get; } = new();
+        public List<int> BatchSizes { get; } = new();
+        public List<string?> Environments { get; } = new();
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             if (OnSend is not null) await OnSend();
-            var body = JsonDocument.Parse(await request.Content!.ReadAsStringAsync(cancellationToken)).RootElement.Clone();
-            lock (Bodies) Bodies.Add(body);
-            return new HttpResponseMessage(HttpStatusCode.OK);
+            Assert.Equal("/events/batch", request.RequestUri!.AbsolutePath);
+            var events = JsonDocument.Parse(await request.Content!.ReadAsStringAsync(cancellationToken)).RootElement.GetProperty("events").Clone().EnumerateArray().ToArray();
+            lock (Bodies)
+            {
+                Bodies.AddRange(events);
+                BatchSizes.Add(events.Length);
+                Environments.Add(request.Headers.TryGetValues("X-Axonpush-Environment", out var values) ? values.Single() : null);
+            }
+            return Reply is null ? new HttpResponseMessage(HttpStatusCode.OK) : await Reply(events, cancellationToken);
         }
     }
 
@@ -55,8 +64,8 @@ public sealed class LoggerProviderTests : IDisposable
         public void Dispose() => _services.Dispose();
     }
 
-    private static AxonPushClient Client(Capture capture) =>
-        new(new AxonPushOptions { ApiKey = "ak_test", MaxRetries = 0 }, new HttpClient(capture) { BaseAddress = new Uri("https://example.test/") });
+    private static AxonPushClient Client(Capture capture, int maxRetries = 0) =>
+        new(new AxonPushOptions { ApiKey = "ak_test", MaxRetries = maxRetries }, new HttpClient(capture) { BaseAddress = new Uri("https://example.test/") });
 
     [Fact]
     public async Task ErrorLog_CarriesActivityIdsLevelStateScopesAndException()
@@ -138,6 +147,197 @@ public sealed class LoggerProviderTests : IDisposable
             Assert.True(await provider.GetServices<ILoggerProvider>().OfType<AxonPushLoggerProvider>().Single().FlushAsync(TimeSpan.FromSeconds(5)));
         }
         Assert.Equal("from DI", Assert.Single(capture.Bodies).GetProperty("payload").GetProperty("body").GetString());
+    }
+
+    private static HttpResponseMessage Json(HttpStatusCode status, object body) =>
+        new(status) { Content = new StringContent(JsonSerializer.Serialize(body)) };
+
+    private static string Body(JsonElement e) => e.GetProperty("payload").GetProperty("body").GetString()!;
+
+    [Fact]
+    public async Task ABurstSharesRequestsInOrderWithUniqueDedupKeys()
+    {
+        var capture = new Capture();
+        using var client = Client(capture);
+        using var provider = new AxonPushLoggerProvider(client);
+        var logger = provider.CreateLogger("App");
+        for (var i = 0; i < 120; i++) logger.LogInformation("record {Index}", i);
+        Assert.True(await provider.FlushAsync(TimeSpan.FromSeconds(5)));
+
+        Assert.True(capture.BatchSizes.Count <= 4, string.Join(",", capture.BatchSizes));
+        Assert.All(capture.BatchSizes, size => Assert.InRange(size, 1, 50));
+        Assert.Equal(Enumerable.Range(0, 120).Select(i => $"record {i}"), capture.Bodies.Select(Body));
+        Assert.Equal(120, capture.Bodies.Select(b => b.GetProperty("dedupKey").GetString()).Distinct().Count());
+        Assert.Equal((0, 0), (provider.DroppedCount, provider.FailedCount));
+    }
+
+    [Fact]
+    public async Task ALoneRecordIsSentAfterTheFlushInterval()
+    {
+        var capture = new Capture();
+        using var client = Client(capture);
+        using var provider = new AxonPushLoggerProvider(client, new AxonPushLoggerOptions { FlushInterval = TimeSpan.FromMilliseconds(20) });
+        provider.CreateLogger("App").LogInformation("alone");
+        for (var i = 0; i < 300 && capture.BatchSizes.Count == 0; i++) await Task.Delay(10);
+        Assert.Equal([1], capture.BatchSizes);
+    }
+
+    [Fact]
+    public async Task OneBadRecordDoesNotLoseTheOthersInItsBatch()
+    {
+        var accepted = new List<string>();
+        var capture = new Capture
+        {
+            Reply = (events, _) =>
+            {
+                if (events.Any(e => Body(e) == "bad")) return Task.FromResult(Json(HttpStatusCode.UnprocessableEntity, new { detail = "validation failed" }));
+                accepted.AddRange(events.Select(Body));
+                return Task.FromResult(Json(HttpStatusCode.OK, new { results = events.Select((_, index) => new { index, status = "accepted" }) }));
+            },
+        };
+        using var client = Client(capture);
+        using var provider = new AxonPushLoggerProvider(client);
+        var logger = provider.CreateLogger("App");
+        foreach (var text in new[] { "a", "b", "bad", "c", "d" }) logger.LogInformation("{Text}", text);
+        Assert.True(await provider.FlushAsync(TimeSpan.FromSeconds(5)));
+
+        Assert.Equal(["a", "b", "c", "d"], accepted);
+        Assert.Equal(1, provider.FailedCount);
+    }
+
+    [Fact]
+    public async Task OnlyRetryableRecordsAreSentAgain()
+    {
+        var sent = new List<string[]>();
+        var capture = new Capture
+        {
+            Reply = (events, _) =>
+            {
+                sent.Add(events.Select(Body).ToArray());
+                return Task.FromResult(Json(HttpStatusCode.OK, new
+                {
+                    results = events.Select((e, index) => new { index, status = sent.Count > 1 || Body(e) == "ok" ? "accepted" : Body(e) == "again" ? "retryable" : "rejected" }),
+                }));
+            },
+        };
+        using var client = Client(capture, maxRetries: 1);
+        using var provider = new AxonPushLoggerProvider(client, new AxonPushLoggerOptions { FlushInterval = TimeSpan.FromSeconds(1) });
+        var logger = provider.CreateLogger("App");
+        foreach (var text in new[] { "ok", "again", "no" }) logger.LogInformation("{Text}", text);
+        Assert.True(await provider.FlushAsync(TimeSpan.FromSeconds(5)));
+
+        Assert.Equal([["ok", "again", "no"], ["again"]], sent);
+        Assert.Equal(1, provider.FailedCount);
+    }
+
+    [Fact]
+    public async Task AnOutageIsCountedEvenThoughTheClientFailsOpen()
+    {
+        var capture = new Capture { Reply = (_, _) => throw new HttpRequestException("connection refused") };
+        using var client = Client(capture);
+        using var provider = new AxonPushLoggerProvider(client);
+        var logger = provider.CreateLogger("App");
+        for (var i = 0; i < 3; i++) logger.LogInformation("lost");
+        Assert.True(await provider.FlushAsync(TimeSpan.FromSeconds(5)));
+        Assert.Equal((0, 3), (provider.DroppedCount, provider.FailedCount));
+    }
+
+    private sealed class ThrowingLoggerFactory : ILoggerFactory, ILogger
+    {
+        private int _calls;
+        public int Calls => Volatile.Read(ref _calls);
+        public ILogger CreateLogger(string categoryName) => this;
+        public void AddProvider(ILoggerProvider provider) { }
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+        public bool IsEnabled(LogLevel logLevel) => true;
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+        {
+            Interlocked.Increment(ref _calls);
+            throw new AggregateException("a registered provider threw");
+        }
+        public void Dispose() { }
+    }
+
+    [Fact]
+    public async Task AnApplicationLoggerThatThrowsDoesNotStopTheSenderOrDisposal()
+    {
+        var down = true;
+        var capture = new Capture
+        {
+            Reply = (_, _) => down ? throw new HttpRequestException("connection refused") : Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)),
+        };
+        using var throwing = new ThrowingLoggerFactory();
+        using var client = new AxonPushClient(new AxonPushOptions { ApiKey = "ak_test", MaxRetries = 0 },
+            new HttpClient(capture) { BaseAddress = new Uri("https://example.test/") }, throwing);
+        var provider = new AxonPushLoggerProvider(client);
+        var logger = provider.CreateLogger("App");
+        logger.LogInformation("lost");
+        Assert.True(await provider.FlushAsync(TimeSpan.FromSeconds(5)));
+        for (var i = 0; i < 500 && throwing.Calls == 0; i++) await Task.Delay(10);
+        Assert.Equal(1, throwing.Calls);
+
+        down = false;
+        logger.LogInformation("sent");
+        Assert.True(await provider.FlushAsync(TimeSpan.FromSeconds(5)));
+        Assert.Equal("sent", Body(capture.Bodies[^1]));
+        Assert.Equal((0, 1), (provider.DroppedCount, provider.FailedCount));
+
+        provider.Dispose();
+        Assert.Equal(2, throwing.Calls);
+    }
+
+    [Fact]
+    public void DisposalIsBoundedAndCountsWhatItAbandons()
+    {
+        var capture = new Capture
+        {
+            Reply = async (_, token) =>
+            {
+                await Task.Delay(Timeout.Infinite, token);
+                throw new InvalidOperationException();
+            },
+        };
+        using var client = Client(capture);
+        var provider = new AxonPushLoggerProvider(client, new AxonPushLoggerOptions { ShutdownTimeout = TimeSpan.FromMilliseconds(100) });
+        var logger = provider.CreateLogger("App");
+        for (var i = 0; i < 70; i++) logger.LogInformation("stuck");
+        var clock = Stopwatch.StartNew();
+        provider.Dispose();
+
+        Assert.True(clock.Elapsed < TimeSpan.FromSeconds(3), clock.Elapsed.ToString());
+        Assert.Equal((70, 0), (provider.DroppedCount, provider.FailedCount));
+        logger.LogInformation("late");
+        Assert.Equal(71, provider.DroppedCount);
+    }
+
+    [Fact]
+    public async Task AFullQueueDropsTheOldestAndCountsThem()
+    {
+        var release = new TaskCompletionSource();
+        var capture = new Capture { OnSend = () => release.Task };
+        using var client = Client(capture);
+        using var provider = new AxonPushLoggerProvider(client, new AxonPushLoggerOptions { QueueCapacity = 2, FlushInterval = TimeSpan.Zero });
+        var logger = provider.CreateLogger("App");
+        for (var i = 0; i < 200; i++) logger.LogInformation("record {Index}", i);
+        release.SetResult();
+        Assert.True(await provider.FlushAsync(TimeSpan.FromSeconds(5)));
+
+        Assert.True(provider.DroppedCount > 0);
+        Assert.Equal(200, provider.DroppedCount + capture.Bodies.Count);
+        Assert.Equal("record 199", Body(capture.Bodies[^1]));
+    }
+
+    [Fact]
+    public async Task RecordsFromDifferentEnvironmentsDoNotShareARequest()
+    {
+        var capture = new Capture();
+        using var client = Client(capture);
+        using var provider = new AxonPushLoggerProvider(client, new AxonPushLoggerOptions { FlushInterval = TimeSpan.FromSeconds(1) });
+        var logger = provider.CreateLogger("App");
+        using (client.BeginContext(new RequestContext { WorkspaceId = "w", Environment = "production" })) logger.LogInformation("one");
+        using (client.BeginContext(new RequestContext { WorkspaceId = "w", Environment = "staging" })) logger.LogInformation("two");
+        Assert.True(await provider.FlushAsync(TimeSpan.FromSeconds(5)));
+        Assert.Equal(["production", "staging"], capture.Environments);
     }
 
     public void Dispose()

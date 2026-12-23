@@ -1,7 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { createEvent, eventsSearch } from "../_internal/api/sdk.gen.js";
 import type { EventBody, EventsSearchData } from "../_internal/api/types.gen.js";
-import { taskMetadata } from "../evidence-context.js";
 import type { Event, EventDetails, EventType, SearchEventsOutputBody } from "../models.js";
 import { captureContextEvent } from "../request-context.js";
 import { activeOtelSpan, currentTrace } from "../tracing.js";
@@ -100,6 +99,79 @@ export interface EventSearchParams {
   attrValue?: string;
 }
 
+function eventIdentity(client: ResourceClient, params: PublishParams) {
+  const otel = params.traceId === undefined && !currentTrace() ? activeOtelSpan() : undefined;
+  const trace = client.getOrCreateTrace(params.traceId);
+  const parentSpanId = params.parentSpanId ?? otel?.spanId;
+  return {
+    traceId: trace.traceId,
+    spanId: params.spanId ?? trace.nextSpanId(),
+    ...(parentSpanId !== undefined ? { parentSpanId } : {}),
+    dedupKey: params.dedupKey || randomUUID(),
+  };
+}
+
+/**
+ * Fix an event's ids and time on the caller's flow, so sending it later, or
+ * more than once, yields the same event.
+ */
+export function pinEvent(client: ResourceClient, params: PublishParams): PublishParams {
+  const sourceTime = params.payload.startTimeUnixNano ?? params.payload.timeUnixNano;
+  return {
+    ...params,
+    ...eventIdentity(client, params),
+    ...(!params.occurredAt && sourceTime === undefined
+      ? { occurredAt: new Date().toISOString() }
+      : {}),
+  };
+}
+
+/** Resolve ids and masking into the wire body of one event. */
+export function buildEventBody(client: ResourceClient, params: PublishParams): EventBody {
+  const metadata = {
+    ...(params.metadata ?? {}),
+    ...(params.agentName === undefined ? {} : { "gen_ai.agent.name": params.agentName }),
+    ...(params.promptId === undefined ? {} : { "gen_ai.prompt.id": params.promptId }),
+    ...(params.promptVersionId === undefined
+      ? {}
+      : { "gen_ai.prompt.version": params.promptVersionId }),
+    ...(params.parentEventId === undefined
+      ? {}
+      : { "axonpush.parent_event_id": params.parentEventId }),
+  };
+  const hasMetadata = params.metadata !== undefined || Object.keys(metadata).length > 0;
+  return {
+    identifier: params.identifier,
+    payload: client.redactTelemetry?.(params.payload) ?? params.payload,
+    channel_id: params.channelId,
+    ...eventIdentity(client, params),
+    eventType: params.eventType ?? "custom",
+    sync: params.sync ?? false,
+    ...(params.agentId !== undefined ? { agentId: params.agentId } : {}),
+    ...(params.occurredAt !== undefined ? { occurredAt: params.occurredAt } : {}),
+    ...(params.expiresAt !== undefined ? { expiresAt: params.expiresAt } : {}),
+    ...(hasMetadata ? { metadata: client.redactTelemetry?.(metadata) ?? metadata } : {}),
+  };
+}
+
+/** Send one event. Workers pass `failOpen: false` so their queue can retry. */
+export function publishEvent(
+  client: ResourceClient,
+  params: PublishParams,
+  opts?: { failOpen?: boolean },
+): Promise<Event | null> {
+  const bound = captureContextEvent(client, params);
+  return client.invoke(
+    createEvent,
+    {
+      body: buildEventBody(client, bound),
+      signal: bound.signal,
+      ...(bound.environment ? { headers: { "X-Axonpush-Environment": bound.environment } } : {}),
+    },
+    opts,
+  );
+}
+
 /**
  * Publish and search events.
  *
@@ -118,57 +190,7 @@ export class EventsResource {
    * @throws {AxonPushError} when fail_open is false and the call fails.
    */
   async publish(params: PublishParams): Promise<Event | null> {
-    params = captureContextEvent(this.client, params);
-    const otel = params.traceId === undefined && !currentTrace() ? activeOtelSpan() : undefined;
-    const trace = this.client.getOrCreateTrace(params.traceId);
-
-    const hasMeta =
-      params.metadata !== undefined ||
-      params.agentName !== undefined ||
-      params.promptId !== undefined ||
-      params.promptVersionId !== undefined ||
-      params.parentEventId !== undefined;
-    const contextMeta = params.metadata?.["axonpush.run_seq"] !== undefined ? {} : taskMetadata();
-    const rawMeta =
-      hasMeta || Object.keys(contextMeta).length > 0
-        ? {
-            ...contextMeta,
-            ...(params.metadata ?? {}),
-            ...(params.agentName === undefined ? {} : { "gen_ai.agent.name": params.agentName }),
-            ...(params.promptId === undefined ? {} : { "gen_ai.prompt.id": params.promptId }),
-            ...(params.promptVersionId === undefined
-              ? {}
-              : { "gen_ai.prompt.version": params.promptVersionId }),
-            ...(params.parentEventId === undefined
-              ? {}
-              : { "axonpush.parent_event_id": params.parentEventId }),
-          }
-        : undefined;
-
-    const body: EventBody = {
-      identifier: params.identifier,
-      payload: this.client.redactTelemetry?.(params.payload) ?? params.payload,
-      channel_id: params.channelId,
-      traceId: trace.traceId,
-      spanId: params.spanId ?? trace.nextSpanId(),
-      eventType: params.eventType ?? "custom",
-      sync: params.sync ?? false,
-      ...(params.agentId !== undefined ? { agentId: params.agentId } : {}),
-      ...((params.parentSpanId ?? otel?.spanId) !== undefined
-        ? { parentSpanId: params.parentSpanId ?? otel?.spanId }
-        : {}),
-      dedupKey: params.dedupKey || randomUUID(),
-      ...(params.occurredAt !== undefined ? { occurredAt: params.occurredAt } : {}),
-      ...(params.expiresAt !== undefined ? { expiresAt: params.expiresAt } : {}),
-      ...(rawMeta !== undefined
-        ? { metadata: this.client.redactTelemetry?.(rawMeta) ?? rawMeta }
-        : {}),
-    };
-    return this.client.invoke(createEvent, {
-      body,
-      signal: params.signal,
-      ...(params.environment ? { headers: { "X-Axonpush-Environment": params.environment } } : {}),
-    });
+    return publishEvent(this.client, params);
   }
 
   /**

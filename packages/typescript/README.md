@@ -270,7 +270,7 @@ import { AxonPushCallbackHandler } from "@axonpush/sdk/integrations/langchain";
 | `createAxonPushPinoStream` | pino transport stream. |
 | `createAxonPushWinstonTransport` | winston transport. |
 | `setupConsoleCapture` | Mirror `console.*` to axonpush. |
-| `BackgroundPublisher` | Bounded in-memory publish queue (used by transports). |
+| `BackgroundPublisher` | Bounded in-memory queue that publishes in batches (used by transports). |
 | `BullMQPublisher` / `createBullMQWorker` | Forward events through a BullMQ queue (`@axonpush/sdk/integrations/bullmq`). |
 | `safePublish` / `coerceChannelId` | Building blocks for custom integrations. |
 
@@ -293,18 +293,38 @@ const log = pino({ level: "info" }, stream);
 Each integration accepts the same `IntegrationConfig`:
 
 ```ts
-{ client, channelId, agentId?, traceId?, mode?, queueSize?, overflowPolicy?, shutdownTimeoutMs?, concurrency?, bullmqOptions? }
+{ client, channelId, agentId?, traceId?, mode?, queueSize?, overflowPolicy?, shutdownTimeoutMs?, concurrency?, flushIntervalMs?, bullmqOptions? }
 ```
 
 `mode` is `"background"` (default), `"sync"`, or `"bullmq"`.
 
-See [declared framework task lifecycles](../../docs/framework-task-lifecycle.md) for opt-in root goals, failure boundaries and callback correlation.
+In `"background"` mode events are queued in memory and sent to
+`POST /events/batch`, up to 50 per request, at most `flushIntervalMs` (default
+200) after they were logged. Nothing is lost silently: `stats()` on the pino
+stream, console capture handle and span exporter (`axonPushStats()` on the
+winston transport) returns `{ dropped, failed }`, and the SDK logger reports
+losses at most every 10 seconds. `dropped` events were never delivered because
+the queue was full or the process closed first; `failed` events were refused or
+axonpush could not be reached.
+
+`flush(timeoutMs?)` waits at most 5 seconds unless you pass a timeout. `close()`
+waits at most `shutdownTimeoutMs` (default 2000), then cancels what is in flight
+and counts it as dropped.
+
+```ts
+await stream.close();
+const { dropped, failed } = stream.stats();
+```
+
+The LangChain and LangGraph handlers start one trace per root run, shared by its
+descendants, so one handler can serve a whole process. Pass `traceId` to keep
+every run in one trace.
 
 ### Which should I use
 
 `@axonpush/sdk/telemetry` is the recommended way to send traces. The older
 event-model exporter (`AxonPushSpanExporter` from
-`@axonpush/sdk/integrations/otel`, which maps spans to `/event` payloads) still
+`@axonpush/sdk/integrations/otel`, which maps spans to `app.span` events) still
 works and is kept for compatibility: keep it if you already depend on channel
 fan-out on the events plane, otherwise use `@axonpush/sdk/telemetry`. Traces
 from both land in the same trace views (`GET /traces`); the server reconciles

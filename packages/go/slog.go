@@ -2,6 +2,7 @@ package axonpush
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -25,6 +26,12 @@ type LogHandlerOptions struct {
 	// QueueSize bounds records waiting to be sent. When full, new records are
 	// dropped. Default: 1024.
 	QueueSize int
+	// FlushInterval is how long a record may wait for others to share its
+	// request. Default: 200ms.
+	FlushInterval time.Duration
+	// ShutdownTimeout bounds Flush and Close when their context has no
+	// deadline. Default: 5s.
+	ShutdownTimeout time.Duration
 	// AddSource records code.filepath, code.lineno and code.function.
 	AddSource bool
 	// Next, when set, also receives every record, e.g. a console handler.
@@ -33,8 +40,10 @@ type LogHandlerOptions struct {
 
 // LogHandler is a slog.Handler that publishes records as app.log events.
 // Records are bound to the active span of the context they are logged with
-// (so they appear in that trace) and sent by a background goroutine, so
-// logging never waits on the network. Call Close at shutdown to flush.
+// (so they appear in that trace) and sent in batches by a background
+// goroutine, so logging never waits on the network. Call Close at shutdown to
+// flush. Records that could not be delivered are counted by Dropped and
+// Failed, and reported to the client's logger at most every 10 seconds.
 type LogHandler struct {
 	sink   *logSink
 	opts   LogHandlerOptions
@@ -44,21 +53,29 @@ type LogHandler struct {
 }
 
 type logSink struct {
-	c       *Client
-	queue   chan queuedLog
-	pending atomic.Int64
-	dropped atomic.Int64
-	closed  atomic.Bool
-	once    sync.Once
-	done    chan struct{}
-	mu      sync.Mutex
+	c        *Client
+	linger   time.Duration
+	queue    chan queuedLog
+	kick     chan struct{}
+	flushing atomic.Int64
+	pending  atomic.Int64
+	dropped  atomic.Int64
+	failed   atomic.Int64
+	closed   atomic.Bool
+	once     sync.Once
+	done     chan struct{}
+	mu       sync.Mutex
+	ctx      context.Context
+	cancel   context.CancelFunc
+	warnedAt time.Time
 }
 
 type queuedLog struct {
 	body *EventBody
 	env  string
-	ctx  context.Context
 }
+
+const lossWarningInterval = 10 * time.Second
 
 type internalKey struct{}
 
@@ -79,16 +96,104 @@ func NewLogHandler(c *Client, opts *LogHandlerOptions) *LogHandler {
 	if o.QueueSize <= 0 {
 		o.QueueSize = 1024
 	}
-	s := &logSink{c: c, queue: make(chan queuedLog, o.QueueSize), done: make(chan struct{})}
+	if o.FlushInterval <= 0 {
+		o.FlushInterval = 200 * time.Millisecond
+	}
+	if o.ShutdownTimeout <= 0 {
+		o.ShutdownTimeout = 5 * time.Second
+	}
+	s := &logSink{c: c, linger: o.FlushInterval, queue: make(chan queuedLog, o.QueueSize), kick: make(chan struct{}, 1), done: make(chan struct{})}
+	s.ctx, s.cancel = context.WithCancel(context.WithValue(context.Background(), internalKey{}, true))
 	go s.run()
 	return &LogHandler{sink: s, opts: o, next: o.Next}
 }
 
 func (s *logSink) run() {
 	defer close(s.done)
-	for q := range s.queue {
-		_, _ = s.c.sendEvent(q.ctx, q.body, q.env)
-		s.pending.Add(-1)
+	defer s.cancel()
+	for first := range s.queue {
+		batch := s.collect(first)
+		s.deliver(batch)
+		s.pending.Add(-int64(len(batch)))
+	}
+}
+
+// collect fills a batch until it is full, its first record has waited for the
+// linger interval, or someone is flushing.
+func (s *logSink) collect(first queuedLog) []queuedLog {
+	batch := []queuedLog{first}
+	linger := time.NewTimer(s.linger)
+	defer linger.Stop()
+	for len(batch) < maxBatchEvents {
+		select {
+		case q, ok := <-s.queue:
+			if !ok {
+				return batch
+			}
+			batch = append(batch, q)
+			continue
+		default:
+		}
+		if s.flushing.Load() > 0 {
+			return batch
+		}
+		select {
+		case q, ok := <-s.queue:
+			if !ok {
+				return batch
+			}
+			batch = append(batch, q)
+		case <-s.kick:
+		case <-linger.C:
+			return batch
+		}
+	}
+	return batch
+}
+
+func (s *logSink) deliver(batch []queuedLog) {
+	var chunk []json.RawMessage
+	env, size := batch[0].env, 0
+	send := func() {
+		if len(chunk) > 0 {
+			lost, err := s.c.sendBatch(s.ctx, chunk, env)
+			s.lose(lost, err)
+		}
+		chunk, size = nil, 0
+	}
+	for _, q := range batch {
+		raw, err := json.Marshal(q.body)
+		if err != nil {
+			s.lose(1, err)
+			continue
+		}
+		if q.env != env || size+len(raw) > maxBatchBytes {
+			send()
+			env = q.env
+		}
+		chunk = append(chunk, raw)
+		size += len(raw) + 1
+	}
+	send()
+}
+
+func (s *logSink) lose(n int, cause error) {
+	if n == 0 {
+		return
+	}
+	if s.ctx.Err() != nil {
+		s.dropped.Add(int64(n))
+	} else {
+		s.failed.Add(int64(n))
+	}
+	s.mu.Lock()
+	quiet := time.Since(s.warnedAt) < lossWarningInterval
+	if !quiet {
+		s.warnedAt = time.Now()
+	}
+	s.mu.Unlock()
+	if !quiet {
+		s.c.logger.WarnContext(context.WithoutCancel(s.ctx), "axonpush log records lost", "failed", s.failed.Load(), "dropped", s.dropped.Load(), "error", cause)
 	}
 }
 
@@ -106,7 +211,7 @@ func (h *LogHandler) Handle(ctx context.Context, r slog.Record) error {
 	if h.next != nil && h.next.Enabled(ctx, r.Level) {
 		nextErr = h.next.Handle(ctx, r)
 	}
-	if r.Level < h.opts.Level.Level() || internal(ctx) || h.sink.closed.Load() {
+	if r.Level < h.opts.Level.Level() || internal(ctx) {
 		return nextErr
 	}
 	attrs := map[string]any{}
@@ -145,24 +250,32 @@ func (h *LogHandler) Handle(ctx context.Context, r slog.Record) error {
 		Metadata:   map[string]any{"framework": "log/slog"},
 	})
 	if err != nil {
+		h.sink.lose(1, err)
 		return nextErr
 	}
-	h.sink.enqueue(queuedLog{body: body, env: env, ctx: context.WithValue(context.WithoutCancel(ctx), internalKey{}, true)})
+	h.sink.enqueue(queuedLog{body: body, env: env})
 	return nextErr
 }
 
 func (s *logSink) enqueue(q queuedLog) {
+	if !s.offer(q) {
+		s.dropped.Add(1)
+	}
+}
+
+func (s *logSink) offer(q queuedLog) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.closed.Load() {
-		return
+		return false
 	}
 	s.pending.Add(1)
 	select {
 	case s.queue <- q:
+		return true
 	default:
 		s.pending.Add(-1)
-		s.dropped.Add(1)
+		return false
 	}
 }
 
@@ -198,11 +311,26 @@ func (h *LogHandler) WithGroup(name string) slog.Handler {
 	return &cp
 }
 
-// Dropped returns how many records were dropped because the queue was full.
+// Dropped returns how many records were never sent: the queue was full, or
+// the handler was closed before they could go out.
 func (h *LogHandler) Dropped() int64 { return h.sink.dropped.Load() }
 
-// Flush waits until queued records have been sent or ctx is done.
+// Failed returns how many records were lost because axonpush refused them or
+// could not be reached.
+func (h *LogHandler) Failed() int64 { return h.sink.failed.Load() }
+
+// Flush sends queued records and waits for them until ctx is done, or for
+// ShutdownTimeout when ctx has no deadline. Records it could not wait for stay
+// queued.
 func (h *LogHandler) Flush(ctx context.Context) error {
+	ctx, cancel := withDefaultDeadline(ctx, h.opts.ShutdownTimeout)
+	defer cancel()
+	h.sink.flushing.Add(1)
+	defer h.sink.flushing.Add(-1)
+	select {
+	case h.sink.kick <- struct{}{}:
+	default:
+	}
 	t := time.NewTicker(5 * time.Millisecond)
 	defer t.Stop()
 	for h.sink.pending.Load() > 0 {
@@ -215,9 +343,11 @@ func (h *LogHandler) Flush(ctx context.Context) error {
 	return nil
 }
 
-// Close stops accepting records and waits until queued ones are sent or ctx
-// is done. It is safe to call more than once; handlers derived with
-// WithAttrs or WithGroup share the queue.
+// Close stops accepting records and waits for queued ones until ctx is done,
+// or for ShutdownTimeout when ctx has no deadline. It then abandons whatever
+// is left, counts it in Dropped and returns the context's error. It is safe
+// to call more than once; handlers derived with WithAttrs or WithGroup share
+// the queue.
 func (h *LogHandler) Close(ctx context.Context) error {
 	h.sink.once.Do(func() {
 		h.sink.mu.Lock()
@@ -225,12 +355,21 @@ func (h *LogHandler) Close(ctx context.Context) error {
 		close(h.sink.queue)
 		h.sink.mu.Unlock()
 	})
+	ctx, cancel := withDefaultDeadline(ctx, h.opts.ShutdownTimeout)
+	defer cancel()
 	select {
 	case <-h.sink.done:
 		return nil
 	case <-ctx.Done():
-		return ctx.Err()
 	}
+	h.sink.cancel()
+	// Cancelled sends return at once; the grace only matters for an HTTP
+	// client that ignores cancellation.
+	select {
+	case <-h.sink.done:
+	case <-time.After(250 * time.Millisecond):
+	}
+	return ctx.Err()
 }
 
 func severity(l slog.Level) (int, string) {

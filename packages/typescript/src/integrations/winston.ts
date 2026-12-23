@@ -4,6 +4,8 @@ import type { PublishParams } from "../resources/events.js";
 import { logTraceIds } from "../tracing.js";
 import {
   coerceChannelId,
+  type DeliveryStats,
+  deliveryStats,
   dispatchPublish,
   type IntegrationConfig,
   inPublisherScope,
@@ -169,6 +171,10 @@ export async function createAxonPushWinstonTransport(
 
     async flushAxonPush(timeoutMs?: number): Promise<void> {
       if (holder.publisher) await holder.publisher.flush(timeoutMs);
+    }
+
+    axonPushStats(): DeliveryStats {
+      return deliveryStats(holder);
     }
 
     close(): void {
