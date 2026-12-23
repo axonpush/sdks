@@ -17,7 +17,7 @@ Batching
 The first two collect up to 50 events, or whatever arrived within 200 ms, and
 send them through ``POST /events/batch``. Only items the server marks
 ``retryable`` are sent again. Every event that does not arrive is counted in
-``failed`` and ``dropped`` and reported on the ``axonpush.publisher`` logger.
+``dropped`` and reported on the ``axonpush.publisher`` logger.
 
 Re-entrancy guard
 -----------------
@@ -31,8 +31,8 @@ logging integrations drop records that originate there.
 Overflow
 --------
 Bounded queues drop on full. :class:`OverflowPolicy` picks between
-``DROP_OLDEST`` (default), ``DROP_NEWEST`` and ``BLOCK``. Warnings are limited to
-one per ``DROP_WARNING_INTERVAL_S``.
+``DROP_OLDEST`` (default), ``DROP_NEWEST`` and ``BLOCK``. Losses are added up and
+logged once per ``DROP_WARNING_INTERVAL_S``, with the time range they cover.
 """
 
 from __future__ import annotations
@@ -48,8 +48,9 @@ import time
 import weakref
 from axonpush._failures import (
     PUBLISH_FAILURE_WARN_INTERVAL_S as PUBLISH_FAILURE_WARN_INTERVAL_S,
+    LossLog,
     _log_publish_failure,
-    _publish_failure_last_warn as _publish_failure_last_warn,
+    report_losses,
 )
 from axonpush.request_context import capture_event
 from axonpush._tracing import _current_trace
@@ -63,6 +64,7 @@ from typing import (
     Dict,
     Iterable,
     Optional,
+    Sequence,
     Union,
 )
 
@@ -122,32 +124,36 @@ PublishKwargs = Dict[str, Any]
 
 
 class _DropTracker:
-    """Counts lost records with a rate-limited warning emitter."""
+    """Counts lost records and reports them once per interval."""
 
     def __init__(self, what: str, capacity: int) -> None:
         self._what = what
         self._capacity = capacity
         self._lock = threading.Lock()
-        self._dropped = 0
+        self._unlogged = 0
         self._failed = 0
-        self._last_warn: Dict[str, float] = {}
+        self._log = LossLog(_internal_logger, "record", DROP_WARNING_INTERVAL_S)
 
     @property
     def total(self) -> int:
         with self._lock:
-            return self._dropped
+            return self._log.total + self._failed + self._unlogged
 
     @property
     def failed(self) -> int:
         with self._lock:
             return self._failed
 
-    def record_failure(self, exc: BaseException, count: int) -> None:
+    def record_failure(self, exc: BaseException, times: Sequence[float]) -> None:
         """Count records the server refused or that ran out of retries."""
+        if not times:
+            return
         with self._lock:
-            self._dropped += count
-            self._failed += count
-        _log_publish_failure(exc, count)
+            self._failed += len(times)
+        _log_publish_failure(exc, len(times), min(times), max(times))
+
+    def record_lost_events(self, exc: BaseException, events: list[Encoded]) -> None:
+        self.record_failure(exc, [event.time for event in events])
 
     def record_after_close(self, with_client: bool) -> None:
         """Count a late record. Warn only if the publisher was not closed directly."""
@@ -155,40 +161,51 @@ class _DropTracker:
             self.record(reason="was closed with its client")
             return
         with self._lock:
-            self._dropped += 1
+            self._unlogged += 1
 
     def record(
-        self, count: int = 1, *, at_shutdown: bool = False, reason: Optional[str] = None
+        self,
+        times: Optional[Sequence[float]] = None,
+        *,
+        at_shutdown: bool = False,
+        reason: Optional[str] = None,
     ) -> None:
-        kind = "shutdown" if at_shutdown else (reason or "full")
-        with self._lock:
-            self._dropped += count
-            now = time.monotonic()
-            last = self._last_warn.get(kind)
-            if last is not None and now - last < DROP_WARNING_INTERVAL_S:
-                return
-            dropped = self._dropped
-            self._last_warn[kind] = now
+        """Count records from the given times, or one from now, as dropped."""
+        times = [time.time()] if times is None else times
+        if not times:
+            return
         if at_shutdown:
-            _internal_logger.warning(
-                "axonpush %s closed with records still queued; %d records dropped so far. "
-                "Call flush() before exit, or close with a longer timeout",
-                self._what,
-                dropped,
+            kind = "shutdown"
+            text = (
+                "closed with records still queued. "
+                "Call flush() before exit, or close with a longer timeout"
             )
-            return
-        if reason is not None:
-            _internal_logger.warning(
-                "axonpush %s %s; %d records dropped so far", self._what, reason, dropped
+        elif reason is not None:
+            kind = text = reason
+        else:
+            kind = "full"
+            text = (
+                f"queue full (capacity={self._capacity}). "
+                "Increase the queue size or change the overflow policy"
             )
-            return
-        _internal_logger.warning(
-            "axonpush %s queue full; %d records dropped so far (capacity=%d). "
-            "Increase the queue size or change the overflow policy",
-            self._what,
-            dropped,
-            self._capacity,
+        self._log.add(
+            kind, f"axonpush {self._what} {text}", len(times), first=min(times), last=max(times)
         )
+
+    def report(self) -> None:
+        self._log.report()
+
+
+def _time_of(params: PublishKwargs) -> float:
+    """When the event happened, as Unix time."""
+    try:
+        occurred_at = params.get("occurred_at")
+        if isinstance(occurred_at, datetime):
+            return occurred_at.timestamp()
+        payload = params["payload"]
+        return int(payload.get("timeUnixNano") or payload["startTimeUnixNano"]) / 1e9
+    except Exception:
+        return time.time()
 
 
 def _stamp(params: PublishKwargs) -> PublishKwargs:
@@ -210,9 +227,11 @@ def _encode_all(client: Any, items: list[PublishKwargs], drops: _DropTracker) ->
     encoded = []
     for item in items:
         try:
-            encoded.append(Encoded(*contextvars.Context().run(encode_event, client, item)))
+            encoded.append(
+                Encoded(*contextvars.Context().run(encode_event, client, item), time=_time_of(item))
+            )
         except Exception as exc:
-            drops.record_failure(exc, 1)
+            drops.record_failure(exc, [_time_of(item)])
     return encoded
 
 
@@ -266,7 +285,7 @@ class BackgroundPublisher:
         self._delivery = (
             Delivery(
                 max_retries=self._client.settings.max_retries,
-                lost=self._drops.record_failure,
+                lost=self._drops.record_lost_events,
                 stopped=lambda: self._finished,
             )
             if self._batching
@@ -307,7 +326,7 @@ class BackgroundPublisher:
                         self._delivery.deliver(_encode_all(self._client, batch, self._drops))
                     )
             except Exception as exc:
-                self._drops.record_failure(exc, len(batch))
+                self._drops.record_failure(exc, [_time_of(item) for item in batch])
             finally:
                 with self._changed:
                     self._sending = 0
@@ -336,18 +355,22 @@ class BackgroundPublisher:
 
     def submit(self, publish_kwargs: PublishKwargs) -> None:
         """Enqueue a publish, dropping per ``overflow_policy`` when full."""
-        publish_kwargs = capture_event(self._owner, publish_kwargs)
+        try:
+            publish_kwargs = capture_event(self._owner, publish_kwargs)
+        except Exception as exc:
+            self._drops.record_failure(exc, [_time_of(publish_kwargs)])
+            return
         if self._batching:
             publish_kwargs = _stamp(publish_kwargs)
-        overflowed = False
+        overflowed: Optional[PublishKwargs] = None
         with self._changed:
             if self._full() and not self._closed:
                 if self._overflow_policy is OverflowPolicy.BLOCK:
                     self._changed.wait_for(lambda: self._closed or not self._full())
                 else:
-                    overflowed = True
+                    overflowed = publish_kwargs
                     if self._overflow_policy is OverflowPolicy.DROP_OLDEST:
-                        self._items.popleft()
+                        overflowed = self._items.popleft()[1]
             if self._closed:
                 self._drops.record_after_close(self._closed_with_client)
                 return
@@ -355,8 +378,8 @@ class BackgroundPublisher:
                 self._items.append((time.monotonic(), publish_kwargs))
                 if len(self._items) == 1 or len(self._items) >= self._batch_size:
                     self._changed.notify_all()
-        if overflowed:
-            self._drops.record()
+        if overflowed is not None:
+            self._drops.record([_time_of(overflowed)])
 
     def _full(self) -> bool:
         return 0 < self._queue_size <= len(self._items)
@@ -416,7 +439,7 @@ class BackgroundPublisher:
         deadline = time.monotonic() + budget
         with self._changed:
             self._changed.wait_for(self._idle, budget)
-            abandoned = len(self._items)
+            abandoned = [_time_of(item) for _, item in self._items]
             unsent = self._sending
             self._items.clear()
             self._finished = True
@@ -471,7 +494,7 @@ class AsyncBackgroundPublisher:
         self._delivery = (
             Delivery(
                 max_retries=client.settings.max_retries,
-                lost=self._drops.record_failure,
+                lost=self._drops.record_lost_events,
                 stopped=lambda: False,
             )
             if self._batching
@@ -524,11 +547,12 @@ class AsyncBackgroundPublisher:
                     self._sending = len(encoded)
                     await self._perform(self._delivery.deliver(encoded))
             except (asyncio.CancelledError, GeneratorExit):
-                lost = self._sending if self._delivery is None else self._delivery.outstanding
-                self._drops.record(lost, at_shutdown=True)
+                lost = len(batch) if self._delivery is None else self._delivery.outstanding
+                unsent = batch[len(batch) - lost :]
+                self._drops.record([_time_of(item) for item in unsent], at_shutdown=True)
                 raise
             except Exception as exc:
-                self._drops.record_failure(exc, len(batch))
+                self._drops.record_failure(exc, [_time_of(item) for item in batch])
             finally:
                 if self._wake is wake:
                     self._sending = 0
@@ -573,7 +597,11 @@ class AsyncBackgroundPublisher:
 
     def submit(self, publish_kwargs: PublishKwargs) -> None:
         """Enqueue a publish on the running event loop, dropping per policy when full."""
-        publish_kwargs = capture_event(self._client, publish_kwargs)
+        try:
+            publish_kwargs = capture_event(self._client, publish_kwargs)
+        except Exception as exc:
+            self._drops.record_failure(exc, [_time_of(publish_kwargs)])
+            return
         if self._closed:
             self._drops.record_after_close(self._closed_with_client)
             return
@@ -581,11 +609,11 @@ class AsyncBackgroundPublisher:
             self._drops.record(reason="has no running event loop")
             return
         if 0 < self._max_pending <= len(self._items):
-            self._drops.record()
             # Blocking the event loop would stop the worker, so BLOCK drops the newest.
             if self._overflow_policy is not OverflowPolicy.DROP_OLDEST:
+                self._drops.record([_time_of(publish_kwargs)])
                 return
-            self._items.popleft()
+            self._drops.record([_time_of(self._items.popleft()[1])])
         if self._batching:
             publish_kwargs = _stamp(publish_kwargs)
         self._items.append((time.monotonic(), publish_kwargs))
@@ -652,9 +680,9 @@ class AsyncBackgroundPublisher:
 
     def _discard(self) -> None:
         if self._items:
-            count = len(self._items)
+            times = [_time_of(item) for _, item in self._items]
             self._items.clear()
-            self._drops.record(count, at_shutdown=True)
+            self._drops.record(times, at_shutdown=True)
 
 
 def build_publisher(
@@ -790,6 +818,7 @@ def _close_all_publishers() -> None:
     close_publishers(_LIVE_PUBLISHERS)
     for async_pub in list(_LIVE_ASYNC_PUBLISHERS):
         async_pub._discard()
+    report_losses()
 
 
 def _reset_all_publishers_after_fork() -> None:

@@ -109,7 +109,7 @@ with genai_span(tracer, operation="chat", request_model="gpt-4o", system="openai
 handle.flush()  # or handle.shutdown() on clean exit
 ```
 
-`handle.flush(timeout_ms=2000)` never waits longer than its timeout. It returns `False` when time ran out or the server did not accept the spans. `shutdown()` waits at most 5 seconds. Pass `timeout=` (seconds per export), `max_queue_size=`, `max_export_batch_size=` or `schedule_delay_millis=` to `configure_telemetry()` to change the OpenTelemetry defaults.
+`handle.flush(timeout_ms=2000)` never waits longer than its timeout. It returns `False` when time ran out or the server did not accept the spans. `shutdown()` waits at most 5 seconds. An export is retried with backoff on connection errors, 429 and every 5xx answer, within `timeout` (10 seconds by default). `handle.dropped` counts the spans that were not delivered, and the `axonpush` logger reports them once a minute with the time range they cover. Pass `timeout=` (seconds per export), `max_queue_size=`, `max_export_batch_size=` or `schedule_delay_millis=` to `configure_telemetry()` to change the OpenTelemetry defaults.
 
 `genai_span` also takes `agent_name=`, recorded as `gen_ai.agent.name`. `record_genai_response` records usage as `gen_ai.usage.input_tokens`, `gen_ai.usage.output_tokens`, `gen_ai.usage.reasoning.output_tokens`, `gen_ai.usage.cache_read.input_tokens` and `gen_ai.usage.cache_creation.input_tokens`. `record_genai_content` sets `gen_ai.input.messages`, `gen_ai.output.messages`, `gen_ai.system_instructions`, `gen_ai.tool.definitions`, `gen_ai.tool.call.arguments` and `gen_ai.tool.call.result` in full. Strings are kept as given and structured values are JSON-encoded.
 
@@ -229,9 +229,11 @@ Then run `rq worker axonpush` somewhere.
 
 The background queue sends up to 50 events, or whatever arrived within 200 ms, in one request to `/events/batch`. If the server can take only some of them now, only those are sent again. When the queue is full the oldest events are dropped.
 
-Nothing is lost silently. Every event that does not reach the server is logged on the `axonpush.publisher` logger and counted: `publisher.dropped` is the total and `publisher.failed` is the part the server refused or that ran out of retries.
+Nothing is lost silently. Every event that does not reach the server is counted and logged on the `axonpush.publisher` logger. The first loss is logged at once, later ones are added up in one line per cause and interval with the time range they cover. `publisher.dropped` is the total and `publisher.failed` is the part the server refused or that ran out of retries.
 
 `flush()` waits up to 5 seconds and returns whether the queue was emptied. Exit waits up to 2 seconds in total (`shutdown_timeout=` on each integration), then drops and reports the rest. Call `flush()` first if you need every event delivered.
+
+The SDK keeps unsent telemetry in memory only, so an outage of more than a few seconds loses some. To keep OTLP traces and logs through hours, put an OpenTelemetry Collector with a disk queue next to your app: see [the guide](https://github.com/axonpush/sdks/blob/master/docs/outage-buffer/README.md).
 
 ### Which should I use
 

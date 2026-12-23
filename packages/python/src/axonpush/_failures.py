@@ -1,19 +1,150 @@
-"""Rate-limited reporting of telemetry that did not reach the server."""
+"""Counting and reporting of telemetry that did not reach the server."""
 
 from __future__ import annotations
 
 import logging
+import os
+import threading
 import time
+import weakref
+from collections.abc import Hashable
+from dataclasses import dataclass
+from datetime import datetime, timezone
 
 _logger = logging.getLogger("axonpush.publisher")
 
 PUBLISH_FAILURE_WARN_INTERVAL_S = 60.0
 
-_publish_failure_last_warn: dict[tuple[str | None, int | None], float] = {}
+_LIVE_LOGS: "weakref.WeakSet[LossLog]" = weakref.WeakSet()
 
 
-def _log_publish_failure(exc: BaseException, lost: int = 1) -> None:
-    """Log lost telemetry, at most once a minute per (code, status) pair.
+@dataclass
+class _Pending:
+    message: str
+    level: int
+    count: int
+    first: float
+    last: float
+
+
+def _utc(seconds: float) -> str:
+    return datetime.fromtimestamp(seconds, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+class LossLog:
+    """Counts lost items and logs one line per cause and interval.
+
+    The first loss after a quiet interval is logged at once. Later ones are
+    added up and logged together when the interval ends, so every lost item
+    appears in exactly one line.
+    """
+
+    def __init__(self, logger: logging.Logger, what: str, interval: float) -> None:
+        self._logger = logger
+        self._what = what
+        self._interval = interval
+        self.clear()
+        _LIVE_LOGS.add(self)
+
+    def clear(self) -> None:
+        self._lock = threading.Lock()
+        self._pending: dict[Hashable, _Pending] = {}
+        self._logged_at: dict[Hashable, float] = {}
+        self._timer: threading.Timer | None = None
+        self.total = 0
+
+    def add(
+        self,
+        cause: Hashable,
+        message: str,
+        count: int = 1,
+        *,
+        first: float | None = None,
+        last: float | None = None,
+        level: int = logging.WARNING,
+    ) -> None:
+        """Count ``count`` items from between ``first`` and ``last`` (Unix time) as lost."""
+        if count <= 0:
+            return
+        now = time.time()
+        first = now if first is None else first
+        last = first if last is None else last
+        with self._lock:
+            self.total += count
+            entry = self._pending.get(cause)
+            if entry is None:
+                self._pending[cause] = _Pending(message, level, count, first, last)
+            else:
+                entry.message, entry.level = message, level
+                entry.count += count
+                entry.first, entry.last = min(entry.first, first), max(entry.last, last)
+            logged_at = self._logged_at.get(cause)
+            due = logged_at is None or time.monotonic() - logged_at >= self._interval
+            lines = self._take([cause]) if due else []
+            if not due and self._timer is None:
+                self._start_timer()
+        self._write(lines)
+
+    def report(self) -> None:
+        """Log every loss that is still waiting for its interval to end."""
+        with self._lock:
+            if self._timer is not None:
+                self._timer.cancel()
+                self._timer = None
+            lines = self._take(list(self._pending))
+        self._write(lines)
+
+    def _start_timer(self) -> None:
+        timer = threading.Timer(self._interval, self.report)
+        timer.daemon = True
+        try:
+            timer.start()
+        except RuntimeError:
+            # No new threads late in interpreter shutdown; exit reports the rest.
+            return
+        self._timer = timer
+
+    def _take(self, causes: list[Hashable]) -> list[_Pending]:
+        now = time.monotonic()
+        for cause in causes:
+            self._logged_at[cause] = now
+        return [self._pending.pop(cause) for cause in causes]
+
+    def _write(self, lines: list[_Pending]) -> None:
+        for line in lines:
+            first, last = _utc(line.first), _utc(line.last)
+            self._logger.log(
+                line.level,
+                "%s. %d %s%s lost %s",
+                line.message,
+                line.count,
+                self._what,
+                "" if line.count == 1 else "s",
+                f"at {first}" if first == last else f"between {first} and {last}",
+            )
+
+
+def report_losses() -> None:
+    """Log the losses that no line has covered yet. Called at exit."""
+    for log in list(_LIVE_LOGS):
+        log.report()
+
+
+def _clear_after_fork() -> None:
+    for log in list(_LIVE_LOGS):
+        log.clear()
+
+
+if hasattr(os, "register_at_fork"):
+    os.register_at_fork(after_in_child=_clear_after_fork)
+
+_publish_losses = LossLog(_logger, "record", PUBLISH_FAILURE_WARN_INTERVAL_S)
+
+
+def _log_publish_failure(
+    exc: BaseException, lost: int = 1, first: float | None = None, last: float | None = None
+) -> None:
+    """Report lost telemetry, one line a minute per (code, status) pair.
 
     A 4xx other than 429 is a configuration mistake that will not fix itself, so
     it is an ERROR. Everything else is a WARNING.
@@ -23,32 +154,16 @@ def _log_publish_failure(exc: BaseException, lost: int = 1) -> None:
     known = isinstance(exc, AxonPushError)
     code = getattr(exc, "code", None) if known else None
     status = getattr(exc, "status_code", None) if known else None
-    key = (code, status)
-
-    now = time.monotonic()
-    last = _publish_failure_last_warn.get(key)
-    if last is not None and now - last < PUBLISH_FAILURE_WARN_INTERVAL_S:
-        return
-    _publish_failure_last_warn[key] = now
-
-    records = "1 record" if lost == 1 else f"{lost} records"
+    level = logging.WARNING
+    message = f"axonpush publish failed: {exc}"
     if isinstance(exc, ValidationError) or (
         isinstance(status, int) and 400 <= status < 500 and status != 429
     ):
+        level = logging.ERROR
         hint = getattr(exc, "hint", None)
-        _logger.error(
-            "axonpush publish rejected by server: %s%s [code=%s status=%s], %s lost. "
-            "This is a configuration error: events from this client will keep being "
-            "rejected until you fix it.",
-            exc,
-            f" (hint: {hint})" if hint else "",
-            code,
-            status,
-            records,
+        message = (
+            f"axonpush publish rejected by server: {exc}{f' (hint: {hint})' if hint else ''} "
+            f"[code={code} status={status}]. This is a configuration error: events from this "
+            "client will keep being rejected until you fix it"
         )
-        return
-    _logger.warning(
-        "axonpush publish failed: %s, %s lost. Repeats are logged at most once a minute.",
-        exc,
-        records,
-    )
+    _publish_losses.add((code, status), message, lost, first=first, last=last, level=level)

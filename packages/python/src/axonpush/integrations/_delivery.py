@@ -8,9 +8,10 @@ publishers share one policy and only differ in how they perform a step.
 from __future__ import annotations
 
 import random
+import time
 from collections import deque
 from collections.abc import Callable, Generator, Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 from axonpush.exceptions import AxonPushError, RateLimitError, RetryableError, ValidationError
@@ -25,6 +26,7 @@ MAX_RETRY_DELAY_S = 60.0
 class Encoded:
     content: bytes
     environment: str | None
+    time: float = field(default_factory=time.time)
 
 
 @dataclass(frozen=True)
@@ -68,7 +70,7 @@ def _group(events: Iterable[Encoded]) -> Iterable[list[Encoded]]:
 class Delivery:
     """Sends events in batches and accounts for every one of them.
 
-    ``lost`` is called with the reason and the number of events given up on.
+    ``lost`` is called with the reason and the events given up on.
     ``stopped`` ends retries once the publisher is closed.
     """
 
@@ -76,7 +78,7 @@ class Delivery:
         self,
         *,
         max_retries: int,
-        lost: Callable[[BaseException, int], None],
+        lost: Callable[[BaseException, list[Encoded]], None],
         stopped: Callable[[], bool],
     ) -> None:
         self._max_retries = max_retries
@@ -95,9 +97,9 @@ class Delivery:
                 continue
             yield from self._deliver_group(group, pending)
 
-    def _give_up(self, error: BaseException, count: int) -> None:
-        self.outstanding -= count
-        self._lost(error, count)
+    def _give_up(self, error: BaseException, events: list[Encoded]) -> None:
+        self.outstanding -= len(events)
+        self._lost(error, events)
 
     def _deliver_group(self, group: list[Encoded], pending: deque[list[Encoded]]) -> Steps:
         attempt = 0
@@ -119,14 +121,14 @@ class Delivery:
                     yield from self._without_batches(group, pending)
                     return
                 else:
-                    self._give_up(exc, len(group))
+                    self._give_up(exc, group)
                     return
             else:
                 retry = self._settle(group, reply)
             if not retry:
                 return
             if attempt >= self._max_retries or self._stopped():
-                self._give_up(error or AxonPushError("the server could not store it"), len(retry))
+                self._give_up(error or AxonPushError("the server could not store it"), retry)
                 return
             yield Wait(_delay(attempt, error))
             attempt += 1
@@ -146,7 +148,7 @@ class Delivery:
                 retry.append(event)
             elif status == "rejected":
                 code = result.get("errorCode")
-                self._give_up(ValidationError(f"event rejected ({code})", code=code), 1)
+                self._give_up(ValidationError(f"event rejected ({code})", code=code), [event])
             else:
                 self.outstanding -= 1
         return retry
@@ -159,7 +161,7 @@ class Delivery:
             pending.appendleft(group)
             self._batches = False
         except Exception as exc:
-            self._give_up(exc, len(group))
+            self._give_up(exc, group)
         else:
             self._batches = False
             self.outstanding -= 1

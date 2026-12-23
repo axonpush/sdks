@@ -41,6 +41,8 @@ import json
 import logging as _stdlib_logging
 import os
 import threading
+import time
+from collections import deque
 from contextlib import contextmanager
 from typing import TYPE_CHECKING, Any, Callable, Iterator, Optional, Sequence, Tuple
 from weakref import WeakKeyDictionary
@@ -57,11 +59,15 @@ except ImportError:
         "axonpush.telemetry requires the 'otel' extra. Install it with: pip install axonpush[otel]"
     ) from None
 
+from requests import Session
+
 from axonpush._config import Settings
+from axonpush._failures import LossLog
 from axonpush._redaction import mask_credentials
 from axonpush.integrations._publisher import detect_serverless
 
 if TYPE_CHECKING:
+    from opentelemetry.sdk.trace import ReadableSpan
     from opentelemetry.trace import Span, Tracer
 
 __all__ = [
@@ -75,6 +81,7 @@ __all__ = [
 _internal_logger = _stdlib_logging.getLogger("axonpush")
 
 _SHUTDOWN_TIMEOUT_S = 5.0
+_LOSS_INTERVAL_S = 60.0
 
 #: Live processors per provider, so that a second ``configure_telemetry`` call
 #: for the same destination returns the processor that receives the spans.
@@ -98,6 +105,11 @@ class TelemetryHandle:
         self._processor = processor
         self._owns_provider = owns_provider
         self._settings = settings
+
+    @property
+    def dropped(self) -> int:
+        """Spans that never reached the server, for any reason."""
+        return self._processor.lost
 
     def flush(self, timeout_ms: int = 2000) -> bool:
         """Block until buffered spans are exported, or until ``timeout_ms``.
@@ -241,23 +253,129 @@ def _resolve_provider(
     return provider, True
 
 
+class _Session(Session):
+    """Makes the exporter retry every 5xx answer.
+
+    OpenTelemetry retries only 502, 503 and 504, but a proxy such as Cloudflare
+    answers 520 to 530 while the server behind it is unreachable.
+    """
+
+    def __init__(self) -> None:
+        super().__init__()
+        # The exporter's default redirects would send X-API-Key to the target.
+        self.max_redirects = 0
+        self.failure: Optional[str] = None
+
+    def send(self, request: Any, **kwargs: Any) -> Any:
+        self.failure = None
+        try:
+            response = super().send(request, **kwargs)
+        except Exception as exc:
+            self.failure = type(exc).__name__
+            raise
+        if response.status_code >= 400:
+            self.failure = f"HTTP {response.status_code}"
+        if response.status_code >= 500:
+            response.status_code = 503
+        return response
+
+
+_exporting = threading.local()
+
+
+def _not_exporting(record: _stdlib_logging.LogRecord) -> bool:
+    """Drop OpenTelemetry's line per failed batch; losses are reported per interval."""
+    return not getattr(_exporting, "active", False)
+
+
+_stdlib_logging.getLogger(OTLPSpanExporter.__module__).addFilter(_not_exporting)
+
+
 class _Exporter(SpanExporter):
-    """Counts failed exports, which OpenTelemetry logs but never reports back."""
+    """Counts the spans that are not delivered, which OpenTelemetry does not report."""
 
-    def __init__(self, exporter: OTLPSpanExporter) -> None:
+    def __init__(self, exporter: OTLPSpanExporter, session: _Session, queue_size: int) -> None:
         self._exporter = exporter
+        self._session = session
+        self._queue_size = queue_size
+        self._losses = LossLog(_internal_logger, "span", _LOSS_INTERVAL_S)
         self._stopped = False
-        self.failures = 0
+        self._abandoned = False
+        self._pid = os.getpid()
+        self._queued: deque[float] = deque()
+        self._sending: list[float] = []
 
-    def export(self, spans: Any) -> SpanExportResult:
+    @property
+    def lost(self) -> int:
+        return self._losses.total
+
+    def _lose(self, cause: str, message: str, times: Sequence[float], level: int) -> None:
+        if times:
+            self._losses.add(
+                cause, message, len(times), first=min(times), last=max(times), level=level
+            )
+
+    def queue(self, span: "ReadableSpan") -> None:
+        """Note a span that the batch processor is about to queue."""
+        if self._pid != os.getpid():
+            # The batch processor starts with an empty queue in a forked child.
+            self._pid = os.getpid()
+            self._queued.clear()
+            self._sending = []
+        ended = _end_time(span)
+        if self._stopped:
+            self._lose(
+                "stopped",
+                "axonpush telemetry was already shut down",
+                [ended],
+                _stdlib_logging.WARNING,
+            )
+            return
+        # The batch processor discards its oldest span when it is full.
+        if len(self._queued) >= self._queue_size:
+            self._lose(
+                "full",
+                f"axonpush telemetry queue full (capacity={self._queue_size})",
+                [self._queued.popleft()],
+                _stdlib_logging.WARNING,
+            )
+        self._queued.append(ended)
+
+    def export(self, spans: Sequence["ReadableSpan"]) -> SpanExportResult:
+        self._sending = [_end_time(span) for span in spans]
+        for _ in range(min(len(spans), len(self._queued))):
+            self._queued.popleft()
+        self._session.failure = None
+        failure: Optional[str] = None
+        _exporting.active = True
         try:
             result: SpanExportResult = self._exporter.export(spans)
-        except Exception:
-            self.failures += 1
-            raise
-        if result is not SpanExportResult.SUCCESS:
-            self.failures += 1
+        except Exception as exc:
+            result, failure = SpanExportResult.FAILURE, type(exc).__name__
+        finally:
+            _exporting.active = False
+        if result is not SpanExportResult.SUCCESS and not self._abandoned:
+            failure = self._session.failure or failure or "the exporter gave up"
+            refused = failure.startswith("HTTP 4") and failure != "HTTP 429"
+            self._lose(
+                failure,
+                f"axonpush telemetry export failed: {failure}",
+                self._sending,
+                _stdlib_logging.ERROR if refused else _stdlib_logging.WARNING,
+            )
+        self._sending = []
         return result
+
+    def abandon(self) -> None:
+        """Count what is left as lost, because the shutdown budget ran out."""
+        self._abandoned = True
+        self._lose(
+            "shutdown",
+            "axonpush telemetry stopped before every span was exported",
+            [*self._sending, *self._queued],
+            _stdlib_logging.WARNING,
+        )
+        self._queued.clear()
 
     def shutdown(self) -> None:
         if not self._stopped:
@@ -265,8 +383,24 @@ class _Exporter(SpanExporter):
             shutdown: Callable[[], None] = self._exporter.shutdown
             shutdown()
 
+    def report(self) -> None:
+        self._losses.report()
+
     def force_flush(self, timeout_millis: int = 30000) -> bool:
         return True
+
+
+def _end_time(span: "ReadableSpan") -> float:
+    return span.end_time / 1e9 if span.end_time else time.time()
+
+
+def _queue_size(configured: Optional[int]) -> int:
+    if configured is not None:
+        return configured
+    try:
+        return int(os.environ.get("OTEL_BSP_MAX_QUEUE_SIZE") or 2048)
+    except ValueError:
+        return 2048
 
 
 def _run_within(task: Callable[[], object], seconds: float) -> bool:
@@ -288,9 +422,11 @@ class _SpanProcessor(BatchSpanProcessor):
     waits up to 30 seconds.
     """
 
-    def __init__(self, exporter: OTLPSpanExporter, client: Any, **options: Any) -> None:
-        self._failures = _Exporter(exporter)
-        super().__init__(self._failures, **options)
+    def __init__(
+        self, exporter: OTLPSpanExporter, session: _Session, client: Any, **options: Any
+    ) -> None:
+        self._delivery = _Exporter(exporter, session, _queue_size(options.get("max_queue_size")))
+        super().__init__(self._delivery, **options)
         self._context_client = client
         self.closed = False
 
@@ -298,27 +434,38 @@ class _SpanProcessor(BatchSpanProcessor):
         if self._context_client is not None:
             from axonpush.request_context import attributes, current_context
 
-            for key, value in attributes(current_context(self._context_client)).items():
-                span.set_attribute(key, json.dumps(value) if isinstance(value, dict) else value)
+            try:
+                for key, value in attributes(current_context(self._context_client)).items():
+                    span.set_attribute(key, json.dumps(value) if isinstance(value, dict) else value)
+            except Exception as exc:
+                _internal_logger.warning("axonpush request context left off a span: %s", exc)
         super().on_start(span, parent_context)
+
+    def on_end(self, span: "ReadableSpan") -> None:
+        if span.context is not None and span.context.trace_flags.sampled:
+            self._delivery.queue(span)
+        super().on_end(span)
+
+    @property
+    def lost(self) -> int:
+        return self._delivery.lost
 
     def force_flush(self, timeout_millis: Optional[int] = None) -> bool:
         if self.closed:
             return False
         budget = _SHUTDOWN_TIMEOUT_S if timeout_millis is None else timeout_millis / 1000
-        failures = self._failures.failures
+        lost = self._delivery.lost
         finished = _run_within(super().force_flush, budget)
-        return finished and self._failures.failures == failures
+        return finished and self._delivery.lost == lost
 
     def shutdown(self) -> None:
         if self.closed:
             return
         self.closed = True
         if not _run_within(super().shutdown, _SHUTDOWN_TIMEOUT_S):
-            _internal_logger.warning(
-                "axonpush telemetry stopped before every span was exported; spans may be lost"
-            )
-            self._failures.shutdown()
+            self._delivery.abandon()
+            self._delivery.shutdown()
+        self._delivery.report()
 
 
 def _install_processor(
@@ -348,12 +495,7 @@ def _install_processor(
     if environment is not None:
         headers["X-Axonpush-Environment"] = environment
 
-    # The exporter uses requests, whose default redirects retain X-API-Key.
-    # Native Session limits stop before dispatching to any redirect target.
-    from requests import Session
-
-    session = Session()
-    session.max_redirects = 0
+    session = _Session()
     exporter = OTLPSpanExporter(
         session=session,
         endpoint=endpoint,
@@ -363,6 +505,7 @@ def _install_processor(
     )
     processor = _SpanProcessor(
         exporter,
+        session,
         client,
         max_queue_size=max_queue_size,
         max_export_batch_size=max_export_batch_size,
@@ -466,7 +609,10 @@ def record_genai_content(
     ):
         if value is None:
             continue
-        masked = mask_credentials(value, extra)
-        span.set_attribute(
-            key, masked if isinstance(masked, str) else json.dumps(masked, default=str)
-        )
+        try:
+            masked = mask_credentials(value, extra)
+            text = masked if isinstance(masked, str) else json.dumps(masked, default=str)
+        except Exception as exc:
+            _internal_logger.warning("axonpush could not record %s: %s", key, exc)
+            continue
+        span.set_attribute(key, text)

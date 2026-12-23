@@ -14,16 +14,21 @@
 - The background queue sends up to 50 events, or whatever arrived within 200 ms, through `POST /events/batch`. Only the items the server marks `retryable` are sent again. One malformed event no longer affects the others. Servers without the route get single events.
 - `http_client=` on `AxonPush` and `AsyncAxonPush` takes your own httpx client. The SDK does not close it.
 - `publisher.failed` counts events the server refused or that ran out of retries. `publisher.dropped` counts every event that was not delivered, and `flush()` returns whether the queue was emptied in time.
+- `TelemetryHandle.dropped` counts the spans that never reached the server: refused, out of retries, pushed out of a full queue, or left at shutdown.
 - `configure_telemetry` takes `timeout`, `max_queue_size`, `max_export_batch_size` and `schedule_delay_millis`.
 - `ObserveParams`, `FactsInputBody`, `DeploymentPreviewInputBody`, `RegisterSourceInputBody`, `SourceInputBody` and `ActivateWorkflowInputBody` can be imported from `axonpush`. The old `axonpush._internal` paths still work.
 
 ### Changed
 
+- Lost telemetry is logged in one line per cause and interval, with the number of items and the time range they cover, such as `512 spans lost between 2026-12-04T12:00:03Z and 2026-12-04T12:01:02Z`. Losses after the first in an interval used to be left out of the log. OpenTelemetry's own error line for each failed batch is no longer logged for our exporter.
 - `import axonpush` loads resources and generated models on first use. In our measurements it takes about 0.15 s instead of 3 s and adds under 2 MB of memory instead of 40 MB.
 - `content_capture_mode` and `max_content_length`, removed in 0.0.22, are accepted again on the clients. They have no effect and raise a `DeprecationWarning`.
 
 ### Fixed
 
+- `configure_telemetry` dropped spans at once when a proxy answered 500, 501, or 520 to 530, as Cloudflare does while a server is unreachable. Every 5xx is now retried with backoff within `timeout`.
+- One span that could not be converted made `AxonPushSpanExporter` drop the rest of its batch.
+- Content that cannot be encoded, and events that contradict the bound request context, no longer raise from `record_genai_content` or a background integration. They are logged.
 - Process exit waited for the whole queue when the server was slow or down, about one request timeout per event. Exit now takes at most `shutdown_timeout` (2 seconds), shared by all publishers, and the events left are counted and logged.
 - Events lost in an outage were neither counted nor logged, because the publisher took a swallowed connection error for success.
 - `AxonPushSpanExporter`, the log handlers and `print()` capture lost every record when given `AsyncAxonPush` on a thread without an event loop. They now send from their own thread.
