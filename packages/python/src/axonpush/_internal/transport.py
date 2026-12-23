@@ -124,26 +124,8 @@ def _auth_headers(settings: Settings) -> dict[str, str]:
 
 def _inject_request_headers(request: httpx.Request) -> None:
     state = _retry_safe.get()
-    if state is not None:
-        import json
-
-        safe = request.method in ("GET", "HEAD")
-        if request.method == "POST":
-            try:
-                body = json.loads(request.content)
-                if request.url.path == "/event":
-                    safe = isinstance(body.get("dedupKey"), str) and bool(body["dedupKey"])
-                elif request.url.path.startswith("/workspaces/") and request.url.path.endswith(
-                    "/observations"
-                ):
-                    items = body.get("observations")
-                    safe = isinstance(items, list) and all(
-                        isinstance(item.get("source_event_id"), str) and item["source_event_id"]
-                        for item in items
-                    )
-            except (ValueError, TypeError, AttributeError):
-                safe = False
-        state[0] = safe
+    if state is not None and request.method in ("GET", "HEAD"):
+        state[0] = True
     deadline = _deadline.get()
     if deadline is not None:
         remaining = deadline - time.monotonic()
@@ -203,6 +185,67 @@ async def _async_raise_for_status(response: httpx.Response) -> None:
     raise from_response(response)
 
 
+class _CallerOwned:
+    """Send through a caller's httpx client without changing or closing it.
+
+    The generated operations only call ``request``. Authentication, headers and
+    error mapping are applied per request, so the caller's client keeps its own
+    hooks, transport and pool, and never learns the axonpush credentials.
+    """
+
+    def __init__(self, client: httpx.Client | httpx.AsyncClient, settings: Settings) -> None:
+        self._client = client
+        self._base_url = _base_url_str(settings)
+        self._headers = _auth_headers(settings)
+
+    @property
+    def is_closed(self) -> bool:
+        return self._client.is_closed
+
+    def _build(self, method: str, url: str, headers: Any = None, **kwargs: Any) -> httpx.Request:
+        request = self._client.build_request(
+            method, f"{self._base_url}{url}", headers={**self._headers, **(headers or {})}, **kwargs
+        )
+        _inject_request_headers(request)
+        return request
+
+
+class _CallerOwnedSync(_CallerOwned):
+    _client: httpx.Client
+
+    def request(self, method: str, url: str, **kwargs: Any) -> httpx.Response:
+        response = self._client.send(
+            self._build(method, url, **kwargs), auth=None, follow_redirects=False, stream=True
+        )
+        try:
+            _raise_for_status(response)
+            response.read()
+        finally:
+            response.close()
+        return response
+
+    def close(self) -> None:
+        return None
+
+
+class _CallerOwnedAsync(_CallerOwned):
+    _client: httpx.AsyncClient
+
+    async def request(self, method: str, url: str, **kwargs: Any) -> httpx.Response:
+        response = await self._client.send(
+            self._build(method, url, **kwargs), auth=None, follow_redirects=False, stream=True
+        )
+        try:
+            await _async_raise_for_status(response)
+            await response.aread()
+        finally:
+            await response.aclose()
+        return response
+
+    async def aclose(self) -> None:
+        return None
+
+
 def _base_url_str(settings: Settings) -> str:
     return str(settings.base_url).rstrip("/")
 
@@ -211,11 +254,14 @@ def _make_timeout(settings: Settings) -> httpx.Timeout:
     return httpx.Timeout(settings.timeout, connect=min(5.0, settings.timeout))
 
 
-def build_sync_client(settings: Settings) -> AuthenticatedClient:
+def build_sync_client(
+    settings: Settings, http_client: httpx.Client | None = None
+) -> AuthenticatedClient:
     """Construct an :class:`AuthenticatedClient` for synchronous use.
 
     Args:
         settings: Effective SDK configuration.
+        http_client: Client owned by the caller to send requests through.
 
     Returns:
         A generated ``AuthenticatedClient`` whose underlying
@@ -224,16 +270,6 @@ def build_sync_client(settings: Settings) -> AuthenticatedClient:
     """
     headers = _auth_headers(settings)
     base_url = _base_url_str(settings)
-    httpx_client = httpx.Client(
-        base_url=base_url,
-        headers=headers,
-        follow_redirects=False,
-        timeout=_make_timeout(settings),
-        event_hooks={
-            "request": [_inject_request_headers],
-            "response": [_raise_for_status],
-        },
-    )
     api_key = settings.api_key.get_secret_value() if settings.api_key is not None else ""
     client = AuthenticatedClient(
         base_url=base_url,
@@ -244,15 +280,31 @@ def build_sync_client(settings: Settings) -> AuthenticatedClient:
         timeout=_make_timeout(settings),
         headers=headers,
     )
-    client.set_httpx_client(httpx_client)
+    if http_client is None:
+        owned = httpx.Client(
+            base_url=base_url,
+            headers=headers,
+            follow_redirects=False,
+            timeout=_make_timeout(settings),
+            event_hooks={
+                "request": [_inject_request_headers],
+                "response": [_raise_for_status],
+            },
+        )
+        client.set_httpx_client(owned)
+    else:
+        client.set_httpx_client(_CallerOwnedSync(http_client, settings))  # type: ignore[arg-type]
     return client
 
 
-def build_async_client(settings: Settings) -> AuthenticatedClient:
+def build_async_client(
+    settings: Settings, http_client: httpx.AsyncClient | None = None
+) -> AuthenticatedClient:
     """Construct an :class:`AuthenticatedClient` for asynchronous use.
 
     Args:
         settings: Effective SDK configuration.
+        http_client: Client owned by the caller to send requests through.
 
     Returns:
         A generated ``AuthenticatedClient`` whose underlying
@@ -261,16 +313,6 @@ def build_async_client(settings: Settings) -> AuthenticatedClient:
     """
     headers = _auth_headers(settings)
     base_url = _base_url_str(settings)
-    httpx_client = httpx.AsyncClient(
-        base_url=base_url,
-        headers=headers,
-        follow_redirects=False,
-        timeout=_make_timeout(settings),
-        event_hooks={
-            "request": [_async_inject_request_headers],
-            "response": [_async_raise_for_status],
-        },
-    )
     api_key = settings.api_key.get_secret_value() if settings.api_key is not None else ""
     client = AuthenticatedClient(
         base_url=base_url,
@@ -281,8 +323,42 @@ def build_async_client(settings: Settings) -> AuthenticatedClient:
         timeout=_make_timeout(settings),
         headers=headers,
     )
-    client.set_async_httpx_client(httpx_client)
+    if http_client is None:
+        owned = httpx.AsyncClient(
+            base_url=base_url,
+            headers=headers,
+            follow_redirects=False,
+            timeout=_make_timeout(settings),
+            event_hooks={
+                "request": [_async_inject_request_headers],
+                "response": [_async_raise_for_status],
+            },
+        )
+        client.set_async_httpx_client(owned)
+    else:
+        client.set_async_httpx_client(_CallerOwnedAsync(http_client, settings))  # type: ignore[arg-type]
     return client
+
+
+class _RawIngest:
+    """Posts an already encoded ingest body and returns the decoded answer."""
+
+    @staticmethod
+    def sync_detailed(*, client: AuthenticatedClient, path: str, content: bytes) -> Any:
+        response = client.get_httpx_client().request(
+            method="POST", url=path, content=content, headers={"Content-Type": "application/json"}
+        )
+        return response.json() if response.content else None
+
+    @staticmethod
+    async def asyncio_detailed(*, client: AuthenticatedClient, path: str, content: bytes) -> Any:
+        response = await client.get_async_httpx_client().request(
+            method="POST", url=path, content=content, headers={"Content-Type": "application/json"}
+        )
+        return response.json() if response.content else None
+
+
+raw_ingest = _RawIngest()
 
 
 def _backoff_for(attempt: int, error: AxonPushError) -> float:
@@ -420,4 +496,5 @@ __all__ = [
     "call_with_retries_async",
     "call_with_retries_sync",
     "environment_header",
+    "raw_ingest",
 ]

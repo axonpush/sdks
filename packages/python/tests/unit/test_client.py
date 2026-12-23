@@ -10,6 +10,7 @@ import pytest
 from pydantic import SecretStr
 
 from axonpush._config import Settings
+from axonpush._internal.api.api.event import create_event
 from axonpush.client import AsyncAxonPush, AxonPush
 from axonpush.exceptions import (
     APIConnectionError,
@@ -121,17 +122,17 @@ class TestSyncFacadeBehaviour:
         assert result == "abc"
         c.close()
 
-    def test_fail_open_swallows_connection_error(self) -> None:
+    def test_fail_open_swallows_telemetry_write_failures(self) -> None:
         c = AxonPush(api_key="x", tenant_id="1", base_url="http://x.test", fail_open=True)
         with patch(
             "axonpush.client.call_with_retries_sync",
             side_effect=APIConnectionError("nope"),
         ):
-            result = c._invoke(object())
+            result = c._invoke(create_event)
         assert result is None
         c.close()
 
-    def test_fail_open_does_not_swallow_other_errors(self) -> None:
+    def test_fail_open_does_not_swallow_reads(self) -> None:
         c = AxonPush(api_key="x", tenant_id="1", base_url="http://x.test", fail_open=True)
         with patch(
             "axonpush.client.call_with_retries_sync",
@@ -148,7 +149,7 @@ class TestSyncFacadeBehaviour:
             side_effect=APIConnectionError("nope"),
         ):
             with pytest.raises(APIConnectionError):
-                c._invoke(object())
+                c._invoke(create_event)
         c.close()
 
     def test_fail_open_default_is_true(self) -> None:
@@ -253,18 +254,18 @@ class TestAsyncFacade:
         assert result == {"id": "x"}
         await c.close()
 
-    async def test_async_fail_open_swallows_connection_error(self) -> None:
+    async def test_async_fail_open_swallows_telemetry_write_failures(self) -> None:
         c = AsyncAxonPush(api_key="x", tenant_id="1", base_url="http://x.test", fail_open=True)
 
         async def fake(*args: Any, **kwargs: Any) -> Any:
             raise APIConnectionError("nope")
 
         with patch("axonpush.client.call_with_retries_async", side_effect=fake):
-            result = await c._invoke(object())
+            result = await c._invoke(create_event)
         assert result is None
         await c.close()
 
-    async def test_async_fail_open_does_not_swallow_other_errors(self) -> None:
+    async def test_async_fail_open_does_not_swallow_reads(self) -> None:
         c = AsyncAxonPush(api_key="x", tenant_id="1", base_url="http://x.test", fail_open=True)
 
         async def fake(*args: Any, **kwargs: Any) -> Any:
