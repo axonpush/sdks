@@ -86,7 +86,7 @@ class AxonPushAnthropicTracer:
                 )
             else:
                 self._sync_publisher = BackgroundPublisher(
-                    client,  # type: ignore[arg-type]
+                    client,
                     queue_size=queue_size,
                     shutdown_timeout=shutdown_timeout,
                 )
