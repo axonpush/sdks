@@ -27,7 +27,7 @@ except ImportError:
         "Install it with: pip install axonpush[anthropic]"
     ) from None
 
-from axonpush._tracing import get_or_create_trace
+from axonpush._tracing import _ambient_trace
 from axonpush.integrations import _genai
 from axonpush.integrations._publisher import (
     AsyncBackgroundPublisher,
@@ -67,7 +67,7 @@ class AxonPushAnthropicTracer:
         self._client = client
         self._channel_id = coerce_channel_id(channel_id)
         self._agent_id = agent_id
-        self._trace = get_or_create_trace(trace_id)
+        self._trace = _ambient_trace(trace_id)
 
         resolved_mode = mode or "background"
 

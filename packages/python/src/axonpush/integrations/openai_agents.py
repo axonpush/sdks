@@ -35,7 +35,7 @@ except ImportError:
         "Install it with: pip install axonpush[openai-agents]"
     ) from None
 
-from axonpush._tracing import get_or_create_trace
+from axonpush._tracing import _ambient_trace
 from axonpush.integrations import _genai
 from axonpush.integrations._publisher import (
     AsyncBackgroundPublisher,
@@ -70,7 +70,7 @@ class AxonPushRunHooks(RunHooks[Any]):
         self._client = client
         self._channel_id = coerce_channel_id(channel_id)
         self._default_agent_id = agent_id
-        self._trace = get_or_create_trace(trace_id)
+        self._trace = _ambient_trace(trace_id)
 
         resolved_mode = mode or "background"
         if resolved_mode == "rq":

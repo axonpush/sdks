@@ -19,7 +19,7 @@ import weakref
 from dataclasses import dataclass, field
 from typing import IO, TYPE_CHECKING, Any, Dict, Literal, Optional
 
-from axonpush._tracing import get_or_create_trace
+from axonpush._tracing import _ambient_trace
 from axonpush.integrations._otel_payload import build_log_payload
 from axonpush.integrations._publisher import (
     BackgroundPublisher,
@@ -96,7 +96,7 @@ class _AxonPushTeeStream:
         self._service_name = service_name
         self._publisher = publisher
         self._buffer = ""
-        self._trace = get_or_create_trace()
+        self._trace = _ambient_trace()
 
     def write(self, data: str) -> int:
         result = self._original.write(data)

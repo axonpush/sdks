@@ -19,7 +19,7 @@ from __future__ import annotations
 import logging
 from typing import TYPE_CHECKING, Any, Dict, Literal, Optional
 
-from axonpush._tracing import get_or_create_trace
+from axonpush._tracing import _ambient_trace
 from axonpush.integrations import _genai
 from axonpush.integrations._publisher import (
     BackgroundPublisher,
@@ -52,7 +52,7 @@ class AxonPushCrewCallbacks:
         self._client = client
         self._channel_id = coerce_channel_id(channel_id)
         self._agent_id = agent_id
-        self._trace = get_or_create_trace(trace_id)
+        self._trace = _ambient_trace(trace_id)
 
         resolved_mode = mode or "background"
         if resolved_mode == "background":

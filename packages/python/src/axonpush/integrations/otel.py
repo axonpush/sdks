@@ -52,7 +52,6 @@ except ImportError:
         "OTel exporter requires the 'otel' extra. Install it with: pip install axonpush[otel]"
     ) from None
 
-from axonpush._tracing import get_or_create_trace
 from axonpush.integrations._otel_payload import _stringify_values, record_with_attributes
 from axonpush.integrations._publisher import (
     DEFAULT_QUEUE_SIZE,
@@ -101,7 +100,6 @@ class AxonPushSpanExporter(SpanExporter):
 
         self._client = client
         self._channel_id = coerce_channel_id(channel_id)
-        self._trace = get_or_create_trace()
         self._environment = environment
 
         self._resource_override = build_resource(service_name, service_version, environment) or {}

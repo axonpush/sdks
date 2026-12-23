@@ -21,6 +21,7 @@ Install::
 from __future__ import annotations
 
 import logging
+import secrets
 from typing import TYPE_CHECKING, Any, Dict, List, Literal, Optional, Union
 from uuid import UUID
 
@@ -33,7 +34,6 @@ except ImportError:
         "Install it with: pip install axonpush[langchain]"
     ) from None
 
-from axonpush._tracing import get_or_create_trace
 from axonpush.integrations import _genai
 from axonpush.integrations._exceptions import exception_payload
 from axonpush.integrations._publisher import (
@@ -43,6 +43,7 @@ from axonpush.integrations._publisher import (
     DEFAULT_SHUTDOWN_TIMEOUT_S,
     RqPublisher,
 )
+from axonpush.integrations._run_traces import RunTraces
 from axonpush.integrations._utils import (
     coerce_channel_id,
     derive_model_name,
@@ -100,14 +101,13 @@ def _publish_kwargs(
     channel_id: str,
     agent_id: str,
     trace_id: str,
-    span_id: str,
     metadata: Dict[str, Any],
     run_id: Optional[UUID],
     parent_run_id: Optional[UUID],
     extra_metadata: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
+    span_id = str(run_id) if run_id is not None else secrets.token_hex(8)
     if run_id is not None:
-        span_id = str(run_id)
         metadata = {**metadata, "langchain_run_id": str(run_id)}
     if extra_metadata:
         metadata = {**metadata, **extra_metadata}
@@ -150,7 +150,7 @@ class AxonPushCallbackHandler(BaseCallbackHandler):
         self._client = client
         self._channel_id = coerce_channel_id(channel_id)
         self._agent_id = agent_id
-        self._trace = get_or_create_trace(trace_id)
+        self._traces = RunTraces(trace_id)
         self._base_metadata: Dict[str, Any] = {
             **(metadata or {}),
             "framework": "langchain",
@@ -362,8 +362,7 @@ class AxonPushCallbackHandler(BaseCallbackHandler):
                 payload=payload,
                 channel_id=self._channel_id,
                 agent_id=self._agent_id,
-                trace_id=self._trace.trace_id,
-                span_id=self._trace.next_span_id(),
+                trace_id=self._traces.trace_id(run_id, parent_run_id),
                 metadata=self._base_metadata,
                 run_id=run_id,
                 parent_run_id=parent_run_id,
@@ -408,7 +407,7 @@ class AsyncAxonPushCallbackHandler(AsyncCallbackHandler):
         self._client = client
         self._channel_id = coerce_channel_id(channel_id)
         self._agent_id = agent_id
-        self._trace = get_or_create_trace(trace_id)
+        self._traces = RunTraces(trace_id)
         self._base_metadata: Dict[str, Any] = {
             **(metadata or {}),
             "framework": "langchain",
@@ -619,8 +618,7 @@ class AsyncAxonPushCallbackHandler(AsyncCallbackHandler):
                 payload=payload,
                 channel_id=self._channel_id,
                 agent_id=self._agent_id,
-                trace_id=self._trace.trace_id,
-                span_id=self._trace.next_span_id(),
+                trace_id=self._traces.trace_id(run_id, parent_run_id),
                 metadata=self._base_metadata,
                 run_id=run_id,
                 parent_run_id=parent_run_id,
