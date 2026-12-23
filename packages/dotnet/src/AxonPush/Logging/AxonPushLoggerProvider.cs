@@ -89,14 +89,20 @@ public sealed class AxonPushLoggerProvider : ILoggerProvider, ISupportExternalSc
     {
         if (Interlocked.Exchange(ref _disposed, 1) == 1) return;
         _queue.Writer.TryComplete();
-        if (!_sender.Wait(_options.ShutdownTimeout))
+        if (!SenderFinished(_options.ShutdownTimeout))
         {
             _stop.Cancel();
             Interlocked.Add(ref _dropped, Interlocked.Read(ref _pending));
-            _sender.Wait(CancelGrace);
+            SenderFinished(CancelGrace);
         }
-        if (DroppedCount > 0 || FailedCount > 0) _client.Events.ReportLosses(FailedCount, DroppedCount, "the logger provider was disposed");
+        if (DroppedCount > 0 || FailedCount > 0) WriteLossReport("the logger provider was disposed");
         if (_ownsClient) _client.Dispose();
+    }
+
+    private bool SenderFinished(TimeSpan timeout)
+    {
+        try { return _sender.Wait(timeout); }
+        catch (AggregateException) { return false; }
     }
 
     private async Task SendLoopAsync()
@@ -136,7 +142,16 @@ public sealed class AxonPushLoggerProvider : ILoggerProvider, ISupportExternalSc
         if (losses == _reported || Environment.TickCount64 - _reportedAt < ReportIntervalMs) return;
         _reported = losses;
         _reportedAt = Environment.TickCount64;
-        _client.Events.ReportLosses(FailedCount, DroppedCount, reason ?? "the queue is full");
+        WriteLossReport(reason ?? "the queue is full");
+    }
+
+    private void WriteLossReport(string reason)
+    {
+        try { _client.Events.ReportLosses(FailedCount, DroppedCount, reason); }
+        catch (Exception)
+        {
+            // The application's ILogger throws when one of its providers does. That must not end the sender.
+        }
     }
 
     private void Enqueue(PublishRequest request)

@@ -242,6 +242,50 @@ public sealed class LoggerProviderTests : IDisposable
         Assert.Equal((0, 3), (provider.DroppedCount, provider.FailedCount));
     }
 
+    private sealed class ThrowingLoggerFactory : ILoggerFactory, ILogger
+    {
+        private int _calls;
+        public int Calls => Volatile.Read(ref _calls);
+        public ILogger CreateLogger(string categoryName) => this;
+        public void AddProvider(ILoggerProvider provider) { }
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+        public bool IsEnabled(LogLevel logLevel) => true;
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+        {
+            Interlocked.Increment(ref _calls);
+            throw new AggregateException("a registered provider threw");
+        }
+        public void Dispose() { }
+    }
+
+    [Fact]
+    public async Task AnApplicationLoggerThatThrowsDoesNotStopTheSenderOrDisposal()
+    {
+        var down = true;
+        var capture = new Capture
+        {
+            Reply = (_, _) => down ? throw new HttpRequestException("connection refused") : Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)),
+        };
+        using var throwing = new ThrowingLoggerFactory();
+        using var client = new AxonPushClient(new AxonPushOptions { ApiKey = "ak_test", MaxRetries = 0 },
+            new HttpClient(capture) { BaseAddress = new Uri("https://example.test/") }, throwing);
+        var provider = new AxonPushLoggerProvider(client);
+        var logger = provider.CreateLogger("App");
+        logger.LogInformation("lost");
+        Assert.True(await provider.FlushAsync(TimeSpan.FromSeconds(5)));
+        for (var i = 0; i < 500 && throwing.Calls == 0; i++) await Task.Delay(10);
+        Assert.Equal(1, throwing.Calls);
+
+        down = false;
+        logger.LogInformation("sent");
+        Assert.True(await provider.FlushAsync(TimeSpan.FromSeconds(5)));
+        Assert.Equal("sent", Body(capture.Bodies[^1]));
+        Assert.Equal((0, 1), (provider.DroppedCount, provider.FailedCount));
+
+        provider.Dispose();
+        Assert.Equal(2, throwing.Calls);
+    }
+
     [Fact]
     public void DisposalIsBoundedAndCountsWhatItAbandons()
     {
