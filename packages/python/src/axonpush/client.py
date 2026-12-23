@@ -22,6 +22,7 @@ import warnings
 from collections.abc import Mapping, Sequence
 from datetime import datetime
 from typing import TYPE_CHECKING, Any, Callable, TypeVar, cast
+from weakref import WeakSet
 
 from pydantic import HttpUrl, SecretStr
 
@@ -47,6 +48,7 @@ from axonpush.request_context import observation as context_observation
 if TYPE_CHECKING:
     import httpx
 
+    from axonpush.integrations._publisher import AsyncBackgroundPublisher, BackgroundPublisher
     from axonpush.request_context import RequestScope
     from axonpush.resources.workflows import Workflows, AsyncWorkflows
     from axonpush._internal.api.client import AuthenticatedClient
@@ -202,6 +204,7 @@ class AxonPush:
             redact_keys=redact_keys,
         )
         self._client: AuthenticatedClient = build_sync_client(self._settings, http_client)
+        self._publishers: WeakSet[BackgroundPublisher] = WeakSet()
         self._closed = False
 
     @property
@@ -364,11 +367,22 @@ class AxonPush:
         return self.identify(workspace_id, entity, id, traits)
 
     def close(self) -> None:
-        """Close the underlying HTTP client. Idempotent."""
+        """Send what integrations have queued, then close the HTTP client. Idempotent.
+
+        Background publishers built on this client are closed with it. They share
+        one budget, the longest ``shutdown_timeout`` among them (2 seconds by
+        default), and what is left after it is counted and logged.
+        """
         if self._closed:
             return
-        self._client.get_httpx_client().close()
-        self._closed = True
+        try:
+            if self._publishers:
+                from axonpush.integrations._publisher import close_publishers
+
+                close_publishers(self._publishers, with_client=True)
+        finally:
+            self._client.get_httpx_client().close()
+            self._closed = True
 
     def __enter__(self) -> "AxonPush":
         return self
@@ -526,6 +540,7 @@ class AsyncAxonPush:
         # exact case this fix is here to handle. Holding a strong ref is
         # safe: we always overwrite it, so at most one loop is retained.
         self._client_loop: Any = None
+        self._publishers: WeakSet[AsyncBackgroundPublisher] = WeakSet()
         self._closed = False
 
     def _get_client(self) -> "AuthenticatedClient":
@@ -630,6 +645,7 @@ class AsyncAxonPush:
         twin = AxonPush.__new__(AxonPush)
         twin._settings = self._settings
         twin._client = build_sync_client(self._settings)
+        twin._publishers = WeakSet()
         twin._closed = False
         return twin
 
@@ -714,14 +730,22 @@ class AsyncAxonPush:
         return await self.identify(workspace_id, entity, id, traits)
 
     async def close(self) -> None:
-        """Close the underlying HTTP client on the current loop. Idempotent.
+        """Send what integrations have queued, then close the HTTP client. Idempotent.
 
+        Async publishers built on this client are closed with it, within 2 seconds.
         Only closes the client bound to the current running loop (if any).
         Clients bound to closed loops are unreachable; their sockets are
         reclaimed by GC.
         """
         if self._closed:
             return
+        try:
+            await asyncio.gather(*(pub._close_with_client() for pub in list(self._publishers)))
+        finally:
+            await self._close_http()
+            self._closed = True
+
+    async def _close_http(self) -> None:
         client = self._client
         try:
             current_loop = asyncio.get_running_loop()
@@ -735,7 +759,6 @@ class AsyncAxonPush:
                 pass
             self._client = None
             self._client_loop = None
-        self._closed = True
 
     aclose = close
 

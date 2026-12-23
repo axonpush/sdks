@@ -61,6 +61,7 @@ from typing import (
     Any,
     Callable,
     Dict,
+    Iterable,
     Optional,
     Union,
 )
@@ -148,10 +149,13 @@ class _DropTracker:
             self._failed += count
         _log_publish_failure(exc, count)
 
-    def count(self, count: int) -> None:
-        """Count without a warning, for records submitted after close."""
+    def record_after_close(self, with_client: bool) -> None:
+        """Count a late record. Warn only if the publisher was not closed directly."""
+        if with_client:
+            self.record(reason="was closed with its client")
+            return
         with self._lock:
-            self._dropped += count
+            self._dropped += 1
 
     def record(
         self, count: int = 1, *, at_shutdown: bool = False, reason: Optional[str] = None
@@ -233,7 +237,7 @@ class BackgroundPublisher:
         shutdown_timeout: float = DEFAULT_SHUTDOWN_TIMEOUT_S,
         overflow_policy: OverflowPolicy = OverflowPolicy.DROP_OLDEST,
     ) -> None:
-        from axonpush.client import AsyncAxonPush
+        from axonpush.client import AsyncAxonPush, AxonPush
 
         self._owner = client
         self._owns_client = isinstance(client, AsyncAxonPush)
@@ -245,8 +249,11 @@ class BackgroundPublisher:
         self._overflow_policy = overflow_policy
         self._batching = _can_batch(self._client)
         self._batch_size = min(MAX_BATCH_EVENTS, queue_size) if queue_size > 0 else MAX_BATCH_EVENTS
+        self._closed_with_client = False
         self._reset()
         _LIVE_PUBLISHERS.add(self)
+        if isinstance(client, AxonPush):
+            client._publishers.add(self)
 
     def _reset(self) -> None:
         self._drops = _DropTracker("publisher", self._queue_size)
@@ -342,7 +349,7 @@ class BackgroundPublisher:
                     if self._overflow_policy is OverflowPolicy.DROP_OLDEST:
                         self._items.popleft()
             if self._closed:
-                self._drops.count(1)
+                self._drops.record_after_close(self._closed_with_client)
                 return
             if not self._full():
                 self._items.append((time.monotonic(), publish_kwargs))
@@ -451,6 +458,8 @@ class AsyncBackgroundPublisher:
         max_pending: int = DEFAULT_QUEUE_SIZE,
         overflow_policy: OverflowPolicy = OverflowPolicy.DROP_OLDEST,
     ) -> None:
+        from axonpush.client import AsyncAxonPush
+
         self._client = client
         self._max_pending = max_pending
         self._overflow_policy = overflow_policy
@@ -476,7 +485,10 @@ class AsyncBackgroundPublisher:
         self._worker: Optional[asyncio.Task[None]] = None
         self._loop: Optional[asyncio.AbstractEventLoop] = None
         self._closed = False
+        self._closed_with_client = False
         _LIVE_ASYNC_PUBLISHERS.add(self)
+        if isinstance(client, AsyncAxonPush):
+            client._publishers.add(self)
 
     def _ensure_worker(self) -> bool:
         try:
@@ -563,7 +575,7 @@ class AsyncBackgroundPublisher:
         """Enqueue a publish on the running event loop, dropping per policy when full."""
         publish_kwargs = capture_event(self._client, publish_kwargs)
         if self._closed:
-            self._drops.count(1)
+            self._drops.record_after_close(self._closed_with_client)
             return
         if not self._ensure_worker():
             self._drops.record(reason="has no running event loop")
@@ -619,7 +631,8 @@ class AsyncBackgroundPublisher:
         self._closed = True
         await self.flush(DEFAULT_SHUTDOWN_TIMEOUT_S if timeout is None else timeout)
         worker = self._worker
-        if worker is not None and not worker.done():
+        # A task of another event loop cannot be awaited here.
+        if worker is not None and not worker.done() and self._loop is asyncio.get_running_loop():
             worker.cancel()
             try:
                 await worker
@@ -631,6 +644,11 @@ class AsyncBackgroundPublisher:
     async def close(self, timeout: Optional[float] = None) -> None:
         """Alias for :meth:`aclose`."""
         await self.aclose(timeout=timeout)
+
+    async def _close_with_client(self) -> None:
+        if not self._closed:
+            self._closed_with_client = True
+            await self.aclose()
 
     def _discard(self) -> None:
         if self._items:
@@ -751,15 +769,25 @@ _LIVE_PUBLISHERS: "weakref.WeakSet[BackgroundPublisher]" = weakref.WeakSet()
 _LIVE_ASYNC_PUBLISHERS: "weakref.WeakSet[AsyncBackgroundPublisher]" = weakref.WeakSet()
 
 
-def _close_all_publishers() -> None:
-    """Close every publisher at exit, all sharing the longest shutdown budget."""
-    closing = [pub for pub in list(_LIVE_PUBLISHERS) if pub._begin_close()]
+def close_publishers(
+    publishers: "Iterable[BackgroundPublisher]", *, with_client: bool = False
+) -> None:
+    """Close the publishers, all sharing the longest shutdown budget among them."""
+    closing = []
+    for pub in list(publishers):
+        if pub._begin_close():
+            pub._closed_with_client = with_client
+            closing.append(pub)
     deadline = time.monotonic() + max((pub._shutdown_timeout for pub in closing), default=0.0)
     for pub in closing:
         try:
             pub._finish_close(max(0.0, deadline - time.monotonic()))
         except Exception:
             pass
+
+
+def _close_all_publishers() -> None:
+    close_publishers(_LIVE_PUBLISHERS)
     for async_pub in list(_LIVE_ASYNC_PUBLISHERS):
         async_pub._discard()
 

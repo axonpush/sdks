@@ -25,6 +25,7 @@ from axonpush.integrations._publisher import (
     OverflowPolicy,
     _rq_publish_job,
 )
+from axonpush.integrations.logging_handler import AxonPushLoggingHandler
 
 BASE = "http://batch.example.test"
 Answer = Callable[[str, dict[str, Any], httpx.Request], httpx.Response]
@@ -427,8 +428,6 @@ def test_submitting_without_a_loop_is_counted(caplog: pytest.LogCaptureFixture) 
 
 @pytest.mark.parametrize("mode", ["background", "sync"])
 def test_async_client_ships_logs_from_a_plain_thread(mode: Any) -> None:
-    from axonpush.integrations.logging_handler import AxonPushLoggingHandler
-
     server = Server()
     with respx.mock() as router:
         router.route().mock(side_effect=server)
@@ -477,3 +476,126 @@ def test_async_client_exports_every_span() -> None:
     assert sorted(server.names) == [f"span-{i}" for i in range(5)]
     with pytest.raises(TypeError, match="async client"):
         AxonPushSpanExporter(client=FakeAsyncClient(), channel_id="ch")  # type: ignore[arg-type]
+
+
+def test_leaving_the_client_block_delivers_what_is_queued() -> None:
+    server = Server()
+    with client(server) as c:
+        logger = logging.Logger("app")
+        handler = AxonPushLoggingHandler(client=c, channel_id="ch")
+        logger.addHandler(handler)
+        publisher = BackgroundPublisher(c)
+        for i in range(5):
+            logger.warning("record %d", i)
+            publisher.submit(event(i))
+    assert sum(server.sizes) == 10
+    assert publisher.dropped == 0
+    assert handler._publisher is not None and handler._publisher.dropped == 0
+
+
+def test_closing_the_client_owned_connection_happens_after_the_drain() -> None:
+    server = Server()
+    with respx.mock() as router:
+        router.route().mock(side_effect=server)
+        with AxonPush(base_url=BASE, api_key="ak_synthetic") as c:
+            publisher = BackgroundPublisher(c)
+            publisher.submit(event("last"))
+        assert server.names == ["last"]
+        assert c._client.get_httpx_client().is_closed
+
+
+def test_closing_the_client_shares_one_budget_and_counts_the_rest() -> None:
+    release = threading.Event()
+
+    def hang(path: str, body: dict[str, Any], request: httpx.Request) -> httpx.Response:
+        release.wait(10)
+        return accept(path, body, request)
+
+    c = client(Server(hang))
+    publishers = [BackgroundPublisher(c, shutdown_timeout=0.4) for _ in range(3)]
+    try:
+        for publisher in publishers:
+            for i in range(60):
+                publisher.submit(event(i))
+        started = time.monotonic()
+        c.close()
+        assert time.monotonic() - started < 1.0
+        assert [publisher.dropped for publisher in publishers] == [10, 10, 10]
+    finally:
+        release.set()
+
+
+def test_records_after_the_client_closed_are_counted_and_logged(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    with client(Server()) as c:
+        publisher = BackgroundPublisher(c)
+    publisher.submit(event("late"))
+    assert publisher.dropped == 1
+    assert any("was closed with its client" in r.getMessage() for r in caplog.records)
+
+
+async def test_leaving_the_async_client_block_delivers_what_is_queued(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    server = Server()
+    with respx.mock() as router:
+        router.route().mock(side_effect=server)
+        async with AsyncAxonPush(base_url=BASE, api_key="ak_synthetic") as c:
+            publishers = [AsyncBackgroundPublisher(c) for _ in range(2)]
+            for publisher in publishers:
+                for i in range(5):
+                    publisher.submit(event(i))
+        assert sum(server.sizes) == 10
+        assert [publisher.dropped for publisher in publishers] == [0, 0]
+        assert c._client is None
+    publishers[0].submit(event("late"))
+    assert publishers[0].dropped == 1
+    assert any("was closed with its client" in r.getMessage() for r in caplog.records)
+
+
+async def test_closing_the_async_client_during_an_outage_stays_in_budget(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(_publisher, "DEFAULT_SHUTDOWN_TIMEOUT_S", 0.3)
+
+    async def hang(request: httpx.Request) -> httpx.Response:
+        await asyncio.sleep(10)
+        raise AssertionError
+
+    transport = httpx.MockTransport(hang)
+    c = AsyncAxonPush(
+        base_url=BASE, api_key="ak_synthetic", http_client=httpx.AsyncClient(transport=transport)
+    )
+    publishers = [AsyncBackgroundPublisher(c) for _ in range(3)]
+    for publisher in publishers:
+        publisher.submit(event("stuck"))
+    started = time.monotonic()
+    await c.close()
+    assert time.monotonic() - started < 0.9
+    assert [publisher.dropped for publisher in publishers] == [1, 1, 1]
+
+
+def test_an_async_client_closes_after_its_publisher_ran_on_another_loop() -> None:
+    server = Server()
+    c = AsyncAxonPush(
+        base_url=BASE,
+        api_key="ak_synthetic",
+        http_client=httpx.AsyncClient(transport=httpx.MockTransport(server)),
+    )
+    publisher = AsyncBackgroundPublisher(c)
+
+    async def send() -> None:
+        publisher.submit(event("first"))
+        assert await publisher.flush()
+
+    loop = asyncio.new_event_loop()
+    try:
+        loop.run_until_complete(send())
+        asyncio.run(c.close())
+        assert server.names == ["first"]
+    finally:
+        for task in asyncio.all_tasks(loop):
+            task.cancel()
+            loop.run_until_complete(asyncio.gather(task, return_exceptions=True))
+        loop.close()

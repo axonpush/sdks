@@ -5,7 +5,7 @@
 ### Upgrade notes
 
 - **Breaking:** with `fail_open=True` (the default), `events.publish`, `observations.accept`, `observe`, `observe_many`, `identify` and `group` no longer raise for any failed request. They log it on the `axonpush.publisher` logger and return `None`. A 401, 422, 429 or 503 used to raise into your app. Set `fail_open=False` to keep the exceptions.
-- **Breaking:** every other call, reads included, raises on a connection failure even with `fail_open=True`. It used to return `None`, which looked like an empty result.
+- **Breaking:** every other call, including reads and `workflows.facts`, raises on a connection failure even with `fail_open=True`. It used to return `None`, which looked like an empty result.
 - **Breaking:** removed the evidence and compliance helpers: `EvidenceRecorder` and `axonpush.evidence`, `axonpush.sar`, `client.audit_product`, `task_goal=` on the LangChain and Deep Agents handlers, and `.task()` / `listen_for_tasks` on the OpenAI Agents and CrewAI integrations. `client.audit` keeps `list` and `verify` for the log of admin actions. `cryptography` is no longer a dependency.
 - `configure_telemetry(environment=...)` now sends the environment to the server. An API key bound to another environment is refused.
 
@@ -29,6 +29,8 @@
 - `AxonPushSpanExporter`, the log handlers and `print()` capture lost every record when given `AsyncAxonPush` on a thread without an event loop. They now send from their own thread.
 - `AsyncBackgroundPublisher` keeps queued events when the event loop changes, and reports events left at exit.
 - A LangChain, LangGraph or Deep Agents handler shared between requests put every run in one trace. Each root run now has its own.
+- Closing a client sends what its background publishers still have queued, within their shutdown budget, and then closes them. Queued events used to fail because the connection was already closed. Events submitted after that are counted and logged.
+- Events and agent runs inside `with_context` share one trace even when the thread published or logged something before. Two such blocks on one thread no longer share a trace.
 - Any 2xx answer is parsed as success. A status the contract did not list, such as 200 instead of 202, used to return `None`.
 - A second `configure_telemetry` call returned a handle whose `flush()` sent nothing. `flush(timeout_ms)` ignored its timeout and reported success for spans the server refused.
 - `configure_telemetry` sends `pt_` tokens as `X-Public-Token`, and the environment also applies to a provider that already exists.

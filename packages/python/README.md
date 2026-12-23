@@ -198,9 +198,11 @@ logging.getLogger().addHandler(handler)
 
 `install_sentry(public_token=..., channel_id=...)` points the Sentry SDK at axonpush. It takes a `pt_` public ingest token (or `AXONPUSH_PUBLIC_TOKEN`); the server refuses API keys for Sentry ingest.
 
-One LangChain, LangGraph or Deep Agents handler can serve every request: each root run gets its own trace. A run started inside an OpenTelemetry span or a `with_context(trace_id=...)` block joins that trace. Pass `trace_id=` to the handler only when all its runs belong to one trace.
+One LangChain, LangGraph or Deep Agents handler can serve every request: each root run gets its own trace. A run started inside an OpenTelemetry span or a `with_context` block joins that trace. Pass `trace_id=` to the handler only when all its runs belong to one trace.
 
-The log handlers, `print()` capture and `AxonPushSpanExporter` accept `AsyncAxonPush` too. They send from their own thread, so they do not need a running event loop. That thread opens its own connection from the client's settings, so it does not use a custom `http_client=`; give these integrations an `AxonPush` built with one if you need a proxy.
+Closing the client, or leaving its `with` block, sends what its integrations have queued and then closes them, for at most 2 seconds by default. Records that arrive later are dropped, counted and logged, so close the client last.
+
+The log handlers, `print()` capture and `AxonPushSpanExporter` accept `AsyncAxonPush` too. They send from their own thread, so they do not need a running event loop, and closing the client does not stop them. That thread opens its own connection from the client's settings, so it does not use a custom `http_client=`; give these integrations an `AxonPush` built with one if you need a proxy.
 
 #### Publishing modes
 
@@ -385,7 +387,7 @@ AxonPush(
 
 `timeout` is the total invocation budget in seconds, including retries and response reading; `max_retries` counts additional attempts. Synchronous HTTP cancellation is cooperative at network/read checkpoints. See [transport behavior](../../docs/infrastructure-libraries.md) for retry eligibility and deadline details.
 
-`fail_open=True` covers the calls that send telemetry: `events.publish`, `observations.accept`, `observe`, `observe_many`, `identify` and `group`. When one fails for any reason, including a rejected key, it is logged on the `axonpush.publisher` logger and returns `None`, so telemetry cannot break your app. Set `fail_open=False` to get the exception. Every other call, reads included, always raises. Caller cancellation is never suppressed, and contradictory arguments still raise `ValueError`.
+`fail_open=True` covers the calls that send telemetry: `events.publish`, `observations.accept`, `observe`, `observe_many`, `identify` and `group`. When one fails for any reason, including a rejected key, it is logged on the `axonpush.publisher` logger and returns `None`, so telemetry cannot break your app. Set `fail_open=False` to get the exception. Every other call always raises, including reads and `workflows.facts`, because an outcome check depends on its facts being stored. Caller cancellation is never suppressed, and contradictory arguments still raise `ValueError`.
 
 Pass `http_client=` to use your own `httpx.Client` (or `httpx.AsyncClient` for `AsyncAxonPush`), for example to share a connection pool or set a proxy. The SDK adds its base URL, credentials and timeouts to each request and leaves closing the client to you.
 
