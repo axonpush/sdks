@@ -17,9 +17,9 @@ class ExportLineage:
     Attributes:
         record_id (str): The record's id in the data file
         source (str): What the record was built from, e.g. trace
-        dataset_id (str | Unset):
-        item_id (str | Unset):
-        queue_id (str | Unset):
+        dataset_id (str | Unset): Set by runs from before exports read only traces
+        item_id (str | Unset): Set by runs from before exports read only traces
+        queue_id (str | Unset): Set by runs from before exports read only traces
         session_id (str | Unset):
         span_ids (list[str] | None | Unset): The source spans, root or selected span first
         trace_id (str | Unset): The source trace

@@ -25,11 +25,6 @@ class ScoreDTO:
         schema (str | Unset): A URL to the JSON Schema for this object.
         author_id (str | Unset):
         comment (str | Unset):
-        config_id (str | Unset):
-        dataset_item_id (str | Unset):
-        evaluator_id (str | Unset):
-        experiment_id (str | Unset):
-        queue_id (str | Unset):
         response_id (str | Unset):
         session_id (str | Unset):
         span_id (str | Unset):
@@ -47,11 +42,6 @@ class ScoreDTO:
     schema: str | Unset = UNSET
     author_id: str | Unset = UNSET
     comment: str | Unset = UNSET
-    config_id: str | Unset = UNSET
-    dataset_item_id: str | Unset = UNSET
-    evaluator_id: str | Unset = UNSET
-    experiment_id: str | Unset = UNSET
-    queue_id: str | Unset = UNSET
     response_id: str | Unset = UNSET
     session_id: str | Unset = UNSET
     span_id: str | Unset = UNSET
@@ -76,16 +66,6 @@ class ScoreDTO:
         author_id = self.author_id
 
         comment = self.comment
-
-        config_id = self.config_id
-
-        dataset_item_id = self.dataset_item_id
-
-        evaluator_id = self.evaluator_id
-
-        experiment_id = self.experiment_id
-
-        queue_id = self.queue_id
 
         response_id = self.response_id
 
@@ -118,16 +98,6 @@ class ScoreDTO:
             field_dict["authorId"] = author_id
         if comment is not UNSET:
             field_dict["comment"] = comment
-        if config_id is not UNSET:
-            field_dict["configId"] = config_id
-        if dataset_item_id is not UNSET:
-            field_dict["datasetItemId"] = dataset_item_id
-        if evaluator_id is not UNSET:
-            field_dict["evaluatorId"] = evaluator_id
-        if experiment_id is not UNSET:
-            field_dict["experimentId"] = experiment_id
-        if queue_id is not UNSET:
-            field_dict["queueId"] = queue_id
         if response_id is not UNSET:
             field_dict["responseId"] = response_id
         if session_id is not UNSET:
@@ -164,16 +134,6 @@ class ScoreDTO:
 
         comment = d.pop("comment", UNSET)
 
-        config_id = d.pop("configId", UNSET)
-
-        dataset_item_id = d.pop("datasetItemId", UNSET)
-
-        evaluator_id = d.pop("evaluatorId", UNSET)
-
-        experiment_id = d.pop("experimentId", UNSET)
-
-        queue_id = d.pop("queueId", UNSET)
-
         response_id = d.pop("responseId", UNSET)
 
         session_id = d.pop("sessionId", UNSET)
@@ -197,11 +157,6 @@ class ScoreDTO:
             schema=schema,
             author_id=author_id,
             comment=comment,
-            config_id=config_id,
-            dataset_item_id=dataset_item_id,
-            evaluator_id=evaluator_id,
-            experiment_id=experiment_id,
-            queue_id=queue_id,
             response_id=response_id,
             session_id=session_id,
             span_id=span_id,

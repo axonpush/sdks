@@ -20,12 +20,9 @@ class DatasetExportSource:
         agents (list[str] | None | Unset):
         apps (list[str] | None | Unset):
         clients (list[str] | None | Unset):
-        dataset_id (str | Unset):
-        dataset_version (int | Unset): 0 reads the latest version at run time
         environments (list[str] | None | Unset):
         models (list[str] | None | Unset):
         outcomes (list[str] | None | Unset): ok, failed or refused
-        queue_id (str | Unset):
         since (str | Unset): RFC 3339; activity from this time
         tools (list[str] | None | Unset):
         trace_ids (list[str] | None | Unset): Exactly these traces, from a selection
@@ -36,12 +33,9 @@ class DatasetExportSource:
     agents: list[str] | None | Unset = UNSET
     apps: list[str] | None | Unset = UNSET
     clients: list[str] | None | Unset = UNSET
-    dataset_id: str | Unset = UNSET
-    dataset_version: int | Unset = UNSET
     environments: list[str] | None | Unset = UNSET
     models: list[str] | None | Unset = UNSET
     outcomes: list[str] | None | Unset = UNSET
-    queue_id: str | Unset = UNSET
     since: str | Unset = UNSET
     tools: list[str] | None | Unset = UNSET
     trace_ids: list[str] | None | Unset = UNSET
@@ -77,10 +71,6 @@ class DatasetExportSource:
         else:
             clients = self.clients
 
-        dataset_id = self.dataset_id
-
-        dataset_version = self.dataset_version
-
         environments: list[str] | None | Unset
         if isinstance(self.environments, Unset):
             environments = UNSET
@@ -107,8 +97,6 @@ class DatasetExportSource:
 
         else:
             outcomes = self.outcomes
-
-        queue_id = self.queue_id
 
         since = self.since
 
@@ -145,18 +133,12 @@ class DatasetExportSource:
             field_dict["apps"] = apps
         if clients is not UNSET:
             field_dict["clients"] = clients
-        if dataset_id is not UNSET:
-            field_dict["datasetId"] = dataset_id
-        if dataset_version is not UNSET:
-            field_dict["datasetVersion"] = dataset_version
         if environments is not UNSET:
             field_dict["environments"] = environments
         if models is not UNSET:
             field_dict["models"] = models
         if outcomes is not UNSET:
             field_dict["outcomes"] = outcomes
-        if queue_id is not UNSET:
-            field_dict["queueId"] = queue_id
         if since is not UNSET:
             field_dict["since"] = since
         if tools is not UNSET:
@@ -224,10 +206,6 @@ class DatasetExportSource:
 
         clients = _parse_clients(d.pop("clients", UNSET))
 
-        dataset_id = d.pop("datasetId", UNSET)
-
-        dataset_version = d.pop("datasetVersion", UNSET)
-
         def _parse_environments(data: object) -> list[str] | None | Unset:
             if data is None:
                 return data
@@ -279,8 +257,6 @@ class DatasetExportSource:
 
         outcomes = _parse_outcomes(d.pop("outcomes", UNSET))
 
-        queue_id = d.pop("queueId", UNSET)
-
         since = d.pop("since", UNSET)
 
         def _parse_tools(data: object) -> list[str] | None | Unset:
@@ -324,12 +300,9 @@ class DatasetExportSource:
             agents=agents,
             apps=apps,
             clients=clients,
-            dataset_id=dataset_id,
-            dataset_version=dataset_version,
             environments=environments,
             models=models,
             outcomes=outcomes,
-            queue_id=queue_id,
             since=since,
             tools=tools,
             trace_ids=trace_ids,

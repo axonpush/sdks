@@ -16,18 +16,14 @@ class DatasetExportScoreGate:
     """
     Attributes:
         min_ (float):
-        config_id (str | Unset):
-        name (str | Unset): Score name, when not using a configuration
+        name (str): Score name, in any letter case
     """
 
     min_: float
-    config_id: str | Unset = UNSET
-    name: str | Unset = UNSET
+    name: str
 
     def to_dict(self) -> dict[str, Any]:
         min_ = self.min_
-
-        config_id = self.config_id
 
         name = self.name
 
@@ -36,12 +32,9 @@ class DatasetExportScoreGate:
         field_dict.update(
             {
                 "min": min_,
+                "name": name,
             }
         )
-        if config_id is not UNSET:
-            field_dict["configId"] = config_id
-        if name is not UNSET:
-            field_dict["name"] = name
 
         return field_dict
 
@@ -50,13 +43,10 @@ class DatasetExportScoreGate:
         d = dict(src_dict)
         min_ = d.pop("min")
 
-        config_id = d.pop("configId", UNSET)
-
-        name = d.pop("name", UNSET)
+        name = d.pop("name")
 
         dataset_export_score_gate = cls(
             min_=min_,
-            config_id=config_id,
             name=name,
         )
 

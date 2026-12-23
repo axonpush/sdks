@@ -26,7 +26,6 @@ class DatasetExportOptions:
         formats (list[DatasetFormatInfo] | None):
         lawful_bases (list[LawfulBasisInfo] | None):
         licences (list[DatasetLicenceInfo] | None):
-        model_providers (int): Configured model credentials for the optional model pass
         sealing (bool): Destination credentials can be stored
         storage (bool): Object storage is configured, so runs can be written
         schema (str | Unset): A URL to the JSON Schema for this object.
@@ -36,7 +35,6 @@ class DatasetExportOptions:
     formats: list[DatasetFormatInfo] | None
     lawful_bases: list[LawfulBasisInfo] | None
     licences: list[DatasetLicenceInfo] | None
-    model_providers: int
     sealing: bool
     storage: bool
     schema: str | Unset = UNSET
@@ -87,8 +85,6 @@ class DatasetExportOptions:
         else:
             licences = self.licences
 
-        model_providers = self.model_providers
-
         sealing = self.sealing
 
         storage = self.storage
@@ -103,7 +99,6 @@ class DatasetExportOptions:
                 "formats": formats,
                 "lawfulBases": lawful_bases,
                 "licences": licences,
-                "modelProviders": model_providers,
                 "sealing": sealing,
                 "storage": storage,
             }
@@ -210,8 +205,6 @@ class DatasetExportOptions:
 
         licences = _parse_licences(d.pop("licences"))
 
-        model_providers = d.pop("modelProviders")
-
         sealing = d.pop("sealing")
 
         storage = d.pop("storage")
@@ -223,7 +216,6 @@ class DatasetExportOptions:
             formats=formats,
             lawful_bases=lawful_bases,
             licences=licences,
-            model_providers=model_providers,
             sealing=sealing,
             storage=storage,
             schema=schema,

@@ -91,6 +91,10 @@ events.queryCheck Events.QueryCheck
 events.querySchema Events.QuerySchema
 events.search Events.Search
 ingest.outcomes Ingest.Outcomes
+ingestRules.create IngestRules.Create
+ingestRules.delete IngestRules.Delete
+ingestRules.list IngestRules.List
+ingestRules.update IngestRules.Update
 insights.agent Insights.Agent
 insights.agents Insights.Agents
 insights.handoffs Insights.Handoffs

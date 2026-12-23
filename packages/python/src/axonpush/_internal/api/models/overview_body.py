@@ -11,7 +11,6 @@ from ..types import UNSET, Unset
 if TYPE_CHECKING:
     from ..models.key_count import KeyCount
     from ..models.overview_body_events_struct import OverviewBodyEventsStruct
-    from ..models.overview_body_managed_llm_struct import OverviewBodyManagedLlmStruct
     from ..models.overview_body_mrr_struct import OverviewBodyMrrStruct
     from ..models.overview_body_totals_struct import OverviewBodyTotalsStruct
 
@@ -24,7 +23,6 @@ class OverviewBody:
     """
     Attributes:
         events (OverviewBodyEventsStruct):
-        managed_llm (OverviewBodyManagedLlmStruct):
         mrr (OverviewBodyMrrStruct):
         plan_distribution (list[KeyCount] | None):
         subscription_status_distribution (list[KeyCount] | None):
@@ -33,7 +31,6 @@ class OverviewBody:
     """
 
     events: OverviewBodyEventsStruct
-    managed_llm: OverviewBodyManagedLlmStruct
     mrr: OverviewBodyMrrStruct
     plan_distribution: list[KeyCount] | None
     subscription_status_distribution: list[KeyCount] | None
@@ -43,15 +40,10 @@ class OverviewBody:
     def to_dict(self) -> dict[str, Any]:
         from ..models.key_count import KeyCount
         from ..models.overview_body_events_struct import OverviewBodyEventsStruct
-        from ..models.overview_body_managed_llm_struct import (
-            OverviewBodyManagedLlmStruct,
-        )
         from ..models.overview_body_mrr_struct import OverviewBodyMrrStruct
         from ..models.overview_body_totals_struct import OverviewBodyTotalsStruct
 
         events = self.events.to_dict()
-
-        managed_llm = self.managed_llm.to_dict()
 
         mrr = self.mrr.to_dict()
 
@@ -92,7 +84,6 @@ class OverviewBody:
         field_dict.update(
             {
                 "events": events,
-                "managedLlm": managed_llm,
                 "mrr": mrr,
                 "planDistribution": plan_distribution,
                 "subscriptionStatusDistribution": subscription_status_distribution,
@@ -108,16 +99,11 @@ class OverviewBody:
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         from ..models.key_count import KeyCount
         from ..models.overview_body_events_struct import OverviewBodyEventsStruct
-        from ..models.overview_body_managed_llm_struct import (
-            OverviewBodyManagedLlmStruct,
-        )
         from ..models.overview_body_mrr_struct import OverviewBodyMrrStruct
         from ..models.overview_body_totals_struct import OverviewBodyTotalsStruct
 
         d = dict(src_dict)
         events = OverviewBodyEventsStruct.from_dict(d.pop("events"))
-
-        managed_llm = OverviewBodyManagedLlmStruct.from_dict(d.pop("managedLlm"))
 
         mrr = OverviewBodyMrrStruct.from_dict(d.pop("mrr"))
 
@@ -179,7 +165,6 @@ class OverviewBody:
 
         overview_body = cls(
             events=events,
-            managed_llm=managed_llm,
             mrr=mrr,
             plan_distribution=plan_distribution,
             subscription_status_distribution=subscription_status_distribution,

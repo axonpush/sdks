@@ -3,7 +3,10 @@
 from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any, TYPE_CHECKING
-from axonpush._internal.api.models import ListOutputBody3, VerifyResult
+from axonpush._internal.api.models import (
+    ListOutputBody2,
+    VerifyResult,
+)
 
 if TYPE_CHECKING:
     from axonpush.resources._base import AsyncClientProtocol, SyncClientProtocol
@@ -15,7 +18,7 @@ class Audit:
     def __init__(self, client: SyncClientProtocol) -> None:
         self._client = client
 
-    def list(self, params: Mapping[str, Any] | None = None) -> ListOutputBody3 | None:
+    def list(self, params: Mapping[str, Any] | None = None) -> ListOutputBody2 | None:
         """List audit log entries."""
         return self._client._invoke(
             _list_op, **{k: v for k, v in (params or {}).items() if v is not None}
@@ -30,7 +33,7 @@ class AsyncAudit:
     def __init__(self, client: AsyncClientProtocol) -> None:
         self._client = client
 
-    async def list(self, params: Mapping[str, Any] | None = None) -> ListOutputBody3 | None:
+    async def list(self, params: Mapping[str, Any] | None = None) -> ListOutputBody2 | None:
         """List audit log entries."""
         return await self._client._invoke(
             _list_op, **{k: v for k, v in (params or {}).items() if v is not None}

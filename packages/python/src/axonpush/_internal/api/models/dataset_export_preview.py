@@ -16,7 +16,6 @@ if TYPE_CHECKING:
     )
     from ..models.dataset_export_preview_record import DatasetExportPreviewRecord
     from ..models.dataset_export_preview_replaced import DatasetExportPreviewReplaced
-    from ..models.deid_model_summary import DeidModelSummary
     from ..models.provenance import Provenance
 
 
@@ -31,7 +30,6 @@ class DatasetExportPreview:
         estimate (DatasetExportEstimate):
         excluded (list[DatasetExportExclusion] | None): The first 20 candidates left out
         excluded_counts (DatasetExportPreviewExcludedCounts): Every scanned candidate left out, by reason
-        llm (DeidModelSummary):
         provenance (Provenance):
         records (list[DatasetExportPreviewRecord] | None):
         replaced (DatasetExportPreviewReplaced):
@@ -44,7 +42,6 @@ class DatasetExportPreview:
     estimate: DatasetExportEstimate
     excluded: list[DatasetExportExclusion] | None
     excluded_counts: DatasetExportPreviewExcludedCounts
-    llm: DeidModelSummary
     provenance: Provenance
     records: list[DatasetExportPreviewRecord] | None
     replaced: DatasetExportPreviewReplaced
@@ -62,7 +59,6 @@ class DatasetExportPreview:
         from ..models.dataset_export_preview_replaced import (
             DatasetExportPreviewReplaced,
         )
-        from ..models.deid_model_summary import DeidModelSummary
         from ..models.provenance import Provenance
 
         duration_ms = self.duration_ms
@@ -80,8 +76,6 @@ class DatasetExportPreview:
             excluded = self.excluded
 
         excluded_counts = self.excluded_counts.to_dict()
-
-        llm = self.llm.to_dict()
 
         provenance = self.provenance.to_dict()
 
@@ -116,7 +110,6 @@ class DatasetExportPreview:
                 "estimate": estimate,
                 "excluded": excluded,
                 "excludedCounts": excluded_counts,
-                "llm": llm,
                 "provenance": provenance,
                 "records": records,
                 "replaced": replaced,
@@ -141,7 +134,6 @@ class DatasetExportPreview:
         from ..models.dataset_export_preview_replaced import (
             DatasetExportPreviewReplaced,
         )
-        from ..models.deid_model_summary import DeidModelSummary
         from ..models.provenance import Provenance
 
         d = dict(src_dict)
@@ -174,8 +166,6 @@ class DatasetExportPreview:
         excluded_counts = DatasetExportPreviewExcludedCounts.from_dict(
             d.pop("excludedCounts")
         )
-
-        llm = DeidModelSummary.from_dict(d.pop("llm"))
 
         provenance = Provenance.from_dict(d.pop("provenance"))
 
@@ -227,7 +217,6 @@ class DatasetExportPreview:
             estimate=estimate,
             excluded=excluded,
             excluded_counts=excluded_counts,
-            llm=llm,
             provenance=provenance,
             records=records,
             replaced=replaced,

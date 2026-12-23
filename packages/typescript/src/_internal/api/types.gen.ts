@@ -37,17 +37,6 @@ export type AcceptInvitationOutputBody = {
     role: string;
 };
 
-export type AccessLogOutputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    items: Array<{
-        [key: string]: unknown;
-    }> | null;
-    nextCursor?: string;
-};
-
 export type AccessRequestDto = {
     company: string;
     country?: string;
@@ -1347,39 +1336,6 @@ export type ActivityWorkspaceSpec = {
     views?: Array<ActivityView> | null;
 };
 
-export type AddDatasetItemsInputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    items: Array<NewItem> | null;
-    note?: string;
-};
-
-export type AddItemsInputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    /**
-     * round_robin spreads the items over the queue's assignees
-     */
-    assign?: 'none' | 'round_robin';
-    items: Array<QueueTarget> | null;
-};
-
-export type AddItemsOutputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    added: number;
-    /**
-     * Items already in the queue
-     */
-    skipped: number;
-};
-
 export type AdminActivationByType = {
     /**
      * agency, company, individual, other; empty when not answered
@@ -1638,32 +1594,6 @@ export type ApiKeyScope = {
     scope: string;
 };
 
-export type AppBrandingDto = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    appId: string;
-    appName: string;
-    /**
-     * Client-facing name; the app name when unset
-     */
-    clientName?: string;
-    hasLogo: boolean;
-    logoVersion?: string;
-};
-
-export type AppBrandingInputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    /**
-     * Empty clears it
-     */
-    clientName?: string;
-};
-
 export type AppDto = {
     /**
      * A URL to the JSON Schema for this object.
@@ -1677,22 +1607,6 @@ export type AppDto = {
     orgId: string;
     repoUrl?: string;
     updatedAt?: string;
-};
-
-export type ArchiveFetchOutputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    /**
-     * Poll GET /archive-fetches/{jobId}
-     */
-    jobId: string;
-    /**
-     * Archive parts the trace spans
-     */
-    segments: number;
-    state: 'queued' | 'running' | 'ready' | 'failed' | 'gone';
 };
 
 export type AttachmentDto = {
@@ -1785,34 +1699,6 @@ export type BillingEventDto = {
     orgId: string;
     payload?: unknown;
     processedAt?: string;
-};
-
-export type BrandingDto = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    /**
-     * #rrggbb
-     */
-    accentColor?: string;
-    /**
-     * Client-facing names of the applications the caller may see
-     */
-    apps: Array<AppBrandingDto> | null;
-    /**
-     * Studio name shown to clients; the organisation name when unset
-     */
-    displayName: string;
-    hasLogo: boolean;
-    /**
-     * Changes whenever the logo changes; append to the logo URL to bust caches
-     */
-    logoVersion?: string;
-    /**
-     * IANA zone that report months follow; UTC when unset
-     */
-    timezone: string;
 };
 
 export type BreadcrumbDto = {
@@ -2024,24 +1910,6 @@ export type CausalityOutputBody = {
     truncated: boolean;
 };
 
-export type ChangeOutputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    added: number;
-    skipped?: number;
-    version: number;
-};
-
-export type Changes = {
-    modelsAdded: Array<string> | null;
-    modelsDropped: Array<string> | null;
-    newErrorGroups: Array<FailureReason> | null;
-    promptVersions: Array<PromptVersion> | null;
-    releases: Array<Release> | null;
-};
-
 export type ChangesOutputBody = {
     /**
      * A URL to the JSON Schema for this object.
@@ -2064,31 +1932,6 @@ export type ChannelDto = {
     name: string;
     orgId: string;
     updatedAt?: string;
-};
-
-export type ChatMessage = {
-    content: string;
-    /**
-     * system, user, assistant or tool
-     */
-    role: 'system' | 'user' | 'assistant' | 'tool';
-    toolCallId?: string;
-    toolCalls?: Array<ChatToolCall> | null;
-};
-
-export type ChatTool = {
-    description?: string;
-    name: string;
-    /**
-     * JSON schema of the arguments
-     */
-    parameters?: unknown;
-};
-
-export type ChatToolCall = {
-    arguments: string;
-    id?: string;
-    name: string;
 };
 
 export type CheckoutInputBody = {
@@ -2137,209 +1980,9 @@ export type ClaimedKey = {
     sentryDsn?: string;
 };
 
-export type CodeConfig = {
-    expression: string;
-};
-
 export type Column = {
     name: string;
     type: string;
-};
-
-export type CommentAnchor = {
-    end: number;
-    /**
-     * Which text: input, output or an attribute key
-     */
-    field: string;
-    /**
-     * The selected text, so the anchor can be found again or marked detached
-     */
-    quote: string;
-    start: number;
-};
-
-export type CommentDto = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    anchor?: CommentAnchor;
-    authorId: string;
-    body: string;
-    createdAt: string;
-    id: string;
-    resolved: boolean;
-    sessionId?: string;
-    spanId?: string;
-    traceId?: string;
-    updatedAt: string;
-};
-
-export type CommentsOutputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    comments: Array<CommentDto> | null;
-};
-
-export type CompareOutputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    deltas: {
-        [key: string]: {
-            [key: string]: number;
-        };
-    };
-    experiments: Array<ExperimentDto> | null;
-    rows: Array<CompareRow> | null;
-    scoreNames: Array<string> | null;
-};
-
-export type CompareRow = {
-    expectedOutput?: unknown;
-    input?: unknown;
-    itemId: string;
-    results: {
-        [key: string]: ExperimentResultDto;
-    };
-};
-
-export type ComplianceActionBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    identityVerified?: boolean;
-    reason?: string;
-    reply?: string;
-    report?: string;
-    reportKind?: string;
-    version: number;
-};
-
-export type ComplianceApplicability = {
-    audience: Array<string> | null;
-    audiences: Array<string> | null;
-    decidesOrAssists: Array<string> | null;
-    purposes: Array<string> | null;
-    regions: Array<string> | null;
-    riskTiers: Array<string> | null;
-    roles: Array<string> | null;
-};
-
-export type ComplianceControl = {
-    control: string;
-    framework: string;
-};
-
-export type ComplianceGrant = {
-    agentId: string;
-    enforcement: string;
-    mode: string;
-    rule: string;
-    system: string;
-    tool: string;
-};
-
-export type ComplianceMetrics = {
-    decisions: number;
-    denials: number;
-    events: number;
-    invalid: number;
-    medianDecisionMs: number;
-    noDeclaredTask: number;
-    notices: number;
-    offGoal: number;
-    overrideRate: number;
-    provenance: string;
-    reviewRate: number;
-    tasks: number;
-};
-
-export type ComplianceObligation = {
-    agentId: string;
-    applies: ComplianceApplicability;
-    clause: string;
-    confidence: string;
-    controls: Array<ComplianceControl> | null;
-    duty: string;
-    effectiveAt: string;
-    evidence: ObligationEvidenceStruct;
-    evidenceCount: number;
-    evidenceDisclaimer: string;
-    id: string;
-    law: string;
-    notes: string;
-    reviewStatus: string;
-    sourceUrl: string;
-    sources: Array<ComplianceSource> | null;
-    status: string;
-    verifiedAt: string;
-    watch: boolean;
-};
-
-export type ComplianceOverview = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    attention: Array<{
-        [key: string]: unknown;
-    }> | null;
-    counts: {
-        [key: string]: number;
-    };
-    evidenceDisclaimer: string;
-    integrity: {
-        [key: string]: unknown;
-    };
-    metrics: ComplianceMetrics;
-};
-
-export type ComplianceRecord = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    createdAt: string;
-    data: {
-        [key: string]: unknown;
-    };
-    id: string;
-    kind: string;
-    state: string;
-    updatedAt: string;
-    version: number;
-};
-
-export type ComplianceReference = {
-    appId?: string;
-    available: boolean;
-    description: string;
-    email?: string;
-    environmentId?: string;
-    id: string;
-    isDefault?: boolean;
-    kind: string;
-    label: string;
-    name?: string;
-    role?: string;
-    state: string;
-};
-
-export type ComplianceReferenceDefaults = {
-    appId?: string;
-    environmentId?: string;
-    ownerUserId?: string;
-};
-
-export type ComplianceSource = {
-    label: string;
-    url: string;
 };
 
 export type ComponentChange = {
@@ -2351,14 +1994,6 @@ export type ComponentChange = {
 export type ComponentUse = {
     uses: number;
     value: string;
-};
-
-export type ConfigsOutputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    configs: Array<ScoreConfigDto> | null;
 };
 
 export type ConnectInputBody = {
@@ -2543,40 +2178,6 @@ export type CreateChannelInputBody = {
     name: string;
 };
 
-export type CreateCommentInputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    anchor?: CommentAnchor;
-    body: string;
-    sessionId?: string;
-    spanId?: string;
-    traceId?: string;
-};
-
-export type CreateCredentialInputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    /**
-     * Stored encrypted and never returned. May be empty for keyless OpenAI-compatible servers.
-     */
-    apiKey: string;
-    /**
-     * Required for openai_compatible; optional proxy for the others
-     */
-    baseUrl?: string;
-    defaultModel?: string;
-    /**
-     * Set to use this key for topic clustering; OpenAI and OpenAI-compatible only
-     */
-    embeddingModel?: string;
-    name: string;
-    provider: 'openai' | 'anthropic' | 'openai_compatible';
-};
-
 export type CreateDashboardInputBody = {
     /**
      * A URL to the JSON Schema for this object.
@@ -2663,16 +2264,22 @@ export type CreateEnvironmentInputBody = {
     slug?: string;
 };
 
-export type CreateHoldInputBody = {
+export type CreateIngestRuleInputBody = {
     /**
      * A URL to the JSON Schema for this object.
      */
     readonly $schema?: string;
-    agentId?: string;
-    from?: string;
+    action: 'drop' | 'sample';
+    /**
+     * Defaults to true
+     */
+    enabled?: boolean;
+    /**
+     * Required for sample: 1 to 99
+     */
+    keepPercent?: number;
+    match: RuleMatch;
     name: string;
-    reason: string;
-    to?: string;
 };
 
 export type CreateInputBody = {
@@ -2725,7 +2332,7 @@ export type CreateInputBody2 = {
     destinationType: 'email' | 'webhook';
     enabled?: boolean;
     environmentId?: string;
-    metric: 'error_count' | 'error_rate' | 'latency_ms' | 'cost_usd' | 'lifecycle_open' | 'monitor_failed' | 'outcome_failed' | 'crash_free_rate' | 'tokens' | 'tool_failure_rate' | 'refusal_rate' | 'score';
+    metric: 'error_count' | 'error_rate' | 'latency_ms' | 'cost_usd' | 'lifecycle_open' | 'outcome_failed' | 'crash_free_rate' | 'tokens' | 'tool_failure_rate' | 'refusal_rate' | 'score';
     mode?: 'threshold' | 'anomaly';
     model?: string;
     /**
@@ -2743,7 +2350,7 @@ export type CreateInputBody2 = {
      */
     scoreName?: string;
     /**
-     * Service name; the workflow stage for lifecycle_open; the monitor slug for monitor_failed; the workflow id for outcome_failed
+     * Service name; the workflow stage for lifecycle_open; the workflow id for outcome_failed
      */
     service?: string;
     /**
@@ -2765,28 +2372,6 @@ export type CreateInputBody3 = {
      * A URL to the JSON Schema for this object.
      */
     readonly $schema?: string;
-    endpointUrl: string;
-    envSlug: string;
-    eventTypeFilter?: Array<string> | null;
-    /**
-     * Header name -> value map. Stored server-side, never returned.
-     */
-    headers?: {
-        [key: string]: string;
-    };
-    name: string;
-    serviceName?: string;
-    /**
-     * OTLP signals: logs and/or traces
-     */
-    signals: Array<string> | null;
-};
-
-export type CreateInputBody4 = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
     category?: 'bug' | 'idea' | 'praise' | 'other';
     context?: {
         [key: string]: unknown;
@@ -2794,7 +2379,7 @@ export type CreateInputBody4 = {
     message: string;
 };
 
-export type CreateInputBody5 = {
+export type CreateInputBody4 = {
     /**
      * A URL to the JSON Schema for this object.
      */
@@ -2916,63 +2501,6 @@ export type CreateOutputBody2 = {
     requestId: string;
 };
 
-export type CreatePromptInputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    description?: string;
-    /**
-     * Labels to point at the first version
-     */
-    labels?: Array<string> | null;
-    /**
-     * Letters, digits, dot, underscore, hyphen and slash
-     */
-    name: string;
-    tags?: Array<string> | null;
-    version: PromptVersionBody;
-};
-
-export type CreateReplayInputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    /**
-     * Defaults to the credential matching the step's provider, else the first configured
-     */
-    credentialId?: string;
-    /**
-     * Replaces the step's input messages
-     */
-    messages?: Array<ReplayMessage> | null;
-    /**
-     * Defaults to the step's model
-     */
-    model?: string;
-    params?: ReplayParams;
-    /**
-     * Replaces the step's system instructions
-     */
-    system?: string;
-    /**
-     * Replaces the tools offered
-     */
-    tools?: Array<ReplayTool>;
-};
-
-export type CreateSavedQueryInputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    description?: string;
-    name: string;
-    shared?: boolean;
-    sql: string;
-};
-
 export type CreateSavedViewInputBody = {
     /**
      * A URL to the JSON Schema for this object.
@@ -2991,17 +2519,10 @@ export type CreateScoreInputBody = {
     readonly $schema?: string;
     comment?: string;
     /**
-     * Score configuration the value must fit; its name is used
-     */
-    configId?: string;
-    /**
      * Defaults from the value: number numeric, boolean boolean, string categorical. correction holds a rewritten output as a string.
      */
     dataType?: 'numeric' | 'categorical' | 'boolean' | 'text' | 'correction';
-    /**
-     * Required unless configId is set
-     */
-    name?: string;
+    name: string;
     /**
      * Conversation or session the score is about
      */
@@ -3022,30 +2543,6 @@ export type CreateScoreInputBody = {
      * A number, boolean or string
      */
     value: unknown;
-};
-
-export type CreateShareInputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    /**
-     * RFC3339; omitted means the link lasts until revoked
-     */
-    expiresAt?: string;
-};
-
-export type CreateShareOutputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    share: ShareDto;
-    /**
-     * Shown once; only its hash is stored
-     */
-    token: string;
-    url?: string;
 };
 
 export type CreateTokenInputBody = {
@@ -3088,36 +2585,6 @@ export type CreateTokenOutputBody = {
     tokenId: string;
 };
 
-export type CreateVersionInputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    commitMessage?: string;
-    /**
-     * Anything else the application reads, e.g. tools or a response format
-     */
-    config?: {
-        [key: string]: unknown;
-    };
-    /**
-     * The model credential the playground and experiments use
-     */
-    credentialId?: string;
-    /**
-     * Labels to move to the new version
-     */
-    labels?: Array<string> | null;
-    messages?: Array<ChatMessage> | null;
-    model?: string;
-    params?: ModelParams;
-    text?: string;
-    /**
-     * chat is a list of messages; text is a single template
-     */
-    type: 'chat' | 'text';
-};
-
 export type CreatedKey = {
     /**
      * A URL to the JSON Schema for this object.
@@ -3140,15 +2607,6 @@ export type CreatedOrganizationDto = {
     id: string;
     name: string;
     slug: string;
-};
-
-export type CredentialsOutputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    available: boolean;
-    credentials: Array<LlmCredentialDto> | null;
 };
 
 export type Dashboard = {
@@ -3278,35 +2736,6 @@ export type DataAccessCapability = {
     identifiableRetentionDays: number;
     refusedForScoped: Array<string> | null;
     scopedGrants: boolean;
-};
-
-export type DatasetBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    description?: string;
-    metadata?: {
-        [key: string]: unknown;
-    };
-    name: string;
-};
-
-export type DatasetDto = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    createdAt: string;
-    description: string;
-    id: string;
-    itemCount: number;
-    metadata: {
-        [key: string]: unknown;
-    };
-    name: string;
-    updatedAt: string;
-    version: number;
 };
 
 export type DatasetExportBody = {
@@ -3537,10 +2966,6 @@ export type DatasetExportOptions = {
     lawfulBases: Array<LawfulBasisInfo> | null;
     licences: Array<DatasetLicenceInfo> | null;
     /**
-     * Configured model credentials for the optional model pass
-     */
-    modelProviders: number;
-    /**
      * Destination credentials can be stored
      */
     sealing: boolean;
@@ -3574,7 +2999,6 @@ export type DatasetExportPreview = {
     excludedCounts: {
         [key: string]: number;
     };
-    llm: DeidModelSummary;
     /**
      * Model providers in the records that passed
      */
@@ -3720,31 +3144,24 @@ export type DatasetExportSchedule = {
 };
 
 export type DatasetExportScoreGate = {
-    configId?: string;
     min: number;
     /**
-     * Score name, when not using a configuration
+     * Score name, in any letter case
      */
-    name?: string;
+    name: string;
 };
 
 export type DatasetExportSource = {
     agents?: Array<string> | null;
     apps?: Array<string> | null;
     clients?: Array<string> | null;
-    datasetId?: string;
-    /**
-     * 0 reads the latest version at run time
-     */
-    datasetVersion?: number;
     environments?: Array<string> | null;
-    kind: 'traces' | 'dataset' | 'queue';
+    kind: 'traces';
     models?: Array<string> | null;
     /**
      * ok, failed or refused
      */
     outcomes?: Array<string> | null;
-    queueId?: string;
     /**
      * RFC 3339; activity from this time
      */
@@ -3773,36 +3190,6 @@ export type DatasetFormatInfo = {
     schema: string;
 };
 
-export type DatasetItemDto = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    createdAt: string;
-    expectedOutput?: unknown;
-    id: string;
-    input: unknown;
-    metadata: {
-        [key: string]: unknown;
-    };
-    sourceSpanId?: string;
-    sourceTraceId?: string;
-    /**
-     * Dataset version this revision of the item first appeared in
-     */
-    version: number;
-};
-
-export type DatasetItemsOutputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    items: Array<DatasetItemDto> | null;
-    total: number;
-    version: number;
-};
-
 export type DatasetLawfulBasis = {
     basis: string;
     confirmedAt: string;
@@ -3823,43 +3210,6 @@ export type DatasetLicenceInfo = {
     name: string;
     textRequired: boolean;
     url?: string;
-};
-
-export type DatasetVersionDto = {
-    createdAt: string;
-    createdBy?: string;
-    itemCount: number;
-    note: string;
-    version: number;
-};
-
-export type DatasetsOutputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    datasets: Array<DatasetDto> | null;
-};
-
-export type DecisionDto = {
-    appId?: string;
-    budgetApproaching?: string;
-    costUsd: number;
-    enforcementAction?: string;
-    eventId?: string;
-    eventType: string;
-    model?: string;
-    occurredAt: string;
-    operationName?: string;
-    parentSpanId?: string;
-    provider?: string;
-    semanticKind?: string;
-    source?: string;
-    spanId?: string;
-    status?: string;
-    taskId?: string;
-    toolName?: string;
-    traceId?: string;
 };
 
 export type Definition = {
@@ -3887,28 +3237,6 @@ export type DeidCategoryInfo = {
     label: string;
 };
 
-export type DeidModelPass = {
-    /**
-     * A model provider credential; empty uses the first one configured
-     */
-    credentialId?: string;
-    enabled: boolean;
-    model?: string;
-};
-
-export type DeidModelSummary = {
-    /**
-     * Share of the text the model checked, 0 to 1
-     */
-    coverage?: number;
-    model?: string;
-    reason?: string;
-    /**
-     * off, applied, partial or skipped
-     */
-    status: string;
-};
-
 export type DeidPattern = {
     action: 'remove' | 'pseudonymise';
     name: string;
@@ -3927,7 +3255,6 @@ export type DeidProfile = {
      */
     companies?: Array<string> | null;
     enabled: boolean;
-    llm: DeidModelPass;
     /**
      * People's names to always treat as names
      */
@@ -3943,7 +3270,7 @@ export type DeleteDashboardOutputBody = {
     deleted: boolean;
 };
 
-export type DeleteMonitorOutputBody = {
+export type DeleteIngestRuleOutputBody = {
     /**
      * A URL to the JSON Schema for this object.
      */
@@ -3952,14 +3279,6 @@ export type DeleteMonitorOutputBody = {
 };
 
 export type DeleteOutputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    deleted: boolean;
-};
-
-export type DeleteSavedQueryOutputBody = {
     /**
      * A URL to the JSON Schema for this object.
      */
@@ -3985,30 +3304,6 @@ export type DeliveryDto = {
     nextRetryAt?: string;
     status?: string;
     statusCode?: number;
-};
-
-export type Delta = {
-    /**
-     * current - previous; percentage points for rates
-     */
-    change: number | null;
-    /**
-     * Relative change in percent; null when the previous value is zero
-     */
-    changePct: number | null;
-    current: number;
-    previous: number | null;
-};
-
-export type Deltas = {
-    conversations: Delta;
-    failureRate: Delta;
-    p50Ms: Delta;
-    p95Ms: Delta;
-    runs: Delta;
-    spendUsd: Delta;
-    successRate: Delta;
-    tokens: Delta;
 };
 
 export type DeploymentApplyInputBody = {
@@ -4090,25 +3385,6 @@ export type DeploymentSource = {
     bound: boolean;
     id: string;
     publisher?: string;
-};
-
-export type DestinationDto = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    active: boolean;
-    createdAt: string;
-    destinationId: string;
-    endpointUrl: string;
-    envSlug: string;
-    eventTypeFilter: Array<string> | null;
-    headerKeys: Array<string> | null;
-    name: string;
-    orgId: string;
-    serviceName?: string;
-    signals: Array<string> | null;
-    updatedAt?: string;
 };
 
 export type DestinationsOutputBody = {
@@ -4514,137 +3790,6 @@ export type ErrorModel = {
     type?: string;
 };
 
-export type EvaluationResult = {
-    dataType?: string;
-    inputTokens: number;
-    label?: string;
-    latencyMs: number;
-    outputTokens: number;
-    prompt?: Array<ChatMessage> | null;
-    reasoning?: string;
-    skipped: boolean;
-    value?: number;
-};
-
-export type EvaluatorBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    code?: CodeConfig;
-    description?: string;
-    enabled: boolean;
-    filters: EvaluatorFilters;
-    judge?: JudgeConfig;
-    kind: 'llm_judge' | 'code';
-    /**
-     * What one evaluation looks at
-     */
-    level: 'span' | 'trace' | 'conversation';
-    lookbackMinutes?: number;
-    name: string;
-    /**
-     * Share of matching targets to evaluate
-     */
-    samplingRate: number;
-    /**
-     * Cron expression for schedule triggers, e.g. 0 * * * *
-     */
-    schedule?: string;
-    scoreConfigId?: string;
-    scoreName: string;
-    /**
-     * ingest evaluates new targets as they arrive; schedule sweeps a lookback window on a cron schedule
-     */
-    trigger: 'ingest' | 'schedule';
-};
-
-export type EvaluatorDto = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    code?: CodeConfig;
-    createdAt: string;
-    description?: string;
-    enabled: boolean;
-    filters: EvaluatorFilters;
-    id: string;
-    judge?: JudgeConfig;
-    kind: 'llm_judge' | 'code';
-    lastError?: string;
-    lastRunAt?: string;
-    /**
-     * What one evaluation looks at
-     */
-    level: 'span' | 'trace' | 'conversation';
-    lookbackMinutes?: number;
-    name: string;
-    nextRunAt?: string;
-    runsFailed: number;
-    runsOk: number;
-    /**
-     * Share of matching targets to evaluate
-     */
-    samplingRate: number;
-    /**
-     * Cron expression for schedule triggers, e.g. 0 * * * *
-     */
-    schedule?: string;
-    scoreConfigId?: string;
-    scoreName: string;
-    /**
-     * ingest evaluates new targets as they arrive; schedule sweeps a lookback window on a cron schedule
-     */
-    trigger: 'ingest' | 'schedule';
-    updatedAt: string;
-};
-
-export type EvaluatorFilters = {
-    agents?: Array<string> | null;
-    /**
-     * Environment ids
-     */
-    environments?: Array<string> | null;
-    errorsOnly?: boolean;
-    /**
-     * Semantic kinds, e.g. llm, tool, agent
-     */
-    kinds?: Array<string> | null;
-    models?: Array<string> | null;
-    /**
-     * Span operation names
-     */
-    names?: Array<string> | null;
-    services?: Array<string> | null;
-    where?: string;
-};
-
-export type EvaluatorRunDto = {
-    createdAt: string;
-    error?: string;
-    inputTokens: number;
-    label?: string;
-    latencyMs: number;
-    outputTokens: number;
-    reasoning?: string;
-    scoreId?: string;
-    sessionId?: string;
-    spanId?: string;
-    status: 'ok' | 'failed' | 'skipped';
-    targetKey: string;
-    traceId?: string;
-    value?: number;
-};
-
-export type EvaluatorsOutputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    evaluators: Array<EvaluatorDto> | null;
-};
-
 export type EventBody = {
     /**
      * A URL to the JSON Schema for this object.
@@ -4730,10 +3875,6 @@ export type EventDto = {
     occurredAt: string;
     operationName?: string;
     orgId: string;
-    /**
-     * archive when read from the encrypted archive; omitted for hot rows
-     */
-    origin?: 'archive';
     outputTokens?: number;
     parentSpanId?: string;
     payload?: unknown;
@@ -4846,120 +3987,18 @@ export type ExceptionDto = {
     type?: string;
 };
 
-export type ExperimentBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    /**
-     * An earlier experiment to compare against
-     */
-    baselineId?: string;
-    datasetId: string;
-    /**
-     * 0 runs the latest version
-     */
-    datasetVersion?: number;
-    description?: string;
-    evaluatorIds?: Array<string> | null;
-    name: string;
-    target: ExperimentTarget;
-};
-
-export type ExperimentDto = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    baselineId?: string;
-    createdAt: string;
-    createdBy?: string;
-    datasetId: string;
-    datasetVersion: number;
-    description: string;
-    /**
-     * Items finished, failed ones included
-     */
-    done: number;
-    error?: string;
-    evaluatorIds: Array<string> | null;
-    /**
-     * Items that failed; counted in done too
-     */
-    failed: number;
-    finishedAt?: string;
-    id: string;
-    name: string;
-    startedAt?: string;
-    status: 'queued' | 'running' | 'completed' | 'failed' | 'cancelled';
-    summary: ExperimentSummary;
-    target: ExperimentTarget;
-    total: number;
-};
-
-export type ExperimentResultDto = {
-    error?: string;
-    expectedOutput?: unknown;
-    input?: unknown;
-    inputTokens: number;
-    itemId: string;
-    latencyMs: number;
-    output?: unknown;
-    outputTokens: number;
-    scores: Array<ResultScore> | null;
-    status: 'ok' | 'failed';
-};
-
-export type ExperimentSummary = {
-    inputTokens: number;
-    latencyMs: LatencySummary;
-    outputTokens: number;
-    scores: {
-        [key: string]: ScoreSummary;
-    };
-};
-
-export type ExperimentTarget = {
-    credentialId?: string;
-    readonly headerNames?: Array<string> | null;
-    /**
-     * Write-only, e.g. an Authorization header
-     */
-    headers?: {
-        [key: string]: string;
-    };
-    kind: 'prompt' | 'webhook';
-    messages?: Array<ChatMessage> | null;
-    model?: string;
-    params?: ModelParams;
-    promptLabel?: string;
-    promptName?: string;
-    promptVersion?: number;
-    url?: string;
-};
-
-export type ExperimentsOutputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    experiments: Array<ExperimentDto> | null;
-};
-
-export type ExportDeliveryDto = {
-    attempts: number;
-    createdAt: string;
-    deliveryId: string;
-    error?: string;
-    eventId: string;
-    signal: string;
-    status: string;
-    statusCode?: number;
-};
-
 export type ExportLineage = {
+    /**
+     * Set by runs from before exports read only traces
+     */
     datasetId?: string;
+    /**
+     * Set by runs from before exports read only traces
+     */
     itemId?: string;
+    /**
+     * Set by runs from before exports read only traces
+     */
     queueId?: string;
     /**
      * The record's id in the data file
@@ -5026,17 +4065,6 @@ export type FactsInputBody = {
     workflow: string;
 };
 
-export type FailureReason = {
-    count: number;
-    fingerprint: string;
-    /**
-     * First seen during this period
-     */
-    new: boolean;
-    sampleTraceId?: string;
-    title: string;
-};
-
 export type FeatureFlags = {
     /**
      * A URL to the JSON Schema for this object.
@@ -5068,50 +4096,6 @@ export type FeedbackDto = {
     userId?: string;
 };
 
-export type FetchStatusOutputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    /**
-     * Why a failed fetch failed
-     */
-    error?: string;
-    jobId: string;
-    /**
-     * Suggested poll delay; 0 once finished
-     */
-    retryAfterMs: number;
-    segments: number;
-    segmentsDone: number;
-    /**
-     * gone means the history was erased or has expired
-     */
-    state: 'queued' | 'running' | 'ready' | 'failed' | 'gone';
-};
-
-export type FromSpansInputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    expectedFromOutput?: boolean;
-    note?: string;
-    spans: Array<SpanRef> | null;
-    useCorrections?: boolean;
-};
-
-export type GenerateInputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    /**
-     * Month, YYYY-MM; defaults to the previous month in the studio timezone
-     */
-    period?: string;
-};
-
 export type GetOrgOutputBody = {
     /**
      * A URL to the JSON Schema for this object.
@@ -5122,52 +4106,27 @@ export type GetOrgOutputBody = {
     org: OrgDto;
 };
 
-export type GetOutputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    decisions: Array<DecisionDto> | null;
-};
-
 export type GetTraceOutputBody = {
     /**
      * A URL to the JSON Schema for this object.
      */
     readonly $schema?: string;
     /**
-     * true when the spans were read from the archive (traces.getArchived)
-     */
-    archived?: boolean;
-    /**
      * Classification of the spans on this page: agent when any is agent work
      */
     category?: 'agent' | 'application';
     hasMore: boolean;
     /**
-     * Log records (including captured errors) in the whole trace. Absent for archived traces
+     * Log records (including captured errors) in the whole trace.
      */
     logCount?: number;
     nextCursor?: string;
     /**
-     * Spans (steps) in the whole trace, across every page; log records, error events and feedback are not counted. Absent for archived traces
+     * Spans (steps) in the whole trace, across every page; log records, error events and feedback are not counted.
      */
     spanCount?: number;
     spans: Array<EventDto> | null;
     traceId: string;
-};
-
-export type GovernanceInputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    /**
-     * Confirm shortening and preserving an immutable timestamped reason until the original expiry
-     */
-    confirm: boolean;
-    reason: string;
-    retainUntil: string;
 };
 
 export type GrantInputBody = {
@@ -5273,14 +4232,6 @@ export type HeatmapOutputBody = {
     timeBuckets: Array<string> | null;
 };
 
-export type HoldListOutputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    holds: Array<LedgerHold> | null;
-};
-
 export type IdentifyInputBody = {
     /**
      * A URL to the JSON Schema for this object.
@@ -5314,50 +4265,6 @@ export type IdentifyOutputBody = {
     profile: ActivityProfile;
 };
 
-export type ImportInputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    content: string;
-    /**
-     * Column or key holding the expected output; default expected_output, then expected
-     */
-    expectedColumn?: string;
-    format: 'csv' | 'json' | 'jsonl';
-    /**
-     * Column or key holding the input; default input. Empty with columns set takes the whole row.
-     */
-    inputColumn?: string;
-    metadataColumns?: Array<string> | null;
-    note?: string;
-};
-
-export type ImportInputBody1 = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    csv: string;
-};
-
-export type ImportOutputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    duplicates: number;
-    imported: number;
-};
-
-export type Inclusion = {
-    meta: Meta;
-    path: Array<string> | null;
-    root: string;
-    schema: string;
-    size: number;
-};
-
 export type IngestCategoryTotalDto = {
     accepted: number;
     category: string;
@@ -5372,6 +4279,44 @@ export type IngestOutcomeDto = {
      * sdk (client reports) | server (ingestion)
      */
     source: string;
+};
+
+export type IngestRuleDto = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    action: 'drop' | 'sample';
+    appId: string;
+    createdAt: string;
+    createdBy: string;
+    /**
+     * Events dropped since midnight UTC
+     */
+    droppedToday: number;
+    droppedTotal: number;
+    /**
+     * Events dropped in the last 7 days
+     */
+    droppedWeek: number;
+    enabled: boolean;
+    id: string;
+    /**
+     * Share of matching events a sample rule keeps; 0 for a drop rule
+     */
+    keepPercent: number;
+    lastDroppedAt?: string;
+    match: RuleMatch;
+    name: string;
+    updatedAt: string;
+};
+
+export type IngestRulesOutputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    rules: Array<IngestRuleDto> | null;
 };
 
 export type IngestionStatusOutputBody = {
@@ -5394,52 +4339,6 @@ export type Input = {
     subjects?: {
         [key: string]: string;
     };
-};
-
-export type InsightCountsDto = {
-    acknowledged: number;
-    ignored: number;
-    open: number;
-    resolved: number;
-};
-
-export type InsightDto = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    baselineValue: number;
-    currentValue: number;
-    environmentId: string;
-    evidence: {
-        [key: string]: unknown;
-    };
-    filter: TraceFilterDto;
-    firstDetectedAt: string;
-    impactTokens: number;
-    impactUsd: number;
-    insightId: string;
-    kind: 'tool_failures' | 'refusals' | 'cost_regression' | 'latency_regression' | 'retry_loop' | 'wasted_spend';
-    lastDetectedAt: string;
-    openedAt: string;
-    reopenCount: number;
-    resolvedAt?: string;
-    severity: 'warning' | 'critical';
-    status: 'open' | 'acknowledged' | 'ignored' | 'resolved';
-    subject: string;
-    /**
-     * tool, model, agent or runs
-     */
-    subjectType: string;
-    summary: string;
-    title: string;
-    traceIds: Array<string> | null;
-    /**
-     * ratio, usd, tokens, ms or count
-     */
-    unit: string;
-    windowEnd: string;
-    windowStart: string;
 };
 
 export type InvitationDto = {
@@ -5503,45 +4402,6 @@ export type IssueTriageDto = {
     status: string;
 };
 
-export type ItemsOutputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    items: Array<QueueItemDto> | null;
-};
-
-export type JudgeConfig = {
-    credentialId: string;
-    messages: Array<ChatMessage> | null;
-    model?: string;
-    output: JudgeOutput;
-    params?: ModelParams;
-    /**
-     * Template variable to expression, e.g. {"answer": "output"}. Unmapped variables read the field of the same name.
-     */
-    variables?: {
-        [key: string]: string;
-    };
-};
-
-export type JudgeOutput = {
-    categories?: Array<string> | null;
-    dataType: 'numeric' | 'boolean' | 'categorical';
-    max?: number;
-    min?: number;
-};
-
-export type JudgeTemplate = {
-    description: string;
-    id: string;
-    level: string;
-    messages: Array<ChatMessage> | null;
-    name: string;
-    output: JudgeOutput;
-    scoreName: string;
-};
-
 export type KeyCount = {
     count: number;
     key: string;
@@ -5554,37 +4414,6 @@ export type KeyDecision = {
      * Owner or admin who takes over the key; required for transfer
      */
     toUserId?: string;
-};
-
-export type LlmCredentialDto = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    baseUrl?: string;
-    createdAt: string;
-    defaultModel?: string;
-    /**
-     * Used for topic clustering; empty means this key is not used for embeddings
-     */
-    embeddingModel?: string;
-    id: string;
-    /**
-     * Last four characters of the key
-     */
-    keyHint: string;
-    lastUsedAt?: string;
-    name: string;
-    provider: 'openai' | 'anthropic' | 'openai_compatible';
-    updatedAt: string;
-};
-
-export type LabelInputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    version: number;
 };
 
 export type LatencyPercentilesDto = {
@@ -5609,101 +4438,10 @@ export type LatencyPointDto = {
     start: string;
 };
 
-export type LatencySummary = {
-    mean: number;
-    p50: number;
-    p95: number;
-};
-
 export type LawfulBasisInfo = {
     description: string;
     id: string;
     label: string;
-};
-
-export type LedgerHold = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    agentId?: string;
-    createdAt: string;
-    createdBy: string;
-    from?: string;
-    id: string;
-    name: string;
-    reason: string;
-    releasedAt?: string;
-    state: string;
-    to?: string;
-};
-
-export type LedgerJob = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    createdAt: string;
-    cursor: string;
-    errorCode?: string;
-    id: string;
-    kind: string;
-    processed: number;
-    recoveryRequired: boolean;
-    result?: unknown;
-    state: string;
-    updatedAt: string;
-};
-
-export type LedgerPolicy = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    archiveContent: boolean;
-    configured: boolean;
-    days: number;
-    enabled: boolean;
-    lockMode: string;
-    maximumDays: number;
-    region: string;
-    revision: number;
-};
-
-export type LedgerPolicyUpdate = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    archiveContent: boolean;
-    confirmCompliance?: boolean;
-    days: 30 | 180 | 365 | 2555;
-    enabled: boolean;
-    lockMode: 'GOVERNANCE' | 'COMPLIANCE';
-    reason: string;
-    region: string;
-    revision: number;
-};
-
-export type LedgerSegment = {
-    bytesRaw: number;
-    bytesStored: number;
-    events: number;
-    lockedUntil: string;
-    periodStart: string;
-    root: string;
-    sealedAt: string;
-    segmentId: string;
-    state: string;
-    verifiedAt: string;
-};
-
-export type LedgerStorageTier = {
-    bytesStored: number;
-    estimatedMonthlyCost?: number;
-    objects: number;
-    pricePerGBMonth?: number;
-    storageClass: string;
 };
 
 export type LicenseOutputBody = {
@@ -5817,14 +4555,6 @@ export type ListDeliveriesOutputBody = {
     data: Array<DeliveryDto> | null;
 };
 
-export type ListDeliveriesOutputBody1 = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    deliveries: Array<ExportDeliveryDto> | null;
-};
-
 export type ListEndpointsOutputBody = {
     /**
      * A URL to the JSON Schema for this object.
@@ -5865,34 +4595,12 @@ export type ListFeedbackOutputBody = {
     items: Array<FeedbackDto> | null;
 };
 
-export type ListInsightsOutputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    /**
-     * When insights were last checked
-     */
-    checkedAt?: string;
-    counts: InsightCountsDto;
-    data: Array<InsightDto> | null;
-};
-
 export type ListInvitationsOutputBody = {
     /**
      * A URL to the JSON Schema for this object.
      */
     readonly $schema?: string;
     invitations: Array<InvitationDto> | null;
-};
-
-export type ListJobsOutputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    jobs: Array<LedgerJob> | null;
-    nextCursor?: string;
 };
 
 export type ListMembersOutputBody = {
@@ -5909,26 +4617,6 @@ export type ListMetricNamesOutputBody = {
      */
     readonly $schema?: string;
     metrics: Array<MetricNameDto> | null;
-};
-
-export type ListMonitorCheckInsOutputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    checkIns: Array<MonitorCheckInDto> | null;
-    /**
-     * Pass as before to load the next (older) page
-     */
-    nextBefore?: string;
-};
-
-export type ListMonitorsOutputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    monitors: Array<MonitorDto> | null;
 };
 
 export type ListOutcomesOutputBody = {
@@ -5963,24 +4651,7 @@ export type ListOutputBody2 = {
      * A URL to the JSON Schema for this object.
      */
     readonly $schema?: string;
-    data: Array<DestinationDto> | null;
-};
-
-export type ListOutputBody3 = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
     data: Array<LogDto> | null;
-};
-
-export type ListOutputBody4 = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    items: Array<ComplianceRecord> | null;
-    nextCursor?: string;
 };
 
 export type ListReleasesOutputBody = {
@@ -5991,36 +4662,12 @@ export type ListReleasesOutputBody = {
     releases: Array<ReleaseDto> | null;
 };
 
-export type ListReplaysOutputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    replays: Array<ReplayDto> | null;
-};
-
-export type ListReportsOutputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    reports: Array<ReportDto> | null;
-};
-
 export type ListSavedViewsOutputBody = {
     /**
      * A URL to the JSON Schema for this object.
      */
     readonly $schema?: string;
     views: Array<SavedViewDto> | null;
-};
-
-export type ListSharesOutputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    shares: Array<ShareDto> | null;
 };
 
 export type ListSpansOutputBody = {
@@ -6062,36 +4709,6 @@ export type LogDto = {
     resourceType: string;
     seq?: number;
     source?: string;
-};
-
-export type LogoStatusOutputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    hasLogo: boolean;
-    logoVersion?: string;
-};
-
-export type Manifest = {
-    auditHead?: string;
-    auditSeq?: number;
-    compression?: string;
-    content: Object;
-    format?: number;
-    lockMode: string;
-    lockedUntil: string;
-    meta: Object;
-    orgId: string;
-    period: string;
-    previousHash: string;
-    region: string;
-    root: string;
-    rows: number;
-    schema: string;
-    sealHash: string;
-    sealedAt: string;
-    sequence: number;
 };
 
 export type MeDto = {
@@ -6168,14 +4785,6 @@ export type MessageOutputBody = {
     message: string;
 };
 
-export type Meta = {
-    cipherHash: string;
-    ingestedAt: string;
-    keyId: string;
-    ordinal: number;
-    region: string;
-};
-
 export type MetricNameDto = {
     /**
      * Samples in the window
@@ -6249,34 +4858,6 @@ export type MetricSeriesResultDto = {
     series: Array<MetricSeriesDto> | null;
 };
 
-export type ModelParams = {
-    maxTokens?: number;
-    stop?: Array<string> | null;
-    temperature?: number;
-    topP?: number;
-};
-
-export type ModelResponse = {
-    cacheReadTokens?: number;
-    cacheWriteTokens?: number;
-    content: string;
-    finishReason?: string;
-    inputTokens: number;
-    latencyMs: number;
-    model: string;
-    outputTokens: number;
-    toolCalls?: Array<ChatToolCall> | null;
-};
-
-export type ModelSpend = {
-    calls: number;
-    costUsd: number;
-    inputTokens: number;
-    model: string;
-    outputTokens: number;
-    provider?: string;
-};
-
 export type ModelStatsDto = {
     /**
      * 0..1
@@ -6314,87 +4895,9 @@ export type ModelsDto = {
     starts: Array<string> | null;
 };
 
-export type MonitorCheckInDto = {
-    /**
-     * The SDK's check-in id (missed runs get a synthetic id)
-     */
-    checkInId: string;
-    durationMs?: number;
-    /**
-     * The environment name the SDK reported
-     */
-    environment?: string;
-    finishedAt?: string;
-    id: string;
-    release?: string;
-    startedAt: string;
-    status: 'in_progress' | 'ok' | 'error' | 'missed' | 'timeout';
-    traceId?: string;
-};
-
-export type MonitorCheckInSummaryDto = {
-    durationMs?: number;
-    startedAt: string;
-    status: 'in_progress' | 'ok' | 'error' | 'missed' | 'timeout';
-};
-
-export type MonitorDto = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    appId?: string;
-    channelId?: string;
-    checkinMarginMin: number;
-    consecutiveFailures: number;
-    createdAt: string;
-    environmentId?: string;
-    failureThreshold: number;
-    lastCheckInAt?: string;
-    lastStatus?: string;
-    maxRuntimeMin: number;
-    monitorId: string;
-    muted: boolean;
-    nextDueAt?: string;
-    /**
-     * Up to the 30 newest check-ins, newest first
-     */
-    recentCheckIns: Array<MonitorCheckInSummaryDto> | null;
-    recoveryThreshold: number;
-    schedule: MonitorScheduleDto;
-    slug: string;
-    status: 'active' | 'ok' | 'error' | 'missed' | 'timeout';
-    updatedAt: string;
-};
-
-export type MonitorScheduleDto = {
-    timezone?: string;
-    /**
-     * crontab, interval, or empty when the monitor has no schedule
-     */
-    type: string;
-    /**
-     * Interval unit: minute, hour, day, week, month, year
-     */
-    unit?: string;
-    /**
-     * Crontab expression, or the interval count
-     */
-    value?: string;
-};
-
 export type NamedCountDto = {
     name: string;
     runs: number;
-};
-
-export type NdaInputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    accepted: boolean;
-    termsHash: string;
 };
 
 export type NewErrorDto = {
@@ -6416,43 +4919,6 @@ export type NewErrorsOutputBody = {
     errors: Array<NewErrorDto> | null;
 };
 
-export type NewItem = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    expectedOutput?: unknown;
-    /**
-     * Any JSON value: text, an object of variables or chat messages
-     */
-    input: unknown;
-    metadata?: {
-        [key: string]: unknown;
-    };
-    sourceSpanId?: string;
-    sourceTraceId?: string;
-};
-
-export type NextOutputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    /**
-     * Absent when nothing is left for the caller
-     */
-    item?: QueueItemDto;
-    priorScores: Array<ScoreDto> | null;
-    progress: QueueProgress;
-};
-
-export type Object = {
-    bytes: number;
-    key: string;
-    sha256: string;
-    version: string;
-};
-
 export type Obligation = {
     breach_observed_at?: string;
     decide_at: string;
@@ -6466,20 +4932,6 @@ export type Obligation = {
     state: string;
     timing: string;
     trigger_id: string;
-};
-
-export type ObligationEvidenceStruct = {
-    metric: string;
-    minCount: number;
-};
-
-export type ObligationsOutputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    catalogueVersion: string;
-    items: Array<ComplianceObligation> | null;
 };
 
 export type OccurrencesOutputBody = {
@@ -6656,20 +5108,6 @@ export type OrganizationDto = {
     updatedAt?: string;
 };
 
-export type OutcomeCounts = {
-    confirmed: number;
-    couldNotBeConfirmed: number;
-    noResult: number;
-    notCompleted: number;
-    pending: number;
-    total: number;
-};
-
-export type Outcomes = {
-    counts: OutcomeCounts;
-    workflows: Array<WorkflowOutcomes> | null;
-};
-
 export type Overage = {
     eventsPerUnit: number;
     unitPriceCents: number;
@@ -6758,7 +5196,6 @@ export type OverviewBody = {
      */
     readonly $schema?: string;
     events: OverviewBodyEventsStruct;
-    managedLlm: OverviewBodyManagedLlmStruct;
     mrr: OverviewBodyMrrStruct;
     planDistribution: Array<KeyCount> | null;
     subscriptionStatusDistribution: Array<KeyCount> | null;
@@ -6769,12 +5206,6 @@ export type OverviewBodyEventsStruct = {
     thisCycle: number;
     today: number;
     total: number;
-};
-
-export type OverviewBodyManagedLlmStruct = {
-    costUsdThisMonth: number;
-    tokensThisMonth: number;
-    tracesThisMonth: number;
 };
 
 export type OverviewBodyMrrStruct = {
@@ -6861,18 +5292,6 @@ export type PatchErrorInputBody = {
     snoozeUntilUsers?: number;
 };
 
-export type PatchInputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    data: {
-        [key: string]: unknown;
-    };
-    state?: string;
-    version: number;
-};
-
 export type PlainQuery = {
     /**
      * A URL to the JSON Schema for this object.
@@ -6943,66 +5362,6 @@ export type PlansOutputBody = {
     plans: Array<PlanDto> | null;
 };
 
-export type PlaygroundRequest = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    credentialId: string;
-    /**
-     * Ask for a JSON object where the provider supports it
-     */
-    jsonMode?: boolean;
-    messages: Array<ChatMessage> | null;
-    /**
-     * Defaults to the credential's model
-     */
-    model?: string;
-    params?: ModelParams;
-    tools?: Array<ChatTool> | null;
-    /**
-     * Values for {{variables}} in the messages
-     */
-    variables?: {
-        [key: string]: unknown;
-    };
-};
-
-export type PlaygroundRunOutputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    /**
-     * The messages sent, with variables filled
-     */
-    messages: Array<ChatMessage> | null;
-    response: ModelResponse;
-};
-
-export type PlaygroundSeed = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    latencyMs?: number;
-    messages: Array<ChatMessage> | null;
-    model?: string;
-    /**
-     * What the span answered, to compare re-runs against
-     */
-    output?: string;
-    params: ModelParams;
-    /**
-     * The registry prompt the span recorded, if any
-     */
-    prompt?: PromptRef;
-    provider?: string;
-    spanId: string;
-    tools: Array<ChatTool> | null;
-    traceId: string;
-};
-
 export type PolicyBody = {
     /**
      * A URL to the JSON Schema for this object.
@@ -7023,27 +5382,6 @@ export type PolicyBody = {
     detectors: Array<DetectorSetting> | null;
     updatedAt?: string;
     updatedBy?: string;
-};
-
-export type PolicyCheckInputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    subjectRef: string;
-};
-
-export type PolicyOutputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    agentId: string;
-    grants: Array<ComplianceGrant> | null;
-    mode: string;
-    optOut: boolean;
-    suspended: boolean;
-    version: number;
 };
 
 export type Predicate = {
@@ -7093,150 +5431,6 @@ export type Price = {
     tiers?: Array<Tier> | null;
 };
 
-export type PromptDto = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    createdAt: string;
-    description: string;
-    id: string;
-    labels: {
-        [key: string]: number;
-    };
-    latestVersion: number;
-    name: string;
-    tags: Array<string> | null;
-    updatedAt: string;
-};
-
-export type PromptDetailOutputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    prompt: PromptDto;
-    versions: Array<PromptVersionDto> | null;
-};
-
-export type PromptRef = {
-    name: string;
-    version?: string;
-};
-
-export type PromptSpan = {
-    durationMs?: number;
-    model: string;
-    name: string;
-    occurredAt: string;
-    spanId: string;
-    status: string;
-    traceId: string;
-    version: string;
-};
-
-export type PromptSpansOutputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    spans: Array<PromptSpan> | null;
-};
-
-export type PromptUsage = {
-    avgDurationMs: number;
-    costUsd: number;
-    errors: number;
-    inputTokens: number;
-    lastSeenAt: string;
-    outputTokens: number;
-    spans: number;
-    /**
-     * The span's gen_ai.prompt.version; empty when spans did not record one
-     */
-    version: string;
-};
-
-export type PromptVersion = {
-    firstSeen: string;
-    name: string;
-    version: string;
-};
-
-export type PromptVersionBody = {
-    commitMessage?: string;
-    /**
-     * Anything else the application reads, e.g. tools or a response format
-     */
-    config?: {
-        [key: string]: unknown;
-    };
-    /**
-     * The model credential the playground and experiments use
-     */
-    credentialId?: string;
-    messages?: Array<ChatMessage> | null;
-    model?: string;
-    params?: ModelParams;
-    text?: string;
-    /**
-     * chat is a list of messages; text is a single template
-     */
-    type: 'chat' | 'text';
-};
-
-export type PromptVersionDto = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    commitMessage?: string;
-    /**
-     * Anything else the application reads, e.g. tools or a response format
-     */
-    config?: {
-        [key: string]: unknown;
-    };
-    createdAt: string;
-    createdBy?: string;
-    /**
-     * The model credential the playground and experiments use
-     */
-    credentialId?: string;
-    labels: Array<string> | null;
-    messages?: Array<ChatMessage> | null;
-    model?: string;
-    name: string;
-    params?: ModelParams;
-    promptId: string;
-    text?: string;
-    /**
-     * chat is a list of messages; text is a single template
-     */
-    type: 'chat' | 'text';
-    variables: Array<string> | null;
-    version: number;
-};
-
-export type PromptsOutputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    prompts: Array<PromptDto> | null;
-};
-
-export type ProofOutputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    eventId: string;
-    manifest: Manifest;
-    proof: Inclusion;
-    segmentId: string;
-};
-
 export type Proposal = {
     /**
      * A URL to the JSON Schema for this object.
@@ -7274,14 +5468,6 @@ export type ProvenanceEntry = {
     termsUrl?: string;
 };
 
-export type PublicBrandingDto = {
-    accentColor?: string;
-    clientName: string;
-    displayName: string;
-    hasClientLogo: boolean;
-    hasLogo: boolean;
-};
-
 export type PublicIngestTokenDto = {
     active: boolean;
     appId?: string;
@@ -7293,45 +5479,6 @@ export type PublicIngestTokenDto = {
     orgId: string;
     prefix: string;
     tokenId: string;
-};
-
-export type PublicInputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    agentId?: string;
-    email: string;
-    kind: string;
-    message: string;
-    name: string;
-};
-
-export type PublicReportDto = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    branding: PublicBrandingDto;
-    data: ReportData;
-    /**
-     * Studio note, markdown; render it sanitized
-     */
-    note: string;
-    period: string;
-    periodEnd: string;
-    periodStart: string;
-    sentAt?: string;
-    timezone: string;
-};
-
-export type PublicWriteOutputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    id: string;
-    state: string;
 };
 
 export type QueryColumnDto = {
@@ -7369,104 +5516,6 @@ export type QueryTableDto = {
     name: string;
 };
 
-export type QueueBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    assignees?: Array<string> | null;
-    blind?: boolean;
-    configIds: Array<string> | null;
-    description?: string;
-    name: string;
-    requiredReviews?: number;
-};
-
-export type QueueDto = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    /**
-     * User ids who may review; empty means every member
-     */
-    assignees: Array<string> | null;
-    /**
-     * Reviewers do not see other people's scores while reviewing
-     */
-    blind: boolean;
-    configIds: Array<string> | null;
-    /**
-     * The score configurations, on single-queue reads
-     */
-    configs?: Array<ScoreConfigDto> | null;
-    createdAt: string;
-    description: string;
-    id: string;
-    name: string;
-    progress: QueueProgress;
-    /**
-     * Reviews an item needs before it counts as completed
-     */
-    requiredReviews: number;
-    updatedAt: string;
-};
-
-export type QueueItemDto = {
-    assigneeId?: string;
-    completedAt?: string;
-    createdAt: string;
-    id: string;
-    lockedBy?: string;
-    objectType: 'trace' | 'span' | 'session';
-    queueId: string;
-    reviewCount: number;
-    sessionId?: string;
-    spanId?: string;
-    status: 'pending' | 'completed';
-    traceId?: string;
-};
-
-export type QueueProgress = {
-    completed: number;
-    mineRemaining: number;
-    mineReviewed: number;
-    pending: number;
-    total: number;
-};
-
-export type QueueTarget = {
-    sessionId?: string;
-    spanId?: string;
-    traceId?: string;
-};
-
-export type QueuesOutputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    queues: Array<QueueDto> | null;
-};
-
-export type RecordedOutput = {
-    durationMs?: number;
-    finishReason?: string;
-    inputTokens?: number;
-    message?: ReplayMessage;
-    model?: string;
-    outputTokens?: number;
-};
-
-export type RecoverJobInputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    confirmWorkerStopped: boolean;
-    reason: string;
-};
-
 export type Redaction = {
     /**
      * How many values each detector masked
@@ -7486,17 +5535,6 @@ export type RedeliverOutputBody = {
      */
     readonly $schema?: string;
     deliveries: Array<DatasetExportDeliveryDto> | null;
-};
-
-export type ReferenceOutputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    defaults: ComplianceReferenceDefaults;
-    items: Array<ComplianceReference> | null;
-    nextCursor?: string;
-    searchWindow?: string;
 };
 
 export type RefusalReasonDto = {
@@ -7575,11 +5613,6 @@ export type RelatedTrace = {
     title: string;
     traceId: string;
     userId?: string;
-};
-
-export type Release = {
-    firstSeen: string;
-    release: string;
 };
 
 export type ReleaseAgentsOutputBody = {
@@ -7672,14 +5705,6 @@ export type ReleaseDetailDto = {
     users: number;
 };
 
-export type ReleaseHoldInputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    reason: string;
-};
-
 export type ReleaseHourDto = {
     abnormal: number;
     crashed: number;
@@ -7702,45 +5727,6 @@ export type ReplaceInputBody = {
     version: number;
 };
 
-export type ReplayComparison = {
-    finishChanged: boolean;
-    inputTokenDelta: number;
-    latencyDeltaMs: number;
-    outputTokenDelta: number;
-    textChanged: boolean;
-    toolCallsChanged: boolean;
-};
-
-export type ReplayCompletion = {
-    finishReason?: string;
-    latencyMs: number;
-    message: ReplayMessage;
-    model?: string;
-    usage: ReplayUsage;
-};
-
-export type ReplayDto = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    comparison?: ReplayComparison;
-    createdAt: string;
-    createdBy: string;
-    credentialId: string;
-    error?: string;
-    id: string;
-    model: string;
-    original: RecordedOutput;
-    provider: string;
-    request: ReplayRequest;
-    result?: ReplayCompletion;
-    sourceEventId: string;
-    spanId: string;
-    status: 'ok' | 'error';
-    traceId: string;
-};
-
 export type ReplayInputBody = {
     /**
      * A URL to the JSON Schema for this object.
@@ -7749,114 +5735,6 @@ export type ReplayInputBody = {
     apply: boolean;
     now: string;
     version_id: string;
-};
-
-export type ReplayMessage = {
-    content: string;
-    role: 'user' | 'assistant' | 'tool';
-    toolCallId?: string;
-    toolCalls?: Array<ReplayToolCall> | null;
-};
-
-export type ReplayParams = {
-    maxTokens?: number;
-    temperature?: number;
-    topP?: number;
-};
-
-export type ReplayRequest = {
-    messages: Array<ReplayMessage> | null;
-    model: string;
-    params: ReplayParams;
-    system?: string;
-    tools?: Array<ReplayTool> | null;
-};
-
-export type ReplaySource = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    eventId: string;
-    original: RecordedOutput;
-    /**
-     * The provider the span recorded, such as anthropic or openai
-     */
-    provider?: string;
-    /**
-     * Why the step cannot be replayed, when replayable is false
-     */
-    reason?: string;
-    replayable: boolean;
-    request: ReplayRequest;
-    spanId: string;
-    traceId: string;
-};
-
-export type ReplayTool = {
-    description?: string;
-    name: string;
-    parameters?: unknown;
-};
-
-export type ReplayToolCall = {
-    arguments?: unknown;
-    id?: string;
-    name: string;
-};
-
-export type ReplayUsage = {
-    cacheReadTokens?: number;
-    cacheWriteTokens?: number;
-    inputTokens: number;
-    outputTokens: number;
-};
-
-export type ReportDto = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    appId: string;
-    data?: ReportData;
-    generatedAt: string;
-    headlines: Array<string> | null;
-    /**
-     * Most recent email delivery; not shown to client members
-     */
-    lastSend?: SendDto;
-    /**
-     * Studio note, markdown; render it sanitized
-     */
-    note: string;
-    /**
-     * Month, YYYY-MM
-     */
-    period: string;
-    periodEnd: string;
-    periodStart: string;
-    reportId: string;
-    sentAt?: string;
-    status: 'draft' | 'sent';
-    timezone: string;
-};
-
-export type ReportData = {
-    appName: string;
-    changes: Changes;
-    clientName: string;
-    deltas: Deltas;
-    headlines: Array<string> | null;
-    outcomes: Outcomes;
-    period: string;
-    periodEnd: string;
-    periodStart: string;
-    previous?: Totals;
-    sections: Sections;
-    spendByModel: Array<ModelSpend> | null;
-    timezone: string;
-    topFailures: Array<FailureReason> | null;
-    totals: Totals;
 };
 
 export type Requirement = {
@@ -7904,51 +5782,6 @@ export type Result = {
     semantic_hash: string;
 };
 
-export type ResultScore = {
-    comment?: string;
-    evaluatorId: string;
-    label?: string;
-    name: string;
-    value?: number;
-};
-
-export type ResultsOutputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    results: Array<ExperimentResultDto> | null;
-    total: number;
-};
-
-export type ReviewInputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    outcome: 'completed' | 'skipped';
-    scores?: Array<ReviewScore> | null;
-};
-
-export type ReviewOutputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    item: QueueItemDto;
-    progress: QueueProgress;
-    scores: Array<ScoreDto> | null;
-};
-
-export type ReviewScore = {
-    comment?: string;
-    configId: string;
-    /**
-     * A number, boolean or string fitting the configuration
-     */
-    value: unknown;
-};
-
 export type ReviewUnless = {
     case: string;
     input: string;
@@ -7973,6 +5806,25 @@ export type RotateSecretOutputBody = {
      * The new signing secret; the previous one stops working immediately
      */
     webhookSecret: string;
+};
+
+export type RuleMatch = {
+    /**
+     * Start of a log's message; matches logs only
+     */
+    bodyPrefix?: string;
+    /**
+     * Operation or span name, exact or a prefix ending in *
+     */
+    operation?: string;
+    /**
+     * HTTP route or path, exact or a prefix ending in *
+     */
+    route?: string;
+    /**
+     * Service name the event declares, exact or a prefix ending in *. An SDK or Sentry event that declares none is matched by its app's name, even when it is later shown under the service that traced it
+     */
+    service?: string;
 };
 
 export type RunBucketDto = {
@@ -8001,16 +5853,6 @@ export type RunBucketDto = {
     tokens: number;
 };
 
-export type RunResult = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    checkedAt: string;
-    detected: number;
-    resolved: number;
-};
-
 export type RunStatsDto = {
     /**
      * Null when the cost is unknown
@@ -8036,14 +5878,6 @@ export type RunStatsDto = {
     tokens: number;
 };
 
-export type RunTopicsInputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    source: 'asks' | 'failures';
-};
-
 export type RunsDto = {
     /**
      * A URL to the JSON Schema for this object.
@@ -8052,44 +5886,6 @@ export type RunsDto = {
     bucketMs: number;
     buckets: Array<RunBucketDto> | null;
     totals: RunStatsDto;
-};
-
-export type RunsOutputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    runs: Array<EvaluatorRunDto> | null;
-};
-
-export type SavedQueriesOutputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    queries: Array<SavedQueryDto> | null;
-};
-
-export type SavedQueryDto = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    createdAt: string;
-    createdBy: string;
-    description: string;
-    id: string;
-    /**
-     * The caller wrote it and may change or delete it
-     */
-    mine: boolean;
-    name: string;
-    /**
-     * Visible to everyone in the organisation
-     */
-    shared: boolean;
-    sql: string;
-    updatedAt: string;
 };
 
 export type SavedViewDto = {
@@ -8114,44 +5910,6 @@ export type SavedViewDto = {
     updatedAt: string;
 };
 
-export type ScoreCategory = {
-    label: string;
-    /**
-     * Numeric value recorded with the label, for averaging
-     */
-    value: number;
-};
-
-export type ScoreConfigBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    categories?: Array<ScoreCategory> | null;
-    dataType: 'numeric' | 'categorical' | 'boolean' | 'text';
-    description?: string;
-    maxValue?: number;
-    minValue?: number;
-    name: string;
-};
-
-export type ScoreConfigDto = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    archived: boolean;
-    categories: Array<ScoreCategory> | null;
-    createdAt: string;
-    dataType: 'numeric' | 'categorical' | 'boolean' | 'text';
-    description: string;
-    id: string;
-    maxValue?: number;
-    minValue?: number;
-    name: string;
-    updatedAt: string;
-};
-
 export type ScoreDto = {
     /**
      * A URL to the JSON Schema for this object.
@@ -8159,15 +5917,10 @@ export type ScoreDto = {
     readonly $schema?: string;
     authorId?: string;
     comment?: string;
-    configId?: string;
     createdAt: string;
     dataType: 'numeric' | 'categorical' | 'boolean' | 'text' | 'correction';
-    datasetItemId?: string;
-    evaluatorId?: string;
-    experimentId?: string;
     id: string;
     name: string;
-    queueId?: string;
     responseId?: string;
     sessionId?: string;
     source: 'api' | 'eval' | 'annotation';
@@ -8182,14 +5935,6 @@ export type ScoreDto = {
      * Numeric value; 1 or 0 for booleans
      */
     value?: number;
-};
-
-export type ScoreSummary = {
-    count: number;
-    labels?: {
-        [key: string]: number;
-    };
-    mean: number;
 };
 
 export type ScoresOutputBody = {
@@ -8224,65 +5969,12 @@ export type SearchUsersOutputBody = {
     users: Array<UserDto> | null;
 };
 
-export type Sections = {
-    changes: boolean;
-    failures: boolean;
-    latency: boolean;
-    outcomes: boolean;
-    reliability: boolean;
-    spend: boolean;
-};
-
-export type SegmentListOutputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    nextCursor?: string;
-    segments: Array<LedgerSegment> | null;
-};
-
-export type SegmentOutputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    bytesRaw: number;
-    bytesStored: number;
-    events: number;
-    lockedUntil: string;
-    manifest: Manifest;
-    periodStart: string;
-    root: string;
-    sealedAt: string;
-    segmentId: string;
-    state: string;
-    verifiedAt: string;
-};
-
 export type Selector = {
     event: string;
     match?: {
         [key: string]: string;
     };
     where?: Predicate;
-};
-
-export type SendDto = {
-    at: string;
-    delivered: number;
-    failed: number;
-    recipients: number;
-};
-
-export type SendOutputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    delivered: number;
-    failed: number;
-    report: ReportDto;
 };
 
 export type SessionBootstrap = {
@@ -8437,25 +6129,6 @@ export type SetTrialInputBody = {
     days: number;
 };
 
-export type SettingsDto = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    appId: string;
-    /**
-     * Email the report as soon as it is generated; otherwise it waits for review
-     */
-    autoSend: boolean;
-    /**
-     * Generate a draft on the 1st of each month
-     */
-    enabled: boolean;
-    recipients: Array<string> | null;
-    sections: Sections;
-    updatedAt?: string;
-};
-
 export type SetupQuestion = {
     hint: string;
     id: string;
@@ -8468,29 +6141,6 @@ export type SetupStep = {
     id: string;
     instruction: string;
     tools: Array<string> | null;
-};
-
-export type ShareDto = {
-    active: boolean;
-    createdAt: string;
-    expiresAt?: string;
-    reportId: string;
-    revokedAt?: string;
-    shareId: string;
-};
-
-export type ShareOutputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    grant: {
-        [key: string]: unknown;
-    };
-    packs: Array<{
-        [key: string]: unknown;
-    }> | null;
-    readOnly: boolean;
 };
 
 export type SimulationInputBody = {
@@ -8530,11 +6180,6 @@ export type SpanFieldChange = {
      * A column such as status, or attributes.<key>
      */
     field: string;
-};
-
-export type SpanRef = {
-    spanId?: string;
-    traceId: string;
 };
 
 export type SpanRowDto = {
@@ -8689,50 +6334,6 @@ export type StatusOutputBody = {
     status: string;
 };
 
-export type StatusOutputBody1 = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    activeHolds: number;
-    anchorSequence: number;
-    bytesRaw: number;
-    bytesStored: number;
-    checkpointState: string;
-    configured: boolean;
-    enabled: boolean;
-    events: number;
-    headHash: string;
-    headSequence: number;
-    lastSealedAt?: string;
-    lastTimestampedAt?: string;
-    pendingJobs: number;
-    restoring: boolean;
-    segments: number;
-};
-
-export type StorageOutputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    asOf: string;
-    complete: boolean;
-    coverage: string;
-    currency?: string;
-    estimated: boolean;
-    gigabyteBytes: number;
-    governanceLiftAvailable: boolean;
-    nextCursor?: string;
-    priceSource?: string;
-    pricesAsOf?: string;
-    pricingAvailable: boolean;
-    region: string;
-    scanned: number;
-    source: string;
-    tiers: Array<LedgerStorageTier> | null;
-};
-
 export type TagDistributionDto = {
     key: string;
     values: Array<TagValueCountDto> | null;
@@ -8741,82 +6342,6 @@ export type TagDistributionDto = {
 export type TagValueCountDto = {
     count: number;
     value: string;
-};
-
-export type TasksOutputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    items: Array<{
-        [key: string]: unknown;
-    }> | null;
-    nextCursor?: string;
-};
-
-export type TemplatesOutputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    templates: Array<JudgeTemplate> | null;
-};
-
-export type TestCredentialInputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    /**
-     * Defaults to the credential's default model
-     */
-    model?: string;
-};
-
-export type TestCredentialOutputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    error?: string;
-    latencyMs: number;
-    model: string;
-    ok: boolean;
-};
-
-export type TestEvaluatorInputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    evaluator: EvaluatorBody;
-    sessionId?: string;
-    spanId?: string;
-    traceId?: string;
-    variables?: {
-        [key: string]: unknown;
-    };
-};
-
-export type TestEvaluatorOutputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    error?: string;
-    fields: {
-        [key: string]: unknown;
-    };
-    result: EvaluationResult;
-};
-
-export type TestOutputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    deliveryId: string;
-    signal: string;
 };
 
 export type Tier = {
@@ -8881,78 +6406,6 @@ export type ToolsDto = {
     tools: Array<ToolStatsDto> | null;
 };
 
-export type TopicDto = {
-    costUsd: number;
-    failedCount: number;
-    isNew: boolean;
-    isOutlier: boolean;
-    keywords: Array<string> | null;
-    label: string;
-    p50DurationMs: number;
-    refusedCount: number;
-    /**
-     * Share of the run's asks or failures (0-1)
-     */
-    share: number;
-    size: number;
-    tokens: number;
-    topicId: string;
-    traceIds: Array<string> | null;
-};
-
-export type TopicRunDto = {
-    createdAt: string;
-    docCount: number;
-    /**
-     * Why embeddings were configured but not used
-     */
-    fallbackReason?: string;
-    method: 'ngram' | 'embedding';
-    model?: string;
-    runId: string;
-    source: 'asks' | 'failures';
-    windowEnd: string;
-    windowStart: string;
-};
-
-export type TopicsOutputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    /**
-     * Labels drawn from what people asked are hidden from callers who cannot read content
-     */
-    contentRestricted: boolean;
-    run: TopicRunDto;
-    topics: Array<TopicDto> | null;
-};
-
-export type Totals = {
-    conversations: number;
-    failed: number;
-    /**
-     * failed / runs, 0..1
-     */
-    failureRate: number;
-    inputTokens: number;
-    outputTokens: number;
-    p50Ms: number;
-    p95Ms: number;
-    rejected: number;
-    runs: number;
-    /**
-     * Null when no call reported or priced a cost
-     */
-    spendUsd: number | null;
-    succeeded: number;
-    /**
-     * succeeded / runs, 0..1
-     */
-    successRate: number;
-    tokens: number;
-};
-
 export type TraceCategoryCountsBody = {
     /**
      * A URL to the JSON Schema for this object.
@@ -8961,16 +6414,6 @@ export type TraceCategoryCountsBody = {
     agent: number;
     all: number;
     application: number;
-};
-
-export type TraceFilterDto = {
-    environment?: string;
-    from: string;
-    /**
-     * Trace list filter-bar expression
-     */
-    q: string;
-    to: string;
 };
 
 export type TraceGroupDto = {
@@ -9157,44 +6600,6 @@ export type TransferOwnershipInputBody = {
     userId: string;
 };
 
-export type TrustOutputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    description: string;
-    disclaimer: string;
-    gatedDocuments: Array<{
-        [key: string]: string;
-    }> | null;
-    sections: {
-        [key: string]: unknown;
-    };
-    slug: string;
-    title: string;
-};
-
-export type TrustWriteInputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    data: {
-        [key: string]: unknown;
-    };
-    version: number;
-};
-
-export type UnregisteredOutputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    items: Array<{
-        [key: string]: unknown;
-    }> | null;
-};
-
 export type UpdateAppInputBody = {
     /**
      * A URL to the JSON Schema for this object.
@@ -9211,61 +6616,12 @@ export type UpdateAppInputBody = {
     repoUrl?: string;
 };
 
-export type UpdateBrandingInputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    /**
-     * #rrggbb; empty clears it
-     */
-    accentColor?: string;
-    /**
-     * Empty clears it
-     */
-    displayName?: string;
-    /**
-     * IANA zone such as Europe/London; empty means UTC
-     */
-    timezone?: string;
-};
-
 export type UpdateChannelInputBody = {
     /**
      * A URL to the JSON Schema for this object.
      */
     readonly $schema?: string;
     name: string;
-};
-
-export type UpdateCommentInputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    body?: string;
-    resolved?: boolean;
-};
-
-export type UpdateConfigInputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    archived?: boolean;
-    description?: string;
-};
-
-export type UpdateCredentialInputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    apiKey?: string;
-    baseUrl?: string;
-    defaultModel?: string;
-    embeddingModel?: string;
-    name?: string;
 };
 
 export type UpdateDashboardInputBody = {
@@ -9293,18 +6649,6 @@ export type UpdateDashboardInputBody = {
     workspaceId?: string;
 };
 
-export type UpdateDatasetInputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    description?: string;
-    metadata?: {
-        [key: string]: unknown;
-    };
-    name?: string;
-};
-
 export type UpdateDestinationInputBody = {
     /**
      * A URL to the JSON Schema for this object.
@@ -9323,6 +6667,21 @@ export type UpdateEnvironmentInputBody = {
     readonly $schema?: string;
     color?: string;
     isProduction?: boolean;
+    name?: string;
+};
+
+export type UpdateIngestRuleInputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    action?: 'drop' | 'sample';
+    enabled?: boolean;
+    keepPercent?: number;
+    /**
+     * Replaces the whole match
+     */
+    match?: RuleMatch;
     name?: string;
 };
 
@@ -9356,7 +6715,7 @@ export type UpdateInputBody1 = {
     destination?: string;
     destinationType?: 'email' | 'webhook';
     enabled?: boolean;
-    metric?: 'error_count' | 'error_rate' | 'latency_ms' | 'cost_usd' | 'lifecycle_open' | 'monitor_failed' | 'outcome_failed' | 'crash_free_rate' | 'tokens' | 'tool_failure_rate' | 'refusal_rate' | 'score';
+    metric?: 'error_count' | 'error_rate' | 'latency_ms' | 'cost_usd' | 'lifecycle_open' | 'outcome_failed' | 'crash_free_rate' | 'tokens' | 'tool_failure_rate' | 'refusal_rate' | 'score';
     mode?: 'threshold' | 'anomaly';
     name?: string;
     noDataPolicy?: 'ok' | 'keep' | 'alert';
@@ -9376,33 +6735,6 @@ export type UpdateInputBody1 = {
     warningThreshold?: number;
 };
 
-export type UpdateInputBody2 = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    active?: boolean;
-    endpointUrl?: string;
-    eventTypeFilter?: Array<string>;
-    /**
-     * Replaces the stored header map. Never returned.
-     */
-    headers?: {
-        [key: string]: string;
-    };
-    name?: string;
-    serviceName?: string;
-    signals?: Array<string>;
-};
-
-export type UpdateInsightInputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    status: 'open' | 'acknowledged' | 'ignored' | 'resolved';
-};
-
 export type UpdateMemberRoleInputBody = {
     /**
      * A URL to the JSON Schema for this object.
@@ -9413,17 +6745,6 @@ export type UpdateMemberRoleInputBody = {
      */
     appIds?: Array<string> | null;
     role: 'user' | 'admin' | 'owner' | 'client';
-};
-
-export type UpdateMonitorInputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    /**
-     * Mute stops missed-run tracking and monitor_failed alerts
-     */
-    muted?: boolean;
 };
 
 export type UpdateOrganizationInputBody = {
@@ -9452,41 +6773,6 @@ export type UpdateProfileInputBody = {
     lastName?: string;
 };
 
-export type UpdatePromptInputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    description?: string;
-    tags?: Array<string> | null;
-};
-
-export type UpdateReportInputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    /**
-     * Markdown, at most 5000 characters
-     */
-    note?: string;
-    /**
-     * sent marks the report delivered without email, for share links and in-app reading
-     */
-    status?: 'sent';
-};
-
-export type UpdateSavedQueryInputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    description?: string;
-    name?: string;
-    shared?: boolean;
-    sql?: string;
-};
-
 export type UpdateSavedViewInputBody = {
     /**
      * A URL to the JSON Schema for this object.
@@ -9507,22 +6793,6 @@ export type UpdateScoreInputBody = {
      * A new number, boolean or string of the same type
      */
     value?: unknown;
-};
-
-export type UpdateSettingsInputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    autoSend: boolean;
-    enabled: boolean;
-    recipients: Array<string> | null;
-    /**
-     * reliability, failures, latency, spend, outcomes, changes; an omitted section stays on
-     */
-    sections?: {
-        [key: string]: boolean;
-    };
 };
 
 export type UsageDto = {
@@ -9549,15 +6819,6 @@ export type UsageDto = {
     trialEndsAt: string | null;
     used: number;
     workflowCases?: WorkflowCaseUsage;
-};
-
-export type UsageOutputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    since: string;
-    versions: Array<PromptUsage> | null;
 };
 
 export type UserDto = {
@@ -9625,17 +6886,6 @@ export type ValidateOutputBody = {
     status: 'valid' | 'invalid';
 };
 
-export type VerifyOutputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    events: number;
-    segmentId: string;
-    valid: boolean;
-    verifiedAt: string;
-};
-
 export type VerifyResult = {
     /**
      * A URL to the JSON Schema for this object.
@@ -9646,14 +6896,6 @@ export type VerifyResult = {
     count: number;
     expected?: string;
     ok: boolean;
-};
-
-export type VersionsOutputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    versions: Array<DatasetVersionDto> | null;
 };
 
 export type ViewsOutputBody = {
@@ -9705,11 +6947,6 @@ export type WorkflowDeployment = {
     title: string;
     updated_at: string;
     version_id: string;
-    workflow: string;
-};
-
-export type WorkflowOutcomes = {
-    counts: OutcomeCounts;
     workflow: string;
 };
 
@@ -9812,35 +7049,6 @@ export type WorkspaceTimelineOutputBody = {
     events: Array<ActivityRecord> | null;
 };
 
-export type WriteInputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    data: {
-        [key: string]: unknown;
-    };
-    id?: string;
-    state?: string;
-};
-
-export type WriteOutputBody = {
-    /**
-     * A URL to the JSON Schema for this object.
-     */
-    readonly $schema?: string;
-    accessToken?: string;
-    createdAt: string;
-    data: {
-        [key: string]: unknown;
-    };
-    id: string;
-    kind: string;
-    state: string;
-    updatedAt: string;
-    version: number;
-};
-
 export type AcceptInvitationInputBodyWritable = {
     /**
      * Invitation code from the invite link
@@ -9852,13 +7060,6 @@ export type AcceptInvitationOutputBodyWritable = {
     orgId: string;
     orgName: string;
     role: string;
-};
-
-export type AccessLogOutputBodyWritable = {
-    items: Array<{
-        [key: string]: unknown;
-    }> | null;
-    nextCursor?: string;
 };
 
 export type ActionDecisionWritable = {
@@ -10183,27 +7384,6 @@ export type ActivityWorkspaceSpecWritable = {
     views?: Array<ActivityView> | null;
 };
 
-export type AddDatasetItemsInputBodyWritable = {
-    items: Array<NewItemWritable> | null;
-    note?: string;
-};
-
-export type AddItemsInputBodyWritable = {
-    /**
-     * round_robin spreads the items over the queue's assignees
-     */
-    assign?: 'none' | 'round_robin';
-    items: Array<QueueTarget> | null;
-};
-
-export type AddItemsOutputBodyWritable = {
-    added: number;
-    /**
-     * Items already in the queue
-     */
-    skipped: number;
-};
-
 export type AdminActivationOutputBodyWritable = {
     /**
      * Organisations created in the window per account type; an empty key means not answered
@@ -10283,24 +7463,6 @@ export type AnalyticsOverviewOutputBodyWritable = {
     timeseries: OverviewTimeseriesDto;
 };
 
-export type AppBrandingDtoWritable = {
-    appId: string;
-    appName: string;
-    /**
-     * Client-facing name; the app name when unset
-     */
-    clientName?: string;
-    hasLogo: boolean;
-    logoVersion?: string;
-};
-
-export type AppBrandingInputBodyWritable = {
-    /**
-     * Empty clears it
-     */
-    clientName?: string;
-};
-
 export type AppDtoWritable = {
     appId: string;
     createdAt: string;
@@ -10310,18 +7472,6 @@ export type AppDtoWritable = {
     orgId: string;
     repoUrl?: string;
     updatedAt?: string;
-};
-
-export type ArchiveFetchOutputBodyWritable = {
-    /**
-     * Poll GET /archive-fetches/{jobId}
-     */
-    jobId: string;
-    /**
-     * Archive parts the trace spans
-     */
-    segments: number;
-    state: 'queued' | 'running' | 'ready' | 'failed' | 'gone';
 };
 
 export type BackfillBodyWritable = {
@@ -10357,30 +7507,6 @@ export type BatchInputBodyWritable = {
 
 export type BatchOutputBodyWritable = {
     results: Array<BatchResult> | null;
-};
-
-export type BrandingDtoWritable = {
-    /**
-     * #rrggbb
-     */
-    accentColor?: string;
-    /**
-     * Client-facing names of the applications the caller may see
-     */
-    apps: Array<AppBrandingDtoWritable> | null;
-    /**
-     * Studio name shown to clients; the organisation name when unset
-     */
-    displayName: string;
-    hasLogo: boolean;
-    /**
-     * Changes whenever the logo changes; append to the logo URL to bust caches
-     */
-    logoVersion?: string;
-    /**
-     * IANA zone that report months follow; UTC when unset
-     */
-    timezone: string;
 };
 
 export type BreakdownOutputBodyWritable = {
@@ -10467,12 +7593,6 @@ export type CausalityOutputBodyWritable = {
     truncated: boolean;
 };
 
-export type ChangeOutputBodyWritable = {
-    added: number;
-    skipped?: number;
-    version: number;
-};
-
 export type ChangesOutputBodyWritable = {
     baseRevision: string;
     changes: Array<ActivityChange> | null;
@@ -10517,73 +7637,6 @@ export type ClaimedKeyWritable = {
      * SENTRY_DSN minted alongside the key by workspaces.connect
      */
     sentryDsn?: string;
-};
-
-export type CommentDtoWritable = {
-    anchor?: CommentAnchor;
-    authorId: string;
-    body: string;
-    createdAt: string;
-    id: string;
-    resolved: boolean;
-    sessionId?: string;
-    spanId?: string;
-    traceId?: string;
-    updatedAt: string;
-};
-
-export type CommentsOutputBodyWritable = {
-    comments: Array<CommentDtoWritable> | null;
-};
-
-export type CompareOutputBodyWritable = {
-    deltas: {
-        [key: string]: {
-            [key: string]: number;
-        };
-    };
-    experiments: Array<ExperimentDtoWritable> | null;
-    rows: Array<CompareRow> | null;
-    scoreNames: Array<string> | null;
-};
-
-export type ComplianceActionBodyWritable = {
-    identityVerified?: boolean;
-    reason?: string;
-    reply?: string;
-    report?: string;
-    reportKind?: string;
-    version: number;
-};
-
-export type ComplianceOverviewWritable = {
-    attention: Array<{
-        [key: string]: unknown;
-    }> | null;
-    counts: {
-        [key: string]: number;
-    };
-    evidenceDisclaimer: string;
-    integrity: {
-        [key: string]: unknown;
-    };
-    metrics: ComplianceMetrics;
-};
-
-export type ComplianceRecordWritable = {
-    createdAt: string;
-    data: {
-        [key: string]: unknown;
-    };
-    id: string;
-    kind: string;
-    state: string;
-    updatedAt: string;
-    version: number;
-};
-
-export type ConfigsOutputBodyWritable = {
-    configs: Array<ScoreConfigDtoWritable> | null;
 };
 
 export type ConnectInputBodyWritable = {
@@ -10659,32 +7712,6 @@ export type CreateChannelInputBodyWritable = {
     name: string;
 };
 
-export type CreateCommentInputBodyWritable = {
-    anchor?: CommentAnchor;
-    body: string;
-    sessionId?: string;
-    spanId?: string;
-    traceId?: string;
-};
-
-export type CreateCredentialInputBodyWritable = {
-    /**
-     * Stored encrypted and never returned. May be empty for keyless OpenAI-compatible servers.
-     */
-    apiKey: string;
-    /**
-     * Required for openai_compatible; optional proxy for the others
-     */
-    baseUrl?: string;
-    defaultModel?: string;
-    /**
-     * Set to use this key for topic clustering; OpenAI and OpenAI-compatible only
-     */
-    embeddingModel?: string;
-    name: string;
-    provider: 'openai' | 'anthropic' | 'openai_compatible';
-};
-
 export type CreateDashboardInputBodyWritable = {
     description?: string;
     /**
@@ -10751,12 +7778,18 @@ export type CreateEnvironmentInputBodyWritable = {
     slug?: string;
 };
 
-export type CreateHoldInputBodyWritable = {
-    agentId?: string;
-    from?: string;
+export type CreateIngestRuleInputBodyWritable = {
+    action: 'drop' | 'sample';
+    /**
+     * Defaults to true
+     */
+    enabled?: boolean;
+    /**
+     * Required for sample: 1 to 99
+     */
+    keepPercent?: number;
+    match: RuleMatch;
     name: string;
-    reason: string;
-    to?: string;
 };
 
 export type CreateInputBodyWritable = {
@@ -10797,7 +7830,7 @@ export type CreateInputBody2Writable = {
     destinationType: 'email' | 'webhook';
     enabled?: boolean;
     environmentId?: string;
-    metric: 'error_count' | 'error_rate' | 'latency_ms' | 'cost_usd' | 'lifecycle_open' | 'monitor_failed' | 'outcome_failed' | 'crash_free_rate' | 'tokens' | 'tool_failure_rate' | 'refusal_rate' | 'score';
+    metric: 'error_count' | 'error_rate' | 'latency_ms' | 'cost_usd' | 'lifecycle_open' | 'outcome_failed' | 'crash_free_rate' | 'tokens' | 'tool_failure_rate' | 'refusal_rate' | 'score';
     mode?: 'threshold' | 'anomaly';
     model?: string;
     /**
@@ -10815,7 +7848,7 @@ export type CreateInputBody2Writable = {
      */
     scoreName?: string;
     /**
-     * Service name; the workflow stage for lifecycle_open; the monitor slug for monitor_failed; the workflow id for outcome_failed
+     * Service name; the workflow stage for lifecycle_open; the workflow id for outcome_failed
      */
     service?: string;
     /**
@@ -10833,24 +7866,6 @@ export type CreateInputBody2Writable = {
 };
 
 export type CreateInputBody3Writable = {
-    endpointUrl: string;
-    envSlug: string;
-    eventTypeFilter?: Array<string> | null;
-    /**
-     * Header name -> value map. Stored server-side, never returned.
-     */
-    headers?: {
-        [key: string]: string;
-    };
-    name: string;
-    serviceName?: string;
-    /**
-     * OTLP signals: logs and/or traces
-     */
-    signals: Array<string> | null;
-};
-
-export type CreateInputBody4Writable = {
     category?: 'bug' | 'idea' | 'praise' | 'other';
     context?: {
         [key: string]: unknown;
@@ -10858,7 +7873,7 @@ export type CreateInputBody4Writable = {
     message: string;
 };
 
-export type CreateInputBody5Writable = {
+export type CreateInputBody4Writable = {
     company: string;
     email: string;
     name?: string;
@@ -10952,51 +7967,6 @@ export type CreateOutputBody2Writable = {
     requestId: string;
 };
 
-export type CreatePromptInputBodyWritable = {
-    description?: string;
-    /**
-     * Labels to point at the first version
-     */
-    labels?: Array<string> | null;
-    /**
-     * Letters, digits, dot, underscore, hyphen and slash
-     */
-    name: string;
-    tags?: Array<string> | null;
-    version: PromptVersionBody;
-};
-
-export type CreateReplayInputBodyWritable = {
-    /**
-     * Defaults to the credential matching the step's provider, else the first configured
-     */
-    credentialId?: string;
-    /**
-     * Replaces the step's input messages
-     */
-    messages?: Array<ReplayMessage> | null;
-    /**
-     * Defaults to the step's model
-     */
-    model?: string;
-    params?: ReplayParams;
-    /**
-     * Replaces the step's system instructions
-     */
-    system?: string;
-    /**
-     * Replaces the tools offered
-     */
-    tools?: Array<ReplayTool>;
-};
-
-export type CreateSavedQueryInputBodyWritable = {
-    description?: string;
-    name: string;
-    shared?: boolean;
-    sql: string;
-};
-
 export type CreateSavedViewInputBodyWritable = {
     name: string;
     query: string;
@@ -11007,17 +7977,10 @@ export type CreateSavedViewInputBodyWritable = {
 export type CreateScoreInputBodyWritable = {
     comment?: string;
     /**
-     * Score configuration the value must fit; its name is used
-     */
-    configId?: string;
-    /**
      * Defaults from the value: number numeric, boolean boolean, string categorical. correction holds a rewritten output as a string.
      */
     dataType?: 'numeric' | 'categorical' | 'boolean' | 'text' | 'correction';
-    /**
-     * Required unless configId is set
-     */
-    name?: string;
+    name: string;
     /**
      * Conversation or session the score is about
      */
@@ -11038,22 +8001,6 @@ export type CreateScoreInputBodyWritable = {
      * A number, boolean or string
      */
     value: unknown;
-};
-
-export type CreateShareInputBodyWritable = {
-    /**
-     * RFC3339; omitted means the link lasts until revoked
-     */
-    expiresAt?: string;
-};
-
-export type CreateShareOutputBodyWritable = {
-    share: ShareDto;
-    /**
-     * Shown once; only its hash is stored
-     */
-    token: string;
-    url?: string;
 };
 
 export type CreateTokenInputBodyWritable = {
@@ -11088,32 +8035,6 @@ export type CreateTokenOutputBodyWritable = {
     tokenId: string;
 };
 
-export type CreateVersionInputBodyWritable = {
-    commitMessage?: string;
-    /**
-     * Anything else the application reads, e.g. tools or a response format
-     */
-    config?: {
-        [key: string]: unknown;
-    };
-    /**
-     * The model credential the playground and experiments use
-     */
-    credentialId?: string;
-    /**
-     * Labels to move to the new version
-     */
-    labels?: Array<string> | null;
-    messages?: Array<ChatMessage> | null;
-    model?: string;
-    params?: ModelParams;
-    text?: string;
-    /**
-     * chat is a list of messages; text is a single template
-     */
-    type: 'chat' | 'text';
-};
-
 export type CreatedKeyWritable = {
     /**
      * For agents: the user opens this link to reveal the key once
@@ -11126,11 +8047,6 @@ export type CreatedKeyWritable = {
     key?: string;
     name: string;
     scopes: Array<string> | null;
-};
-
-export type CredentialsOutputBodyWritable = {
-    available: boolean;
-    credentials: Array<LlmCredentialDtoWritable> | null;
 };
 
 export type DashboardWritable = {
@@ -11162,27 +8078,6 @@ export type DashboardWritable = {
      * Pinned workspace; empty for the whole organisation
      */
     workspaceId: string;
-};
-
-export type DatasetBodyWritable = {
-    description?: string;
-    metadata?: {
-        [key: string]: unknown;
-    };
-    name: string;
-};
-
-export type DatasetDtoWritable = {
-    createdAt: string;
-    description: string;
-    id: string;
-    itemCount: number;
-    metadata: {
-        [key: string]: unknown;
-    };
-    name: string;
-    updatedAt: string;
-    version: number;
 };
 
 export type DatasetExportBodyWritable = {
@@ -11284,10 +8179,6 @@ export type DatasetExportOptionsWritable = {
     lawfulBases: Array<LawfulBasisInfo> | null;
     licences: Array<DatasetLicenceInfo> | null;
     /**
-     * Configured model credentials for the optional model pass
-     */
-    modelProviders: number;
-    /**
      * Destination credentials can be stored
      */
     sealing: boolean;
@@ -11317,7 +8208,6 @@ export type DatasetExportPreviewWritable = {
     excludedCounts: {
         [key: string]: number;
     };
-    llm: DeidModelSummary;
     /**
      * Model providers in the records that passed
      */
@@ -11416,32 +8306,6 @@ export type DatasetExportRunDetailDtoWritable = {
     warnings: Array<string> | null;
 };
 
-export type DatasetItemDtoWritable = {
-    createdAt: string;
-    expectedOutput?: unknown;
-    id: string;
-    input: unknown;
-    metadata: {
-        [key: string]: unknown;
-    };
-    sourceSpanId?: string;
-    sourceTraceId?: string;
-    /**
-     * Dataset version this revision of the item first appeared in
-     */
-    version: number;
-};
-
-export type DatasetItemsOutputBodyWritable = {
-    items: Array<DatasetItemDtoWritable> | null;
-    total: number;
-    version: number;
-};
-
-export type DatasetsOutputBodyWritable = {
-    datasets: Array<DatasetDtoWritable> | null;
-};
-
 export type DefinitionWritable = {
     bundle: BundleWritable;
     id: string;
@@ -11456,15 +8320,11 @@ export type DeleteDashboardOutputBodyWritable = {
     deleted: boolean;
 };
 
-export type DeleteMonitorOutputBodyWritable = {
+export type DeleteIngestRuleOutputBodyWritable = {
     deleted: boolean;
 };
 
 export type DeleteOutputBodyWritable = {
-    deleted: boolean;
-};
-
-export type DeleteSavedQueryOutputBodyWritable = {
     deleted: boolean;
 };
 
@@ -11508,21 +8368,6 @@ export type DeploymentPreviewWritable = {
 
 export type DeploymentPreviewInputBodyWritable = {
     source: string;
-};
-
-export type DestinationDtoWritable = {
-    active: boolean;
-    createdAt: string;
-    destinationId: string;
-    endpointUrl: string;
-    envSlug: string;
-    eventTypeFilter: Array<string> | null;
-    headerKeys: Array<string> | null;
-    name: string;
-    orgId: string;
-    serviceName?: string;
-    signals: Array<string> | null;
-    updatedAt?: string;
 };
 
 export type DestinationsOutputBodyWritable = {
@@ -11689,76 +8534,6 @@ export type ErrorModelWritable = {
     type?: string;
 };
 
-export type EvaluatorBodyWritable = {
-    code?: CodeConfig;
-    description?: string;
-    enabled: boolean;
-    filters: EvaluatorFilters;
-    judge?: JudgeConfig;
-    kind: 'llm_judge' | 'code';
-    /**
-     * What one evaluation looks at
-     */
-    level: 'span' | 'trace' | 'conversation';
-    lookbackMinutes?: number;
-    name: string;
-    /**
-     * Share of matching targets to evaluate
-     */
-    samplingRate: number;
-    /**
-     * Cron expression for schedule triggers, e.g. 0 * * * *
-     */
-    schedule?: string;
-    scoreConfigId?: string;
-    scoreName: string;
-    /**
-     * ingest evaluates new targets as they arrive; schedule sweeps a lookback window on a cron schedule
-     */
-    trigger: 'ingest' | 'schedule';
-};
-
-export type EvaluatorDtoWritable = {
-    code?: CodeConfig;
-    createdAt: string;
-    description?: string;
-    enabled: boolean;
-    filters: EvaluatorFilters;
-    id: string;
-    judge?: JudgeConfig;
-    kind: 'llm_judge' | 'code';
-    lastError?: string;
-    lastRunAt?: string;
-    /**
-     * What one evaluation looks at
-     */
-    level: 'span' | 'trace' | 'conversation';
-    lookbackMinutes?: number;
-    name: string;
-    nextRunAt?: string;
-    runsFailed: number;
-    runsOk: number;
-    /**
-     * Share of matching targets to evaluate
-     */
-    samplingRate: number;
-    /**
-     * Cron expression for schedule triggers, e.g. 0 * * * *
-     */
-    schedule?: string;
-    scoreConfigId?: string;
-    scoreName: string;
-    /**
-     * ingest evaluates new targets as they arrive; schedule sweeps a lookback window on a cron schedule
-     */
-    trigger: 'ingest' | 'schedule';
-    updatedAt: string;
-};
-
-export type EvaluatorsOutputBodyWritable = {
-    evaluators: Array<EvaluatorDtoWritable> | null;
-};
-
 export type EventBodyWritable = {
     agentId?: string;
     /**
@@ -11836,10 +8611,6 @@ export type EventDtoWritable = {
     occurredAt: string;
     operationName?: string;
     orgId: string;
-    /**
-     * archive when read from the encrypted archive; omitted for hot rows
-     */
-    origin?: 'archive';
     outputTokens?: number;
     parentSpanId?: string;
     payload?: unknown;
@@ -11913,71 +8684,6 @@ export type EventQueryOutputBodyWritable = {
     warnings: Array<string> | null;
 };
 
-export type ExperimentBodyWritable = {
-    /**
-     * An earlier experiment to compare against
-     */
-    baselineId?: string;
-    datasetId: string;
-    /**
-     * 0 runs the latest version
-     */
-    datasetVersion?: number;
-    description?: string;
-    evaluatorIds?: Array<string> | null;
-    name: string;
-    target: ExperimentTargetWritable;
-};
-
-export type ExperimentDtoWritable = {
-    baselineId?: string;
-    createdAt: string;
-    createdBy?: string;
-    datasetId: string;
-    datasetVersion: number;
-    description: string;
-    /**
-     * Items finished, failed ones included
-     */
-    done: number;
-    error?: string;
-    evaluatorIds: Array<string> | null;
-    /**
-     * Items that failed; counted in done too
-     */
-    failed: number;
-    finishedAt?: string;
-    id: string;
-    name: string;
-    startedAt?: string;
-    status: 'queued' | 'running' | 'completed' | 'failed' | 'cancelled';
-    summary: ExperimentSummary;
-    target: ExperimentTargetWritable;
-    total: number;
-};
-
-export type ExperimentTargetWritable = {
-    credentialId?: string;
-    /**
-     * Write-only, e.g. an Authorization header
-     */
-    headers?: {
-        [key: string]: string;
-    };
-    kind: 'prompt' | 'webhook';
-    messages?: Array<ChatMessage> | null;
-    model?: string;
-    params?: ModelParams;
-    promptLabel?: string;
-    promptName?: string;
-    promptVersion?: number;
-    url?: string;
-};
-
-export type ExperimentsOutputBodyWritable = {
-    experiments: Array<ExperimentDtoWritable> | null;
-};
-
 export type ExportRunsOutputBodyWritable = {
     runs: Array<DatasetExportRunDtoWritable> | null;
 };
@@ -12000,78 +8706,29 @@ export type FeatureFlagsWritable = {
     sentryIngest: boolean;
 };
 
-export type FetchStatusOutputBodyWritable = {
-    /**
-     * Why a failed fetch failed
-     */
-    error?: string;
-    jobId: string;
-    /**
-     * Suggested poll delay; 0 once finished
-     */
-    retryAfterMs: number;
-    segments: number;
-    segmentsDone: number;
-    /**
-     * gone means the history was erased or has expired
-     */
-    state: 'queued' | 'running' | 'ready' | 'failed' | 'gone';
-};
-
-export type FromSpansInputBodyWritable = {
-    expectedFromOutput?: boolean;
-    note?: string;
-    spans: Array<SpanRef> | null;
-    useCorrections?: boolean;
-};
-
-export type GenerateInputBodyWritable = {
-    /**
-     * Month, YYYY-MM; defaults to the previous month in the studio timezone
-     */
-    period?: string;
-};
-
 export type GetOrgOutputBodyWritable = {
     invitations: Array<OrgInvitationDto> | null;
     members: Array<OrgMemberDto> | null;
     org: OrgDto;
 };
 
-export type GetOutputBodyWritable = {
-    decisions: Array<DecisionDto> | null;
-};
-
 export type GetTraceOutputBodyWritable = {
-    /**
-     * true when the spans were read from the archive (traces.getArchived)
-     */
-    archived?: boolean;
     /**
      * Classification of the spans on this page: agent when any is agent work
      */
     category?: 'agent' | 'application';
     hasMore: boolean;
     /**
-     * Log records (including captured errors) in the whole trace. Absent for archived traces
+     * Log records (including captured errors) in the whole trace.
      */
     logCount?: number;
     nextCursor?: string;
     /**
-     * Spans (steps) in the whole trace, across every page; log records, error events and feedback are not counted. Absent for archived traces
+     * Spans (steps) in the whole trace, across every page; log records, error events and feedback are not counted.
      */
     spanCount?: number;
     spans: Array<EventDtoWritable> | null;
     traceId: string;
-};
-
-export type GovernanceInputBodyWritable = {
-    /**
-     * Confirm shortening and preserving an immutable timestamped reason until the original expiry
-     */
-    confirm: boolean;
-    reason: string;
-    retainUntil: string;
 };
 
 export type GrantInputBodyWritable = {
@@ -12126,10 +8783,6 @@ export type HeatmapOutputBodyWritable = {
     timeBuckets: Array<string> | null;
 };
 
-export type HoldListOutputBodyWritable = {
-    holds: Array<LedgerHoldWritable> | null;
-};
-
 export type IdentifyInputBodyWritable = {
     /**
      * Entity type declared in the active spec
@@ -12155,67 +8808,38 @@ export type IdentifyOutputBodyWritable = {
     profile: ActivityProfile;
 };
 
-export type ImportInputBodyWritable = {
-    content: string;
+export type IngestRuleDtoWritable = {
+    action: 'drop' | 'sample';
+    appId: string;
+    createdAt: string;
+    createdBy: string;
     /**
-     * Column or key holding the expected output; default expected_output, then expected
+     * Events dropped since midnight UTC
      */
-    expectedColumn?: string;
-    format: 'csv' | 'json' | 'jsonl';
+    droppedToday: number;
+    droppedTotal: number;
     /**
-     * Column or key holding the input; default input. Empty with columns set takes the whole row.
+     * Events dropped in the last 7 days
      */
-    inputColumn?: string;
-    metadataColumns?: Array<string> | null;
-    note?: string;
+    droppedWeek: number;
+    enabled: boolean;
+    id: string;
+    /**
+     * Share of matching events a sample rule keeps; 0 for a drop rule
+     */
+    keepPercent: number;
+    lastDroppedAt?: string;
+    match: RuleMatch;
+    name: string;
+    updatedAt: string;
 };
 
-export type ImportInputBody1Writable = {
-    csv: string;
-};
-
-export type ImportOutputBodyWritable = {
-    duplicates: number;
-    imported: number;
+export type IngestRulesOutputBodyWritable = {
+    rules: Array<IngestRuleDtoWritable> | null;
 };
 
 export type IngestionStatusOutputBodyWritable = {
     everIngested: boolean;
-};
-
-export type InsightDtoWritable = {
-    baselineValue: number;
-    currentValue: number;
-    environmentId: string;
-    evidence: {
-        [key: string]: unknown;
-    };
-    filter: TraceFilterDto;
-    firstDetectedAt: string;
-    impactTokens: number;
-    impactUsd: number;
-    insightId: string;
-    kind: 'tool_failures' | 'refusals' | 'cost_regression' | 'latency_regression' | 'retry_loop' | 'wasted_spend';
-    lastDetectedAt: string;
-    openedAt: string;
-    reopenCount: number;
-    resolvedAt?: string;
-    severity: 'warning' | 'critical';
-    status: 'open' | 'acknowledged' | 'ignored' | 'resolved';
-    subject: string;
-    /**
-     * tool, model, agent or runs
-     */
-    subjectType: string;
-    summary: string;
-    title: string;
-    traceIds: Array<string> | null;
-    /**
-     * ratio, usd, tokens, ms or count
-     */
-    unit: string;
-    windowEnd: string;
-    windowStart: string;
 };
 
 export type InvitationDtoWritable = {
@@ -12262,33 +8886,6 @@ export type IssueTriageDtoWritable = {
     status: string;
 };
 
-export type ItemsOutputBodyWritable = {
-    items: Array<QueueItemDto> | null;
-};
-
-export type LlmCredentialDtoWritable = {
-    baseUrl?: string;
-    createdAt: string;
-    defaultModel?: string;
-    /**
-     * Used for topic clustering; empty means this key is not used for embeddings
-     */
-    embeddingModel?: string;
-    id: string;
-    /**
-     * Last four characters of the key
-     */
-    keyHint: string;
-    lastUsedAt?: string;
-    name: string;
-    provider: 'openai' | 'anthropic' | 'openai_compatible';
-    updatedAt: string;
-};
-
-export type LabelInputBodyWritable = {
-    version: number;
-};
-
 export type LatencyPercentilesDtoWritable = {
     maxDurationMs: number;
     maxTtftMs: number;
@@ -12298,54 +8895,6 @@ export type LatencyPercentilesDtoWritable = {
     p95TtftMs: number;
     p99DurationMs: number;
     p99TtftMs: number;
-};
-
-export type LedgerHoldWritable = {
-    agentId?: string;
-    createdAt: string;
-    createdBy: string;
-    from?: string;
-    id: string;
-    name: string;
-    reason: string;
-    releasedAt?: string;
-    state: string;
-    to?: string;
-};
-
-export type LedgerJobWritable = {
-    createdAt: string;
-    cursor: string;
-    errorCode?: string;
-    id: string;
-    kind: string;
-    processed: number;
-    recoveryRequired: boolean;
-    result?: unknown;
-    state: string;
-    updatedAt: string;
-};
-
-export type LedgerPolicyWritable = {
-    archiveContent: boolean;
-    configured: boolean;
-    days: number;
-    enabled: boolean;
-    lockMode: string;
-    maximumDays: number;
-    region: string;
-    revision: number;
-};
-
-export type LedgerPolicyUpdateWritable = {
-    archiveContent: boolean;
-    confirmCompliance?: boolean;
-    days: 30 | 180 | 365 | 2555;
-    enabled: boolean;
-    lockMode: 'GOVERNANCE' | 'COMPLIANCE';
-    reason: string;
-    region: string;
-    revision: number;
 };
 
 export type LicenseOutputBodyWritable = {
@@ -12397,10 +8946,6 @@ export type ListDeliveriesOutputBodyWritable = {
     data: Array<DeliveryDto> | null;
 };
 
-export type ListDeliveriesOutputBody1Writable = {
-    deliveries: Array<ExportDeliveryDto> | null;
-};
-
 export type ListEndpointsOutputBodyWritable = {
     data: Array<EndpointDto> | null;
 };
@@ -12421,22 +8966,8 @@ export type ListFeedbackOutputBodyWritable = {
     items: Array<FeedbackDto> | null;
 };
 
-export type ListInsightsOutputBodyWritable = {
-    /**
-     * When insights were last checked
-     */
-    checkedAt?: string;
-    counts: InsightCountsDto;
-    data: Array<InsightDtoWritable> | null;
-};
-
 export type ListInvitationsOutputBodyWritable = {
     invitations: Array<InvitationDtoWritable> | null;
-};
-
-export type ListJobsOutputBodyWritable = {
-    jobs: Array<LedgerJobWritable> | null;
-    nextCursor?: string;
 };
 
 export type ListMembersOutputBodyWritable = {
@@ -12445,18 +8976,6 @@ export type ListMembersOutputBodyWritable = {
 
 export type ListMetricNamesOutputBodyWritable = {
     metrics: Array<MetricNameDto> | null;
-};
-
-export type ListMonitorCheckInsOutputBodyWritable = {
-    checkIns: Array<MonitorCheckInDto> | null;
-    /**
-     * Pass as before to load the next (older) page
-     */
-    nextBefore?: string;
-};
-
-export type ListMonitorsOutputBodyWritable = {
-    monitors: Array<MonitorDtoWritable> | null;
 };
 
 export type ListOutcomesOutputBodyWritable = {
@@ -12475,36 +8994,15 @@ export type ListOutputBody1Writable = {
 };
 
 export type ListOutputBody2Writable = {
-    data: Array<DestinationDtoWritable> | null;
-};
-
-export type ListOutputBody3Writable = {
     data: Array<LogDto> | null;
-};
-
-export type ListOutputBody4Writable = {
-    items: Array<ComplianceRecordWritable> | null;
-    nextCursor?: string;
 };
 
 export type ListReleasesOutputBodyWritable = {
     releases: Array<ReleaseDto> | null;
 };
 
-export type ListReplaysOutputBodyWritable = {
-    replays: Array<ReplayDtoWritable> | null;
-};
-
-export type ListReportsOutputBodyWritable = {
-    reports: Array<ReportDtoWritable> | null;
-};
-
 export type ListSavedViewsOutputBodyWritable = {
     views: Array<SavedViewDtoWritable> | null;
-};
-
-export type ListSharesOutputBodyWritable = {
-    shares: Array<ShareDto> | null;
 };
 
 export type ListSpansOutputBodyWritable = {
@@ -12517,11 +9015,6 @@ export type ListTokensOutputBodyWritable = {
 
 export type ListTracesOutputBodyWritable = {
     traces: Array<TraceSummaryDto> | null;
-};
-
-export type LogoStatusOutputBodyWritable = {
-    hasLogo: boolean;
-    logoVersion?: string;
 };
 
 export type MeDtoWritable = {
@@ -12592,65 +9085,8 @@ export type ModelsDtoWritable = {
     starts: Array<string> | null;
 };
 
-export type MonitorDtoWritable = {
-    appId?: string;
-    channelId?: string;
-    checkinMarginMin: number;
-    consecutiveFailures: number;
-    createdAt: string;
-    environmentId?: string;
-    failureThreshold: number;
-    lastCheckInAt?: string;
-    lastStatus?: string;
-    maxRuntimeMin: number;
-    monitorId: string;
-    muted: boolean;
-    nextDueAt?: string;
-    /**
-     * Up to the 30 newest check-ins, newest first
-     */
-    recentCheckIns: Array<MonitorCheckInSummaryDto> | null;
-    recoveryThreshold: number;
-    schedule: MonitorScheduleDto;
-    slug: string;
-    status: 'active' | 'ok' | 'error' | 'missed' | 'timeout';
-    updatedAt: string;
-};
-
-export type NdaInputBodyWritable = {
-    accepted: boolean;
-    termsHash: string;
-};
-
 export type NewErrorsOutputBodyWritable = {
     errors: Array<NewErrorDto> | null;
-};
-
-export type NewItemWritable = {
-    expectedOutput?: unknown;
-    /**
-     * Any JSON value: text, an object of variables or chat messages
-     */
-    input: unknown;
-    metadata?: {
-        [key: string]: unknown;
-    };
-    sourceSpanId?: string;
-    sourceTraceId?: string;
-};
-
-export type NextOutputBodyWritable = {
-    /**
-     * Absent when nothing is left for the caller
-     */
-    item?: QueueItemDto;
-    priorScores: Array<ScoreDtoWritable> | null;
-    progress: QueueProgress;
-};
-
-export type ObligationsOutputBodyWritable = {
-    catalogueVersion: string;
-    items: Array<ComplianceObligation> | null;
 };
 
 export type OccurrencesOutputBodyWritable = {
@@ -12793,7 +9229,6 @@ export type OverridesOutputBodyWritable = {
 
 export type OverviewBodyWritable = {
     events: OverviewBodyEventsStruct;
-    managedLlm: OverviewBodyManagedLlmStruct;
     mrr: OverviewBodyMrrStruct;
     planDistribution: Array<KeyCount> | null;
     subscriptionStatusDistribution: Array<KeyCount> | null;
@@ -12831,14 +9266,6 @@ export type PatchErrorInputBodyWritable = {
     snoozeUntilUsers?: number;
 };
 
-export type PatchInputBodyWritable = {
-    data: {
-        [key: string]: unknown;
-    };
-    state?: string;
-    version: number;
-};
-
 export type PlainQueryWritable = {
     /**
      * Filter bar expression: key:value tokens plus free text
@@ -12870,54 +9297,6 @@ export type PlansOutputBodyWritable = {
     plans: Array<PlanDto> | null;
 };
 
-export type PlaygroundRequestWritable = {
-    credentialId: string;
-    /**
-     * Ask for a JSON object where the provider supports it
-     */
-    jsonMode?: boolean;
-    messages: Array<ChatMessage> | null;
-    /**
-     * Defaults to the credential's model
-     */
-    model?: string;
-    params?: ModelParams;
-    tools?: Array<ChatTool> | null;
-    /**
-     * Values for {{variables}} in the messages
-     */
-    variables?: {
-        [key: string]: unknown;
-    };
-};
-
-export type PlaygroundRunOutputBodyWritable = {
-    /**
-     * The messages sent, with variables filled
-     */
-    messages: Array<ChatMessage> | null;
-    response: ModelResponse;
-};
-
-export type PlaygroundSeedWritable = {
-    latencyMs?: number;
-    messages: Array<ChatMessage> | null;
-    model?: string;
-    /**
-     * What the span answered, to compare re-runs against
-     */
-    output?: string;
-    params: ModelParams;
-    /**
-     * The registry prompt the span recorded, if any
-     */
-    prompt?: PromptRef;
-    provider?: string;
-    spanId: string;
-    tools: Array<ChatTool> | null;
-    traceId: string;
-};
-
 export type PolicyBodyWritable = {
     /**
      * Admins read personal data unmasked; the owner always does
@@ -12936,19 +9315,6 @@ export type PolicyBodyWritable = {
     updatedBy?: string;
 };
 
-export type PolicyCheckInputBodyWritable = {
-    subjectRef: string;
-};
-
-export type PolicyOutputBodyWritable = {
-    agentId: string;
-    grants: Array<ComplianceGrant> | null;
-    mode: string;
-    optOut: boolean;
-    suspended: boolean;
-    version: number;
-};
-
 export type PreviewInputBodyWritable = {
     /**
      * Detectors to apply; all when omitted
@@ -12964,101 +9330,12 @@ export type PreviewOutputBodyWritable = {
     masked: string;
 };
 
-export type PromptDtoWritable = {
-    createdAt: string;
-    description: string;
-    id: string;
-    labels: {
-        [key: string]: number;
-    };
-    latestVersion: number;
-    name: string;
-    tags: Array<string> | null;
-    updatedAt: string;
-};
-
-export type PromptDetailOutputBodyWritable = {
-    prompt: PromptDtoWritable;
-    versions: Array<PromptVersionDtoWritable> | null;
-};
-
-export type PromptSpansOutputBodyWritable = {
-    spans: Array<PromptSpan> | null;
-};
-
-export type PromptVersionDtoWritable = {
-    commitMessage?: string;
-    /**
-     * Anything else the application reads, e.g. tools or a response format
-     */
-    config?: {
-        [key: string]: unknown;
-    };
-    createdAt: string;
-    createdBy?: string;
-    /**
-     * The model credential the playground and experiments use
-     */
-    credentialId?: string;
-    labels: Array<string> | null;
-    messages?: Array<ChatMessage> | null;
-    model?: string;
-    name: string;
-    params?: ModelParams;
-    promptId: string;
-    text?: string;
-    /**
-     * chat is a list of messages; text is a single template
-     */
-    type: 'chat' | 'text';
-    variables: Array<string> | null;
-    version: number;
-};
-
-export type PromptsOutputBodyWritable = {
-    prompts: Array<PromptDtoWritable> | null;
-};
-
-export type ProofOutputBodyWritable = {
-    eventId: string;
-    manifest: Manifest;
-    proof: Inclusion;
-    segmentId: string;
-};
-
 export type ProposalWritable = {
     input: {
         [key: string]: unknown;
     };
     name: string;
     request_id: string;
-};
-
-export type PublicInputBodyWritable = {
-    agentId?: string;
-    email: string;
-    kind: string;
-    message: string;
-    name: string;
-};
-
-export type PublicReportDtoWritable = {
-    branding: PublicBrandingDto;
-    data: ReportData;
-    /**
-     * Studio note, markdown; render it sanitized
-     */
-    note: string;
-    period: string;
-    periodEnd: string;
-    periodStart: string;
-    sentAt?: string;
-    timezone: string;
-};
-
-export type PublicWriteOutputBodyWritable = {
-    id: string;
-    state: string;
 };
 
 export type QuerySchemaOutputBodyWritable = {
@@ -13068,59 +9345,8 @@ export type QuerySchemaOutputBodyWritable = {
     tables: Array<QueryTableDto> | null;
 };
 
-export type QueueBodyWritable = {
-    assignees?: Array<string> | null;
-    blind?: boolean;
-    configIds: Array<string> | null;
-    description?: string;
-    name: string;
-    requiredReviews?: number;
-};
-
-export type QueueDtoWritable = {
-    /**
-     * User ids who may review; empty means every member
-     */
-    assignees: Array<string> | null;
-    /**
-     * Reviewers do not see other people's scores while reviewing
-     */
-    blind: boolean;
-    configIds: Array<string> | null;
-    /**
-     * The score configurations, on single-queue reads
-     */
-    configs?: Array<ScoreConfigDtoWritable> | null;
-    createdAt: string;
-    description: string;
-    id: string;
-    name: string;
-    progress: QueueProgress;
-    /**
-     * Reviews an item needs before it counts as completed
-     */
-    requiredReviews: number;
-    updatedAt: string;
-};
-
-export type QueuesOutputBodyWritable = {
-    queues: Array<QueueDtoWritable> | null;
-};
-
-export type RecoverJobInputBodyWritable = {
-    confirmWorkerStopped: boolean;
-    reason: string;
-};
-
 export type RedeliverOutputBodyWritable = {
     deliveries: Array<DatasetExportDeliveryDto> | null;
-};
-
-export type ReferenceOutputBodyWritable = {
-    defaults: ComplianceReferenceDefaults;
-    items: Array<ComplianceReference> | null;
-    nextCursor?: string;
-    searchWindow?: string;
 };
 
 export type RefusalsOutputBodyWritable = {
@@ -13189,10 +9415,6 @@ export type ReleaseDetailDtoWritable = {
     users: number;
 };
 
-export type ReleaseHoldInputBodyWritable = {
-    reason: string;
-};
-
 export type ReplaceInputBodyWritable = {
     spec: ActivityWorkspaceSpecWritable;
     /**
@@ -13201,70 +9423,10 @@ export type ReplaceInputBodyWritable = {
     version: number;
 };
 
-export type ReplayDtoWritable = {
-    comparison?: ReplayComparison;
-    createdAt: string;
-    createdBy: string;
-    credentialId: string;
-    error?: string;
-    id: string;
-    model: string;
-    original: RecordedOutput;
-    provider: string;
-    request: ReplayRequest;
-    result?: ReplayCompletion;
-    sourceEventId: string;
-    spanId: string;
-    status: 'ok' | 'error';
-    traceId: string;
-};
-
 export type ReplayInputBodyWritable = {
     apply: boolean;
     now: string;
     version_id: string;
-};
-
-export type ReplaySourceWritable = {
-    eventId: string;
-    original: RecordedOutput;
-    /**
-     * The provider the span recorded, such as anthropic or openai
-     */
-    provider?: string;
-    /**
-     * Why the step cannot be replayed, when replayable is false
-     */
-    reason?: string;
-    replayable: boolean;
-    request: ReplayRequest;
-    spanId: string;
-    traceId: string;
-};
-
-export type ReportDtoWritable = {
-    appId: string;
-    data?: ReportData;
-    generatedAt: string;
-    headlines: Array<string> | null;
-    /**
-     * Most recent email delivery; not shown to client members
-     */
-    lastSend?: SendDto;
-    /**
-     * Studio note, markdown; render it sanitized
-     */
-    note: string;
-    /**
-     * Month, YYYY-MM
-     */
-    period: string;
-    periodEnd: string;
-    periodStart: string;
-    reportId: string;
-    sentAt?: string;
-    status: 'draft' | 'sent';
-    timezone: string;
 };
 
 export type ResolutionWritable = {
@@ -13291,22 +9453,6 @@ export type ResultWritable = {
     semantic_hash: string;
 };
 
-export type ResultsOutputBodyWritable = {
-    results: Array<ExperimentResultDto> | null;
-    total: number;
-};
-
-export type ReviewInputBodyWritable = {
-    outcome: 'completed' | 'skipped';
-    scores?: Array<ReviewScore> | null;
-};
-
-export type ReviewOutputBodyWritable = {
-    item: QueueItemDto;
-    progress: QueueProgress;
-    scores: Array<ScoreDtoWritable> | null;
-};
-
 export type RevisionListOutputBodyWritable = {
     revisions: Array<ActivityRevisionWritable> | null;
 };
@@ -13318,46 +9464,10 @@ export type RotateSecretOutputBodyWritable = {
     webhookSecret: string;
 };
 
-export type RunResultWritable = {
-    checkedAt: string;
-    detected: number;
-    resolved: number;
-};
-
-export type RunTopicsInputBodyWritable = {
-    source: 'asks' | 'failures';
-};
-
 export type RunsDtoWritable = {
     bucketMs: number;
     buckets: Array<RunBucketDto> | null;
     totals: RunStatsDto;
-};
-
-export type RunsOutputBodyWritable = {
-    runs: Array<EvaluatorRunDto> | null;
-};
-
-export type SavedQueriesOutputBodyWritable = {
-    queries: Array<SavedQueryDtoWritable> | null;
-};
-
-export type SavedQueryDtoWritable = {
-    createdAt: string;
-    createdBy: string;
-    description: string;
-    id: string;
-    /**
-     * The caller wrote it and may change or delete it
-     */
-    mine: boolean;
-    name: string;
-    /**
-     * Visible to everyone in the organisation
-     */
-    shared: boolean;
-    sql: string;
-    updatedAt: string;
 };
 
 export type SavedViewDtoWritable = {
@@ -13378,40 +9488,13 @@ export type SavedViewDtoWritable = {
     updatedAt: string;
 };
 
-export type ScoreConfigBodyWritable = {
-    categories?: Array<ScoreCategory> | null;
-    dataType: 'numeric' | 'categorical' | 'boolean' | 'text';
-    description?: string;
-    maxValue?: number;
-    minValue?: number;
-    name: string;
-};
-
-export type ScoreConfigDtoWritable = {
-    archived: boolean;
-    categories: Array<ScoreCategory> | null;
-    createdAt: string;
-    dataType: 'numeric' | 'categorical' | 'boolean' | 'text';
-    description: string;
-    id: string;
-    maxValue?: number;
-    minValue?: number;
-    name: string;
-    updatedAt: string;
-};
-
 export type ScoreDtoWritable = {
     authorId?: string;
     comment?: string;
-    configId?: string;
     createdAt: string;
     dataType: 'numeric' | 'categorical' | 'boolean' | 'text' | 'correction';
-    datasetItemId?: string;
-    evaluatorId?: string;
-    experimentId?: string;
     id: string;
     name: string;
-    queueId?: string;
     responseId?: string;
     sessionId?: string;
     source: 'api' | 'eval' | 'annotation';
@@ -13442,31 +9525,6 @@ export type SearchOrgsOutputBodyWritable = {
 
 export type SearchUsersOutputBodyWritable = {
     users: Array<UserDto> | null;
-};
-
-export type SegmentListOutputBodyWritable = {
-    nextCursor?: string;
-    segments: Array<LedgerSegment> | null;
-};
-
-export type SegmentOutputBodyWritable = {
-    bytesRaw: number;
-    bytesStored: number;
-    events: number;
-    lockedUntil: string;
-    manifest: Manifest;
-    periodStart: string;
-    root: string;
-    sealedAt: string;
-    segmentId: string;
-    state: string;
-    verifiedAt: string;
-};
-
-export type SendOutputBodyWritable = {
-    delivered: number;
-    failed: number;
-    report: ReportDtoWritable;
 };
 
 export type SessionBootstrapWritable = {
@@ -13573,31 +9631,6 @@ export type SetTrialInputBodyWritable = {
     days: number;
 };
 
-export type SettingsDtoWritable = {
-    appId: string;
-    /**
-     * Email the report as soon as it is generated; otherwise it waits for review
-     */
-    autoSend: boolean;
-    /**
-     * Generate a draft on the 1st of each month
-     */
-    enabled: boolean;
-    recipients: Array<string> | null;
-    sections: Sections;
-    updatedAt?: string;
-};
-
-export type ShareOutputBodyWritable = {
-    grant: {
-        [key: string]: unknown;
-    };
-    packs: Array<{
-        [key: string]: unknown;
-    }> | null;
-    readOnly: boolean;
-};
-
 export type SimulationInputBodyWritable = {
     input: Input;
     source: string;
@@ -13664,90 +9697,6 @@ export type StatusOutputBodyWritable = {
     status: string;
 };
 
-export type StatusOutputBody1Writable = {
-    activeHolds: number;
-    anchorSequence: number;
-    bytesRaw: number;
-    bytesStored: number;
-    checkpointState: string;
-    configured: boolean;
-    enabled: boolean;
-    events: number;
-    headHash: string;
-    headSequence: number;
-    lastSealedAt?: string;
-    lastTimestampedAt?: string;
-    pendingJobs: number;
-    restoring: boolean;
-    segments: number;
-};
-
-export type StorageOutputBodyWritable = {
-    asOf: string;
-    complete: boolean;
-    coverage: string;
-    currency?: string;
-    estimated: boolean;
-    gigabyteBytes: number;
-    governanceLiftAvailable: boolean;
-    nextCursor?: string;
-    priceSource?: string;
-    pricesAsOf?: string;
-    pricingAvailable: boolean;
-    region: string;
-    scanned: number;
-    source: string;
-    tiers: Array<LedgerStorageTier> | null;
-};
-
-export type TasksOutputBodyWritable = {
-    items: Array<{
-        [key: string]: unknown;
-    }> | null;
-    nextCursor?: string;
-};
-
-export type TemplatesOutputBodyWritable = {
-    templates: Array<JudgeTemplate> | null;
-};
-
-export type TestCredentialInputBodyWritable = {
-    /**
-     * Defaults to the credential's default model
-     */
-    model?: string;
-};
-
-export type TestCredentialOutputBodyWritable = {
-    error?: string;
-    latencyMs: number;
-    model: string;
-    ok: boolean;
-};
-
-export type TestEvaluatorInputBodyWritable = {
-    evaluator: EvaluatorBodyWritable;
-    sessionId?: string;
-    spanId?: string;
-    traceId?: string;
-    variables?: {
-        [key: string]: unknown;
-    };
-};
-
-export type TestEvaluatorOutputBodyWritable = {
-    error?: string;
-    fields: {
-        [key: string]: unknown;
-    };
-    result: EvaluationResult;
-};
-
-export type TestOutputBodyWritable = {
-    deliveryId: string;
-    signal: string;
-};
-
 export type TimeseriesOutputBodyWritable = {
     bucket: string;
     points: Array<TimeseriesPointDto> | null;
@@ -13756,15 +9705,6 @@ export type TimeseriesOutputBodyWritable = {
 export type ToolsDtoWritable = {
     bucketMs: number;
     tools: Array<ToolStatsDto> | null;
-};
-
-export type TopicsOutputBodyWritable = {
-    /**
-     * Labels drawn from what people asked are hidden from callers who cannot read content
-     */
-    contentRestricted: boolean;
-    run: TopicRunDto;
-    topics: Array<TopicDto> | null;
 };
 
 export type TraceCategoryCountsBodyWritable = {
@@ -13812,32 +9752,6 @@ export type TransferOwnershipInputBodyWritable = {
     userId: string;
 };
 
-export type TrustOutputBodyWritable = {
-    description: string;
-    disclaimer: string;
-    gatedDocuments: Array<{
-        [key: string]: string;
-    }> | null;
-    sections: {
-        [key: string]: unknown;
-    };
-    slug: string;
-    title: string;
-};
-
-export type TrustWriteInputBodyWritable = {
-    data: {
-        [key: string]: unknown;
-    };
-    version: number;
-};
-
-export type UnregisteredOutputBodyWritable = {
-    items: Array<{
-        [key: string]: unknown;
-    }> | null;
-};
-
 export type UpdateAppInputBodyWritable = {
     /**
      * Default branch (omit to leave unchanged)
@@ -13850,41 +9764,8 @@ export type UpdateAppInputBodyWritable = {
     repoUrl?: string;
 };
 
-export type UpdateBrandingInputBodyWritable = {
-    /**
-     * #rrggbb; empty clears it
-     */
-    accentColor?: string;
-    /**
-     * Empty clears it
-     */
-    displayName?: string;
-    /**
-     * IANA zone such as Europe/London; empty means UTC
-     */
-    timezone?: string;
-};
-
 export type UpdateChannelInputBodyWritable = {
     name: string;
-};
-
-export type UpdateCommentInputBodyWritable = {
-    body?: string;
-    resolved?: boolean;
-};
-
-export type UpdateConfigInputBodyWritable = {
-    archived?: boolean;
-    description?: string;
-};
-
-export type UpdateCredentialInputBodyWritable = {
-    apiKey?: string;
-    baseUrl?: string;
-    defaultModel?: string;
-    embeddingModel?: string;
-    name?: string;
 };
 
 export type UpdateDashboardInputBodyWritable = {
@@ -13908,14 +9789,6 @@ export type UpdateDashboardInputBodyWritable = {
     workspaceId?: string;
 };
 
-export type UpdateDatasetInputBodyWritable = {
-    description?: string;
-    metadata?: {
-        [key: string]: unknown;
-    };
-    name?: string;
-};
-
 export type UpdateDestinationInputBodyWritable = {
     huggingFace?: DatasetExportHuggingFaceConfig;
     name?: string;
@@ -13926,6 +9799,17 @@ export type UpdateDestinationInputBodyWritable = {
 export type UpdateEnvironmentInputBodyWritable = {
     color?: string;
     isProduction?: boolean;
+    name?: string;
+};
+
+export type UpdateIngestRuleInputBodyWritable = {
+    action?: 'drop' | 'sample';
+    enabled?: boolean;
+    keepPercent?: number;
+    /**
+     * Replaces the whole match
+     */
+    match?: RuleMatch;
     name?: string;
 };
 
@@ -13951,7 +9835,7 @@ export type UpdateInputBody1Writable = {
     destination?: string;
     destinationType?: 'email' | 'webhook';
     enabled?: boolean;
-    metric?: 'error_count' | 'error_rate' | 'latency_ms' | 'cost_usd' | 'lifecycle_open' | 'monitor_failed' | 'outcome_failed' | 'crash_free_rate' | 'tokens' | 'tool_failure_rate' | 'refusal_rate' | 'score';
+    metric?: 'error_count' | 'error_rate' | 'latency_ms' | 'cost_usd' | 'lifecycle_open' | 'outcome_failed' | 'crash_free_rate' | 'tokens' | 'tool_failure_rate' | 'refusal_rate' | 'score';
     mode?: 'threshold' | 'anomaly';
     name?: string;
     noDataPolicy?: 'ok' | 'keep' | 'alert';
@@ -13971,38 +9855,12 @@ export type UpdateInputBody1Writable = {
     warningThreshold?: number;
 };
 
-export type UpdateInputBody2Writable = {
-    active?: boolean;
-    endpointUrl?: string;
-    eventTypeFilter?: Array<string>;
-    /**
-     * Replaces the stored header map. Never returned.
-     */
-    headers?: {
-        [key: string]: string;
-    };
-    name?: string;
-    serviceName?: string;
-    signals?: Array<string>;
-};
-
-export type UpdateInsightInputBodyWritable = {
-    status: 'open' | 'acknowledged' | 'ignored' | 'resolved';
-};
-
 export type UpdateMemberRoleInputBodyWritable = {
     /**
      * Required when the role becomes client
      */
     appIds?: Array<string> | null;
     role: 'user' | 'admin' | 'owner' | 'client';
-};
-
-export type UpdateMonitorInputBodyWritable = {
-    /**
-     * Mute stops missed-run tracking and monitor_failed alerts
-     */
-    muted?: boolean;
 };
 
 export type UpdateOrganizationInputBodyWritable = {
@@ -14023,29 +9881,6 @@ export type UpdateProfileInputBodyWritable = {
     lastName?: string;
 };
 
-export type UpdatePromptInputBodyWritable = {
-    description?: string;
-    tags?: Array<string> | null;
-};
-
-export type UpdateReportInputBodyWritable = {
-    /**
-     * Markdown, at most 5000 characters
-     */
-    note?: string;
-    /**
-     * sent marks the report delivered without email, for share links and in-app reading
-     */
-    status?: 'sent';
-};
-
-export type UpdateSavedQueryInputBodyWritable = {
-    description?: string;
-    name?: string;
-    shared?: boolean;
-    sql?: string;
-};
-
 export type UpdateSavedViewInputBodyWritable = {
     name?: string;
     query?: string;
@@ -14058,18 +9893,6 @@ export type UpdateScoreInputBodyWritable = {
      * A new number, boolean or string of the same type
      */
     value?: unknown;
-};
-
-export type UpdateSettingsInputBodyWritable = {
-    autoSend: boolean;
-    enabled: boolean;
-    recipients: Array<string> | null;
-    /**
-     * reliability, failures, latency, spend, outcomes, changes; an omitted section stays on
-     */
-    sections?: {
-        [key: string]: boolean;
-    };
 };
 
 export type UsageDtoWritable = {
@@ -14092,11 +9915,6 @@ export type UsageDtoWritable = {
     trialEndsAt: string | null;
     used: number;
     workflowCases?: WorkflowCaseUsage;
-};
-
-export type UsageOutputBodyWritable = {
-    since: string;
-    versions: Array<PromptUsage> | null;
 };
 
 export type UserOrgDtoWritable = {
@@ -14123,23 +9941,12 @@ export type ValidateOutputBodyWritable = {
     status: 'valid' | 'invalid';
 };
 
-export type VerifyOutputBodyWritable = {
-    events: number;
-    segmentId: string;
-    valid: boolean;
-    verifiedAt: string;
-};
-
 export type VerifyResultWritable = {
     actual?: string;
     brokenAtSeq?: number;
     count: number;
     expected?: string;
     ok: boolean;
-};
-
-export type VersionsOutputBodyWritable = {
-    versions: Array<DatasetVersionDto> | null;
 };
 
 export type ViewsOutputBodyWritable = {
@@ -14230,29 +10037,8 @@ export type WorkspaceTimelineOutputBodyWritable = {
     events: Array<ActivityRecord> | null;
 };
 
-export type WriteInputBodyWritable = {
-    data: {
-        [key: string]: unknown;
-    };
-    id?: string;
-    state?: string;
-};
-
-export type WriteOutputBodyWritable = {
-    accessToken?: string;
-    createdAt: string;
-    data: {
-        [key: string]: unknown;
-    };
-    id: string;
-    kind: string;
-    state: string;
-    updatedAt: string;
-    version: number;
-};
-
 export type AccessRequestCreateData = {
-    body: CreateInputBody5Writable;
+    body: CreateInputBody4Writable;
     headers?: {
         'CF-Connecting-IP'?: string;
         'X-Forwarded-For'?: string;
@@ -15640,281 +11426,6 @@ export type AnalyticsTimeseriesResponses = {
 
 export type AnalyticsTimeseriesResponse = AnalyticsTimeseriesResponses[keyof AnalyticsTimeseriesResponses];
 
-export type AnnotationQueuesListData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/annotation-queues';
-};
-
-export type AnnotationQueuesListErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AnnotationQueuesListError = AnnotationQueuesListErrors[keyof AnnotationQueuesListErrors];
-
-export type AnnotationQueuesListResponses = {
-    /**
-     * OK
-     */
-    200: QueuesOutputBody;
-};
-
-export type AnnotationQueuesListResponse = AnnotationQueuesListResponses[keyof AnnotationQueuesListResponses];
-
-export type AnnotationQueuesCreateData = {
-    body: QueueBodyWritable;
-    path?: never;
-    query?: never;
-    url: '/annotation-queues';
-};
-
-export type AnnotationQueuesCreateErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AnnotationQueuesCreateError = AnnotationQueuesCreateErrors[keyof AnnotationQueuesCreateErrors];
-
-export type AnnotationQueuesCreateResponses = {
-    /**
-     * OK
-     */
-    200: QueueDto;
-};
-
-export type AnnotationQueuesCreateResponse = AnnotationQueuesCreateResponses[keyof AnnotationQueuesCreateResponses];
-
-export type AnnotationQueuesDeleteData = {
-    body?: never;
-    path: {
-        queueId: string;
-    };
-    query?: never;
-    url: '/annotation-queues/{queueId}';
-};
-
-export type AnnotationQueuesDeleteErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AnnotationQueuesDeleteError = AnnotationQueuesDeleteErrors[keyof AnnotationQueuesDeleteErrors];
-
-export type AnnotationQueuesDeleteResponses = {
-    /**
-     * No Content
-     */
-    204: void;
-};
-
-export type AnnotationQueuesDeleteResponse = AnnotationQueuesDeleteResponses[keyof AnnotationQueuesDeleteResponses];
-
-export type AnnotationQueuesGetData = {
-    body?: never;
-    path: {
-        queueId: string;
-    };
-    query?: never;
-    url: '/annotation-queues/{queueId}';
-};
-
-export type AnnotationQueuesGetErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AnnotationQueuesGetError = AnnotationQueuesGetErrors[keyof AnnotationQueuesGetErrors];
-
-export type AnnotationQueuesGetResponses = {
-    /**
-     * OK
-     */
-    200: QueueDto;
-};
-
-export type AnnotationQueuesGetResponse = AnnotationQueuesGetResponses[keyof AnnotationQueuesGetResponses];
-
-export type AnnotationQueuesUpdateData = {
-    body: QueueBodyWritable;
-    path: {
-        queueId: string;
-    };
-    query?: never;
-    url: '/annotation-queues/{queueId}';
-};
-
-export type AnnotationQueuesUpdateErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AnnotationQueuesUpdateError = AnnotationQueuesUpdateErrors[keyof AnnotationQueuesUpdateErrors];
-
-export type AnnotationQueuesUpdateResponses = {
-    /**
-     * OK
-     */
-    200: QueueDto;
-};
-
-export type AnnotationQueuesUpdateResponse = AnnotationQueuesUpdateResponses[keyof AnnotationQueuesUpdateResponses];
-
-export type AnnotationQueuesItemsData = {
-    body?: never;
-    path: {
-        queueId: string;
-    };
-    query?: {
-        /**
-         * pending or completed; empty lists both
-         */
-        status?: string;
-        limit?: number;
-        offset?: number;
-    };
-    url: '/annotation-queues/{queueId}/items';
-};
-
-export type AnnotationQueuesItemsErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AnnotationQueuesItemsError = AnnotationQueuesItemsErrors[keyof AnnotationQueuesItemsErrors];
-
-export type AnnotationQueuesItemsResponses = {
-    /**
-     * OK
-     */
-    200: ItemsOutputBody;
-};
-
-export type AnnotationQueuesItemsResponse = AnnotationQueuesItemsResponses[keyof AnnotationQueuesItemsResponses];
-
-export type AnnotationQueuesAddItemsData = {
-    body: AddItemsInputBodyWritable;
-    path: {
-        queueId: string;
-    };
-    query?: never;
-    url: '/annotation-queues/{queueId}/items';
-};
-
-export type AnnotationQueuesAddItemsErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AnnotationQueuesAddItemsError = AnnotationQueuesAddItemsErrors[keyof AnnotationQueuesAddItemsErrors];
-
-export type AnnotationQueuesAddItemsResponses = {
-    /**
-     * OK
-     */
-    200: AddItemsOutputBody;
-};
-
-export type AnnotationQueuesAddItemsResponse = AnnotationQueuesAddItemsResponses[keyof AnnotationQueuesAddItemsResponses];
-
-export type AnnotationQueuesRemoveItemData = {
-    body?: never;
-    path: {
-        queueId: string;
-        itemId: string;
-    };
-    query?: never;
-    url: '/annotation-queues/{queueId}/items/{itemId}';
-};
-
-export type AnnotationQueuesRemoveItemErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AnnotationQueuesRemoveItemError = AnnotationQueuesRemoveItemErrors[keyof AnnotationQueuesRemoveItemErrors];
-
-export type AnnotationQueuesRemoveItemResponses = {
-    /**
-     * No Content
-     */
-    204: void;
-};
-
-export type AnnotationQueuesRemoveItemResponse = AnnotationQueuesRemoveItemResponses[keyof AnnotationQueuesRemoveItemResponses];
-
-export type AnnotationQueuesReviewData = {
-    body: ReviewInputBodyWritable;
-    path: {
-        queueId: string;
-        itemId: string;
-    };
-    query?: never;
-    url: '/annotation-queues/{queueId}/items/{itemId}/review';
-};
-
-export type AnnotationQueuesReviewErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AnnotationQueuesReviewError = AnnotationQueuesReviewErrors[keyof AnnotationQueuesReviewErrors];
-
-export type AnnotationQueuesReviewResponses = {
-    /**
-     * OK
-     */
-    200: ReviewOutputBody;
-};
-
-export type AnnotationQueuesReviewResponse = AnnotationQueuesReviewResponses[keyof AnnotationQueuesReviewResponses];
-
-export type AnnotationQueuesNextData = {
-    body?: never;
-    path: {
-        queueId: string;
-    };
-    query?: never;
-    url: '/annotation-queues/{queueId}/next';
-};
-
-export type AnnotationQueuesNextErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AnnotationQueuesNextError = AnnotationQueuesNextErrors[keyof AnnotationQueuesNextErrors];
-
-export type AnnotationQueuesNextResponses = {
-    /**
-     * OK
-     */
-    200: NextOutputBody;
-};
-
-export type AnnotationQueuesNextResponse = AnnotationQueuesNextResponses[keyof AnnotationQueuesNextResponses];
-
 export type ApiKeysClaimData = {
     body?: never;
     path: {
@@ -16073,114 +11584,6 @@ export type AppsUpdateResponses = {
 
 export type AppsUpdateResponse = AppsUpdateResponses[keyof AppsUpdateResponses];
 
-export type BrandingAppsUpdateData = {
-    body: AppBrandingInputBodyWritable;
-    path: {
-        appId: string;
-    };
-    query?: never;
-    url: '/apps/{appId}/branding';
-};
-
-export type BrandingAppsUpdateErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type BrandingAppsUpdateError = BrandingAppsUpdateErrors[keyof BrandingAppsUpdateErrors];
-
-export type BrandingAppsUpdateResponses = {
-    /**
-     * OK
-     */
-    200: AppBrandingDto;
-};
-
-export type BrandingAppsUpdateResponse = BrandingAppsUpdateResponses[keyof BrandingAppsUpdateResponses];
-
-export type BrandingAppsLogoDeleteData = {
-    body?: never;
-    path: {
-        appId: string;
-    };
-    query?: never;
-    url: '/apps/{appId}/branding/logo';
-};
-
-export type BrandingAppsLogoDeleteErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type BrandingAppsLogoDeleteError = BrandingAppsLogoDeleteErrors[keyof BrandingAppsLogoDeleteErrors];
-
-export type BrandingAppsLogoDeleteResponses = {
-    /**
-     * OK
-     */
-    200: LogoStatusOutputBody;
-};
-
-export type BrandingAppsLogoDeleteResponse = BrandingAppsLogoDeleteResponses[keyof BrandingAppsLogoDeleteResponses];
-
-export type BrandingAppsLogoGetData = {
-    body?: never;
-    path: {
-        appId: string;
-    };
-    query?: never;
-    url: '/apps/{appId}/branding/logo';
-};
-
-export type BrandingAppsLogoGetErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type BrandingAppsLogoGetError = BrandingAppsLogoGetErrors[keyof BrandingAppsLogoGetErrors];
-
-export type BrandingAppsLogoGetResponses = {
-    /**
-     * OK
-     */
-    200: string;
-};
-
-export type BrandingAppsLogoGetResponse = BrandingAppsLogoGetResponses[keyof BrandingAppsLogoGetResponses];
-
-export type BrandingAppsLogoPutData = {
-    body: Blob | File;
-    path: {
-        appId: string;
-    };
-    query?: never;
-    url: '/apps/{appId}/branding/logo';
-};
-
-export type BrandingAppsLogoPutErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type BrandingAppsLogoPutError = BrandingAppsLogoPutErrors[keyof BrandingAppsLogoPutErrors];
-
-export type BrandingAppsLogoPutResponses = {
-    /**
-     * OK
-     */
-    200: LogoStatusOutputBody;
-};
-
-export type BrandingAppsLogoPutResponse = BrandingAppsLogoPutResponses[keyof BrandingAppsLogoPutResponses];
-
 export type ChannelsListData = {
     body?: never;
     path: {
@@ -16319,113 +11722,115 @@ export type ChannelsUpdateResponses = {
 
 export type ChannelsUpdateResponse = ChannelsUpdateResponses[keyof ChannelsUpdateResponses];
 
-export type ReportsSettingsGetData = {
+export type IngestRulesListData = {
     body?: never;
     path: {
         appId: string;
     };
     query?: never;
-    url: '/apps/{appId}/report-settings';
+    url: '/apps/{appId}/ingest-rules';
 };
 
-export type ReportsSettingsGetErrors = {
+export type IngestRulesListErrors = {
     /**
      * Error
      */
     default: ErrorModel;
 };
 
-export type ReportsSettingsGetError = ReportsSettingsGetErrors[keyof ReportsSettingsGetErrors];
+export type IngestRulesListError = IngestRulesListErrors[keyof IngestRulesListErrors];
 
-export type ReportsSettingsGetResponses = {
+export type IngestRulesListResponses = {
     /**
      * OK
      */
-    200: SettingsDto;
+    200: IngestRulesOutputBody;
 };
 
-export type ReportsSettingsGetResponse = ReportsSettingsGetResponses[keyof ReportsSettingsGetResponses];
+export type IngestRulesListResponse = IngestRulesListResponses[keyof IngestRulesListResponses];
 
-export type ReportsSettingsUpdateData = {
-    body: UpdateSettingsInputBodyWritable;
+export type IngestRulesCreateData = {
+    body: CreateIngestRuleInputBodyWritable;
     path: {
         appId: string;
     };
     query?: never;
-    url: '/apps/{appId}/report-settings';
+    url: '/apps/{appId}/ingest-rules';
 };
 
-export type ReportsSettingsUpdateErrors = {
+export type IngestRulesCreateErrors = {
     /**
      * Error
      */
     default: ErrorModel;
 };
 
-export type ReportsSettingsUpdateError = ReportsSettingsUpdateErrors[keyof ReportsSettingsUpdateErrors];
+export type IngestRulesCreateError = IngestRulesCreateErrors[keyof IngestRulesCreateErrors];
 
-export type ReportsSettingsUpdateResponses = {
+export type IngestRulesCreateResponses = {
     /**
-     * OK
+     * Created
      */
-    200: SettingsDto;
+    201: IngestRuleDto;
 };
 
-export type ReportsSettingsUpdateResponse = ReportsSettingsUpdateResponses[keyof ReportsSettingsUpdateResponses];
+export type IngestRulesCreateResponse = IngestRulesCreateResponses[keyof IngestRulesCreateResponses];
 
-export type ReportsGenerateData = {
-    body: GenerateInputBodyWritable;
-    path: {
-        appId: string;
-    };
-    query?: never;
-    url: '/apps/{appId}/reports';
-};
-
-export type ReportsGenerateErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type ReportsGenerateError = ReportsGenerateErrors[keyof ReportsGenerateErrors];
-
-export type ReportsGenerateResponses = {
-    /**
-     * OK
-     */
-    200: ReportDto;
-};
-
-export type ReportsGenerateResponse = ReportsGenerateResponses[keyof ReportsGenerateResponses];
-
-export type ArchiveFetchStatusData = {
+export type IngestRulesDeleteData = {
     body?: never;
     path: {
-        jobId: string;
+        appId: string;
+        ruleId: string;
     };
     query?: never;
-    url: '/archive-fetches/{jobId}';
+    url: '/apps/{appId}/ingest-rules/{ruleId}';
 };
 
-export type ArchiveFetchStatusErrors = {
+export type IngestRulesDeleteErrors = {
     /**
      * Error
      */
     default: ErrorModel;
 };
 
-export type ArchiveFetchStatusError = ArchiveFetchStatusErrors[keyof ArchiveFetchStatusErrors];
+export type IngestRulesDeleteError = IngestRulesDeleteErrors[keyof IngestRulesDeleteErrors];
 
-export type ArchiveFetchStatusResponses = {
+export type IngestRulesDeleteResponses = {
     /**
      * OK
      */
-    200: FetchStatusOutputBody;
+    200: DeleteIngestRuleOutputBody;
 };
 
-export type ArchiveFetchStatusResponse = ArchiveFetchStatusResponses[keyof ArchiveFetchStatusResponses];
+export type IngestRulesDeleteResponse = IngestRulesDeleteResponses[keyof IngestRulesDeleteResponses];
+
+export type IngestRulesUpdateData = {
+    body: UpdateIngestRuleInputBodyWritable;
+    path: {
+        appId: string;
+        ruleId: string;
+    };
+    query?: never;
+    url: '/apps/{appId}/ingest-rules/{ruleId}';
+};
+
+export type IngestRulesUpdateErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type IngestRulesUpdateError = IngestRulesUpdateErrors[keyof IngestRulesUpdateErrors];
+
+export type IngestRulesUpdateResponses = {
+    /**
+     * OK
+     */
+    200: IngestRuleDto;
+};
+
+export type IngestRulesUpdateResponse = IngestRulesUpdateResponses[keyof IngestRulesUpdateResponses];
 
 export type AttachmentsListData = {
     body?: never;
@@ -16527,7 +11932,7 @@ export type AuditListResponses = {
     /**
      * OK
      */
-    200: ListOutputBody3;
+    200: ListOutputBody2;
 };
 
 export type AuditListResponse = AuditListResponses[keyof AuditListResponses];
@@ -16556,2598 +11961,6 @@ export type AuditVerifyResponses = {
 };
 
 export type AuditVerifyResponse = AuditVerifyResponses[keyof AuditVerifyResponses];
-
-export type AudittrailGetData = {
-    body?: never;
-    path?: never;
-    query?: {
-        /**
-         * Window start (RFC3339); defaults to 24h before until
-         */
-        since?: string;
-        /**
-         * Window end (RFC3339); defaults to now
-         */
-        until?: string;
-        /**
-         * Restrict to a single trace
-         */
-        traceId?: string;
-        /**
-         * Max rows (default 1000, max 10000)
-         */
-        limit?: number;
-    };
-    url: '/audit-trail';
-};
-
-export type AudittrailGetErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AudittrailGetError = AudittrailGetErrors[keyof AudittrailGetErrors];
-
-export type AudittrailGetResponses = {
-    /**
-     * OK
-     */
-    200: GetOutputBody;
-};
-
-export type AudittrailGetResponse = AudittrailGetResponses[keyof AudittrailGetResponses];
-
-export type AuditProductAccessLogData = {
-    body?: never;
-    path?: never;
-    query?: {
-        limit?: number;
-        cursor?: string;
-    };
-    url: '/audit/access-log';
-};
-
-export type AuditProductAccessLogErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditProductAccessLogError = AuditProductAccessLogErrors[keyof AuditProductAccessLogErrors];
-
-export type AuditProductAccessLogResponses = {
-    /**
-     * OK
-     */
-    200: AccessLogOutputBody;
-};
-
-export type AuditProductAccessLogResponse = AuditProductAccessLogResponses[keyof AuditProductAccessLogResponses];
-
-export type AuditProductAgentsListData = {
-    body?: never;
-    path?: never;
-    query?: {
-        limit?: number;
-        cursor?: string;
-    };
-    url: '/audit/agents';
-};
-
-export type AuditProductAgentsListErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditProductAgentsListError = AuditProductAgentsListErrors[keyof AuditProductAgentsListErrors];
-
-export type AuditProductAgentsListResponses = {
-    /**
-     * OK
-     */
-    200: ListOutputBody4;
-};
-
-export type AuditProductAgentsListResponse = AuditProductAgentsListResponses[keyof AuditProductAgentsListResponses];
-
-export type AuditProductAgentsCreateData = {
-    body: WriteInputBodyWritable;
-    path?: never;
-    query?: never;
-    url: '/audit/agents';
-};
-
-export type AuditProductAgentsCreateErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditProductAgentsCreateError = AuditProductAgentsCreateErrors[keyof AuditProductAgentsCreateErrors];
-
-export type AuditProductAgentsCreateResponses = {
-    /**
-     * OK
-     */
-    200: WriteOutputBody;
-};
-
-export type AuditProductAgentsCreateResponse = AuditProductAgentsCreateResponses[keyof AuditProductAgentsCreateResponses];
-
-export type AuditProductAgentsGetData = {
-    body?: never;
-    path: {
-        id: string;
-    };
-    query?: never;
-    url: '/audit/agents/{id}';
-};
-
-export type AuditProductAgentsGetErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditProductAgentsGetError = AuditProductAgentsGetErrors[keyof AuditProductAgentsGetErrors];
-
-export type AuditProductAgentsGetResponses = {
-    /**
-     * OK
-     */
-    200: ComplianceRecord;
-};
-
-export type AuditProductAgentsGetResponse = AuditProductAgentsGetResponses[keyof AuditProductAgentsGetResponses];
-
-export type AuditProductAgentsUpdateData = {
-    body: PatchInputBodyWritable;
-    path: {
-        id: string;
-    };
-    query?: never;
-    url: '/audit/agents/{id}';
-};
-
-export type AuditProductAgentsUpdateErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditProductAgentsUpdateError = AuditProductAgentsUpdateErrors[keyof AuditProductAgentsUpdateErrors];
-
-export type AuditProductAgentsUpdateResponses = {
-    /**
-     * OK
-     */
-    200: ComplianceRecord;
-};
-
-export type AuditProductAgentsUpdateResponse = AuditProductAgentsUpdateResponses[keyof AuditProductAgentsUpdateResponses];
-
-export type AuditProductAgentsChangesData = {
-    body?: never;
-    path: {
-        id: string;
-    };
-    query?: {
-        before?: number;
-        limit?: number;
-    };
-    url: '/audit/agents/{id}/changes';
-};
-
-export type AuditProductAgentsChangesErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditProductAgentsChangesError = AuditProductAgentsChangesErrors[keyof AuditProductAgentsChangesErrors];
-
-export type AuditProductAgentsChangesResponses = {
-    /**
-     * OK
-     */
-    200: ChangesOutputBody;
-};
-
-export type AuditProductAgentsChangesResponse = AuditProductAgentsChangesResponses[keyof AuditProductAgentsChangesResponses];
-
-export type AuditProductAgentPolicyData = {
-    body?: never;
-    path: {
-        id: string;
-    };
-    query?: never;
-    url: '/audit/agents/{id}/policy';
-};
-
-export type AuditProductAgentPolicyErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditProductAgentPolicyError = AuditProductAgentPolicyErrors[keyof AuditProductAgentPolicyErrors];
-
-export type AuditProductAgentPolicyResponses = {
-    /**
-     * OK
-     */
-    200: PolicyOutputBody;
-};
-
-export type AuditProductAgentPolicyResponse = AuditProductAgentPolicyResponses[keyof AuditProductAgentPolicyResponses];
-
-export type AuditProductAgentPolicyCheckData = {
-    body: PolicyCheckInputBodyWritable;
-    path: {
-        id: string;
-    };
-    query?: never;
-    url: '/audit/agents/{id}/policy/check';
-};
-
-export type AuditProductAgentPolicyCheckErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditProductAgentPolicyCheckError = AuditProductAgentPolicyCheckErrors[keyof AuditProductAgentPolicyCheckErrors];
-
-export type AuditProductAgentPolicyCheckResponses = {
-    /**
-     * OK
-     */
-    200: PolicyOutputBody;
-};
-
-export type AuditProductAgentPolicyCheckResponse = AuditProductAgentPolicyCheckResponses[keyof AuditProductAgentPolicyCheckResponses];
-
-export type AuditProductAgentsResumeData = {
-    body: ComplianceActionBodyWritable;
-    path: {
-        id: string;
-    };
-    query?: never;
-    url: '/audit/agents/{id}/resume';
-};
-
-export type AuditProductAgentsResumeErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditProductAgentsResumeError = AuditProductAgentsResumeErrors[keyof AuditProductAgentsResumeErrors];
-
-export type AuditProductAgentsResumeResponses = {
-    /**
-     * OK
-     */
-    200: ComplianceRecord;
-};
-
-export type AuditProductAgentsResumeResponse = AuditProductAgentsResumeResponses[keyof AuditProductAgentsResumeResponses];
-
-export type AuditProductAgentsSuspendData = {
-    body: ComplianceActionBodyWritable;
-    path: {
-        id: string;
-    };
-    query?: never;
-    url: '/audit/agents/{id}/suspend';
-};
-
-export type AuditProductAgentsSuspendErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditProductAgentsSuspendError = AuditProductAgentsSuspendErrors[keyof AuditProductAgentsSuspendErrors];
-
-export type AuditProductAgentsSuspendResponses = {
-    /**
-     * OK
-     */
-    200: ComplianceRecord;
-};
-
-export type AuditProductAgentsSuspendResponse = AuditProductAgentsSuspendResponses[keyof AuditProductAgentsSuspendResponses];
-
-export type AuditProductAssessmentsListData = {
-    body?: never;
-    path?: never;
-    query?: {
-        limit?: number;
-        cursor?: string;
-    };
-    url: '/audit/assessments';
-};
-
-export type AuditProductAssessmentsListErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditProductAssessmentsListError = AuditProductAssessmentsListErrors[keyof AuditProductAssessmentsListErrors];
-
-export type AuditProductAssessmentsListResponses = {
-    /**
-     * OK
-     */
-    200: ListOutputBody;
-};
-
-export type AuditProductAssessmentsListResponse = AuditProductAssessmentsListResponses[keyof AuditProductAssessmentsListResponses];
-
-export type AuditProductAssessmentsCreateData = {
-    body: WriteInputBodyWritable;
-    path?: never;
-    query?: never;
-    url: '/audit/assessments';
-};
-
-export type AuditProductAssessmentsCreateErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditProductAssessmentsCreateError = AuditProductAssessmentsCreateErrors[keyof AuditProductAssessmentsCreateErrors];
-
-export type AuditProductAssessmentsCreateResponses = {
-    /**
-     * OK
-     */
-    200: WriteOutputBody;
-};
-
-export type AuditProductAssessmentsCreateResponse = AuditProductAssessmentsCreateResponses[keyof AuditProductAssessmentsCreateResponses];
-
-export type AuditProductAssessmentsGetData = {
-    body?: never;
-    path: {
-        id: string;
-    };
-    query?: never;
-    url: '/audit/assessments/{id}';
-};
-
-export type AuditProductAssessmentsGetErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditProductAssessmentsGetError = AuditProductAssessmentsGetErrors[keyof AuditProductAssessmentsGetErrors];
-
-export type AuditProductAssessmentsGetResponses = {
-    /**
-     * OK
-     */
-    200: ComplianceRecord;
-};
-
-export type AuditProductAssessmentsGetResponse = AuditProductAssessmentsGetResponses[keyof AuditProductAssessmentsGetResponses];
-
-export type AuditProductAssessmentsUpdateData = {
-    body: PatchInputBodyWritable;
-    path: {
-        id: string;
-    };
-    query?: never;
-    url: '/audit/assessments/{id}';
-};
-
-export type AuditProductAssessmentsUpdateErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditProductAssessmentsUpdateError = AuditProductAssessmentsUpdateErrors[keyof AuditProductAssessmentsUpdateErrors];
-
-export type AuditProductAssessmentsUpdateResponses = {
-    /**
-     * OK
-     */
-    200: ComplianceRecord;
-};
-
-export type AuditProductAssessmentsUpdateResponse = AuditProductAssessmentsUpdateResponses[keyof AuditProductAssessmentsUpdateResponses];
-
-export type AuditProductAssessmentsApproveData = {
-    body: ComplianceActionBodyWritable;
-    path: {
-        id: string;
-    };
-    query?: never;
-    url: '/audit/assessments/{id}/approve';
-};
-
-export type AuditProductAssessmentsApproveErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditProductAssessmentsApproveError = AuditProductAssessmentsApproveErrors[keyof AuditProductAssessmentsApproveErrors];
-
-export type AuditProductAssessmentsApproveResponses = {
-    /**
-     * OK
-     */
-    200: ComplianceRecord;
-};
-
-export type AuditProductAssessmentsApproveResponse = AuditProductAssessmentsApproveResponses[keyof AuditProductAssessmentsApproveResponses];
-
-export type AuditProductAuditorGrantsListData = {
-    body?: never;
-    path?: never;
-    query?: {
-        limit?: number;
-        cursor?: string;
-    };
-    url: '/audit/auditor-grants';
-};
-
-export type AuditProductAuditorGrantsListErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditProductAuditorGrantsListError = AuditProductAuditorGrantsListErrors[keyof AuditProductAuditorGrantsListErrors];
-
-export type AuditProductAuditorGrantsListResponses = {
-    /**
-     * OK
-     */
-    200: ListOutputBody;
-};
-
-export type AuditProductAuditorGrantsListResponse = AuditProductAuditorGrantsListResponses[keyof AuditProductAuditorGrantsListResponses];
-
-export type AuditProductAuditorGrantsCreateData = {
-    body: WriteInputBodyWritable;
-    path?: never;
-    query?: never;
-    url: '/audit/auditor-grants';
-};
-
-export type AuditProductAuditorGrantsCreateErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditProductAuditorGrantsCreateError = AuditProductAuditorGrantsCreateErrors[keyof AuditProductAuditorGrantsCreateErrors];
-
-export type AuditProductAuditorGrantsCreateResponses = {
-    /**
-     * OK
-     */
-    200: WriteOutputBody;
-};
-
-export type AuditProductAuditorGrantsCreateResponse = AuditProductAuditorGrantsCreateResponses[keyof AuditProductAuditorGrantsCreateResponses];
-
-export type AuditProductAuditorGrantsGetData = {
-    body?: never;
-    path: {
-        id: string;
-    };
-    query?: never;
-    url: '/audit/auditor-grants/{id}';
-};
-
-export type AuditProductAuditorGrantsGetErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditProductAuditorGrantsGetError = AuditProductAuditorGrantsGetErrors[keyof AuditProductAuditorGrantsGetErrors];
-
-export type AuditProductAuditorGrantsGetResponses = {
-    /**
-     * OK
-     */
-    200: ComplianceRecord;
-};
-
-export type AuditProductAuditorGrantsGetResponse = AuditProductAuditorGrantsGetResponses[keyof AuditProductAuditorGrantsGetResponses];
-
-export type AuditProductAuditorGrantsUpdateData = {
-    body: PatchInputBodyWritable;
-    path: {
-        id: string;
-    };
-    query?: never;
-    url: '/audit/auditor-grants/{id}';
-};
-
-export type AuditProductAuditorGrantsUpdateErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditProductAuditorGrantsUpdateError = AuditProductAuditorGrantsUpdateErrors[keyof AuditProductAuditorGrantsUpdateErrors];
-
-export type AuditProductAuditorGrantsUpdateResponses = {
-    /**
-     * OK
-     */
-    200: ComplianceRecord;
-};
-
-export type AuditProductAuditorGrantsUpdateResponse = AuditProductAuditorGrantsUpdateResponses[keyof AuditProductAuditorGrantsUpdateResponses];
-
-export type AuditProductDestinationsListData = {
-    body?: never;
-    path?: never;
-    query?: {
-        limit?: number;
-        cursor?: string;
-    };
-    url: '/audit/destinations';
-};
-
-export type AuditProductDestinationsListErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditProductDestinationsListError = AuditProductDestinationsListErrors[keyof AuditProductDestinationsListErrors];
-
-export type AuditProductDestinationsListResponses = {
-    /**
-     * OK
-     */
-    200: ListOutputBody;
-};
-
-export type AuditProductDestinationsListResponse = AuditProductDestinationsListResponses[keyof AuditProductDestinationsListResponses];
-
-export type AuditProductDestinationsCreateData = {
-    body: WriteInputBodyWritable;
-    path?: never;
-    query?: never;
-    url: '/audit/destinations';
-};
-
-export type AuditProductDestinationsCreateErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditProductDestinationsCreateError = AuditProductDestinationsCreateErrors[keyof AuditProductDestinationsCreateErrors];
-
-export type AuditProductDestinationsCreateResponses = {
-    /**
-     * OK
-     */
-    200: WriteOutputBody;
-};
-
-export type AuditProductDestinationsCreateResponse = AuditProductDestinationsCreateResponses[keyof AuditProductDestinationsCreateResponses];
-
-export type AuditProductDestinationsGetData = {
-    body?: never;
-    path: {
-        id: string;
-    };
-    query?: never;
-    url: '/audit/destinations/{id}';
-};
-
-export type AuditProductDestinationsGetErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditProductDestinationsGetError = AuditProductDestinationsGetErrors[keyof AuditProductDestinationsGetErrors];
-
-export type AuditProductDestinationsGetResponses = {
-    /**
-     * OK
-     */
-    200: ComplianceRecord;
-};
-
-export type AuditProductDestinationsGetResponse = AuditProductDestinationsGetResponses[keyof AuditProductDestinationsGetResponses];
-
-export type AuditProductDestinationsUpdateData = {
-    body: PatchInputBodyWritable;
-    path: {
-        id: string;
-    };
-    query?: never;
-    url: '/audit/destinations/{id}';
-};
-
-export type AuditProductDestinationsUpdateErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditProductDestinationsUpdateError = AuditProductDestinationsUpdateErrors[keyof AuditProductDestinationsUpdateErrors];
-
-export type AuditProductDestinationsUpdateResponses = {
-    /**
-     * OK
-     */
-    200: ComplianceRecord;
-};
-
-export type AuditProductDestinationsUpdateResponse = AuditProductDestinationsUpdateResponses[keyof AuditProductDestinationsUpdateResponses];
-
-export type AuditProductDestinationsDeliverData = {
-    body: ComplianceActionBodyWritable;
-    path: {
-        id: string;
-    };
-    query?: never;
-    url: '/audit/destinations/{id}/deliver';
-};
-
-export type AuditProductDestinationsDeliverErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditProductDestinationsDeliverError = AuditProductDestinationsDeliverErrors[keyof AuditProductDestinationsDeliverErrors];
-
-export type AuditProductDestinationsDeliverResponses = {
-    /**
-     * OK
-     */
-    200: ComplianceRecord;
-};
-
-export type AuditProductDestinationsDeliverResponse = AuditProductDestinationsDeliverResponses[keyof AuditProductDestinationsDeliverResponses];
-
-export type AuditProductGrantsListData = {
-    body?: never;
-    path?: never;
-    query?: {
-        limit?: number;
-        cursor?: string;
-    };
-    url: '/audit/grants';
-};
-
-export type AuditProductGrantsListErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditProductGrantsListError = AuditProductGrantsListErrors[keyof AuditProductGrantsListErrors];
-
-export type AuditProductGrantsListResponses = {
-    /**
-     * OK
-     */
-    200: ListOutputBody;
-};
-
-export type AuditProductGrantsListResponse = AuditProductGrantsListResponses[keyof AuditProductGrantsListResponses];
-
-export type AuditProductGrantsCreateData = {
-    body: WriteInputBodyWritable;
-    path?: never;
-    query?: never;
-    url: '/audit/grants';
-};
-
-export type AuditProductGrantsCreateErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditProductGrantsCreateError = AuditProductGrantsCreateErrors[keyof AuditProductGrantsCreateErrors];
-
-export type AuditProductGrantsCreateResponses = {
-    /**
-     * OK
-     */
-    200: WriteOutputBody;
-};
-
-export type AuditProductGrantsCreateResponse = AuditProductGrantsCreateResponses[keyof AuditProductGrantsCreateResponses];
-
-export type AuditProductGrantsGetData = {
-    body?: never;
-    path: {
-        id: string;
-    };
-    query?: never;
-    url: '/audit/grants/{id}';
-};
-
-export type AuditProductGrantsGetErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditProductGrantsGetError = AuditProductGrantsGetErrors[keyof AuditProductGrantsGetErrors];
-
-export type AuditProductGrantsGetResponses = {
-    /**
-     * OK
-     */
-    200: ComplianceRecord;
-};
-
-export type AuditProductGrantsGetResponse = AuditProductGrantsGetResponses[keyof AuditProductGrantsGetResponses];
-
-export type AuditProductGrantsUpdateData = {
-    body: PatchInputBodyWritable;
-    path: {
-        id: string;
-    };
-    query?: never;
-    url: '/audit/grants/{id}';
-};
-
-export type AuditProductGrantsUpdateErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditProductGrantsUpdateError = AuditProductGrantsUpdateErrors[keyof AuditProductGrantsUpdateErrors];
-
-export type AuditProductGrantsUpdateResponses = {
-    /**
-     * OK
-     */
-    200: ComplianceRecord;
-};
-
-export type AuditProductGrantsUpdateResponse = AuditProductGrantsUpdateResponses[keyof AuditProductGrantsUpdateResponses];
-
-export type AuditHoldsListData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/audit/holds';
-};
-
-export type AuditHoldsListErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditHoldsListError = AuditHoldsListErrors[keyof AuditHoldsListErrors];
-
-export type AuditHoldsListResponses = {
-    /**
-     * OK
-     */
-    200: HoldListOutputBody;
-};
-
-export type AuditHoldsListResponse = AuditHoldsListResponses[keyof AuditHoldsListResponses];
-
-export type AuditHoldsCreateData = {
-    body: CreateHoldInputBodyWritable;
-    path?: never;
-    query?: never;
-    url: '/audit/holds';
-};
-
-export type AuditHoldsCreateErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditHoldsCreateError = AuditHoldsCreateErrors[keyof AuditHoldsCreateErrors];
-
-export type AuditHoldsCreateResponses = {
-    /**
-     * Created
-     */
-    201: LedgerHold;
-};
-
-export type AuditHoldsCreateResponse = AuditHoldsCreateResponses[keyof AuditHoldsCreateResponses];
-
-export type AuditHoldsReleaseData = {
-    body: ReleaseHoldInputBodyWritable;
-    path: {
-        holdId: string;
-    };
-    query?: never;
-    url: '/audit/holds/{holdId}';
-};
-
-export type AuditHoldsReleaseErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditHoldsReleaseError = AuditHoldsReleaseErrors[keyof AuditHoldsReleaseErrors];
-
-export type AuditHoldsReleaseResponses = {
-    /**
-     * OK
-     */
-    200: LedgerHold;
-};
-
-export type AuditHoldsReleaseResponse = AuditHoldsReleaseResponses[keyof AuditHoldsReleaseResponses];
-
-export type AuditProductIncidentsListData = {
-    body?: never;
-    path?: never;
-    query?: {
-        limit?: number;
-        cursor?: string;
-    };
-    url: '/audit/incidents';
-};
-
-export type AuditProductIncidentsListErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditProductIncidentsListError = AuditProductIncidentsListErrors[keyof AuditProductIncidentsListErrors];
-
-export type AuditProductIncidentsListResponses = {
-    /**
-     * OK
-     */
-    200: ListOutputBody;
-};
-
-export type AuditProductIncidentsListResponse = AuditProductIncidentsListResponses[keyof AuditProductIncidentsListResponses];
-
-export type AuditProductIncidentsCreateData = {
-    body: WriteInputBodyWritable;
-    path?: never;
-    query?: never;
-    url: '/audit/incidents';
-};
-
-export type AuditProductIncidentsCreateErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditProductIncidentsCreateError = AuditProductIncidentsCreateErrors[keyof AuditProductIncidentsCreateErrors];
-
-export type AuditProductIncidentsCreateResponses = {
-    /**
-     * OK
-     */
-    200: WriteOutputBody;
-};
-
-export type AuditProductIncidentsCreateResponse = AuditProductIncidentsCreateResponses[keyof AuditProductIncidentsCreateResponses];
-
-export type AuditProductIncidentsGetData = {
-    body?: never;
-    path: {
-        id: string;
-    };
-    query?: never;
-    url: '/audit/incidents/{id}';
-};
-
-export type AuditProductIncidentsGetErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditProductIncidentsGetError = AuditProductIncidentsGetErrors[keyof AuditProductIncidentsGetErrors];
-
-export type AuditProductIncidentsGetResponses = {
-    /**
-     * OK
-     */
-    200: ComplianceRecord;
-};
-
-export type AuditProductIncidentsGetResponse = AuditProductIncidentsGetResponses[keyof AuditProductIncidentsGetResponses];
-
-export type AuditProductIncidentsUpdateData = {
-    body: PatchInputBodyWritable;
-    path: {
-        id: string;
-    };
-    query?: never;
-    url: '/audit/incidents/{id}';
-};
-
-export type AuditProductIncidentsUpdateErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditProductIncidentsUpdateError = AuditProductIncidentsUpdateErrors[keyof AuditProductIncidentsUpdateErrors];
-
-export type AuditProductIncidentsUpdateResponses = {
-    /**
-     * OK
-     */
-    200: ComplianceRecord;
-};
-
-export type AuditProductIncidentsUpdateResponse = AuditProductIncidentsUpdateResponses[keyof AuditProductIncidentsUpdateResponses];
-
-export type AuditProductIncidentsFileData = {
-    body: ComplianceActionBodyWritable;
-    path: {
-        id: string;
-    };
-    query?: never;
-    url: '/audit/incidents/{id}/file';
-};
-
-export type AuditProductIncidentsFileErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditProductIncidentsFileError = AuditProductIncidentsFileErrors[keyof AuditProductIncidentsFileErrors];
-
-export type AuditProductIncidentsFileResponses = {
-    /**
-     * OK
-     */
-    200: ComplianceRecord;
-};
-
-export type AuditProductIncidentsFileResponse = AuditProductIncidentsFileResponses[keyof AuditProductIncidentsFileResponses];
-
-export type AuditJobsData = {
-    body?: never;
-    path?: never;
-    query?: {
-        limit?: number;
-        cursor?: string;
-        state?: 'pending' | 'running' | 'succeeded' | 'failed';
-    };
-    url: '/audit/jobs';
-};
-
-export type AuditJobsErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditJobsError = AuditJobsErrors[keyof AuditJobsErrors];
-
-export type AuditJobsResponses = {
-    /**
-     * OK
-     */
-    200: ListJobsOutputBody;
-};
-
-export type AuditJobsResponse = AuditJobsResponses[keyof AuditJobsResponses];
-
-export type AuditJobData = {
-    body?: never;
-    path: {
-        jobId: string;
-    };
-    query?: never;
-    url: '/audit/jobs/{jobId}';
-};
-
-export type AuditJobErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditJobError = AuditJobErrors[keyof AuditJobErrors];
-
-export type AuditJobResponses = {
-    /**
-     * OK
-     */
-    200: LedgerJob;
-};
-
-export type AuditJobResponse = AuditJobResponses[keyof AuditJobResponses];
-
-export type AuditGovernanceReceiptData = {
-    body?: never;
-    path: {
-        jobId: string;
-    };
-    query?: never;
-    url: '/audit/jobs/{jobId}/governance-receipt';
-};
-
-export type AuditGovernanceReceiptErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditGovernanceReceiptError = AuditGovernanceReceiptErrors[keyof AuditGovernanceReceiptErrors];
-
-export type AuditGovernanceReceiptResponses = {
-    /**
-     * OK
-     */
-    200: unknown;
-};
-
-export type AuditJobRecoverData = {
-    body: RecoverJobInputBodyWritable;
-    path: {
-        jobId: string;
-    };
-    query?: never;
-    url: '/audit/jobs/{jobId}/recover';
-};
-
-export type AuditJobRecoverErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditJobRecoverError = AuditJobRecoverErrors[keyof AuditJobRecoverErrors];
-
-export type AuditJobRecoverResponses = {
-    /**
-     * OK
-     */
-    200: LedgerJob;
-};
-
-export type AuditJobRecoverResponse = AuditJobRecoverResponses[keyof AuditJobRecoverResponses];
-
-export type AuditJobRetryData = {
-    body?: never;
-    path: {
-        jobId: string;
-    };
-    query?: never;
-    url: '/audit/jobs/{jobId}/retry';
-};
-
-export type AuditJobRetryErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditJobRetryError = AuditJobRetryErrors[keyof AuditJobRetryErrors];
-
-export type AuditJobRetryResponses = {
-    /**
-     * OK
-     */
-    200: LedgerJob;
-};
-
-export type AuditJobRetryResponse = AuditJobRetryResponses[keyof AuditJobRetryResponses];
-
-export type AuditProductNoticesListData = {
-    body?: never;
-    path?: never;
-    query?: {
-        limit?: number;
-        cursor?: string;
-    };
-    url: '/audit/notices';
-};
-
-export type AuditProductNoticesListErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditProductNoticesListError = AuditProductNoticesListErrors[keyof AuditProductNoticesListErrors];
-
-export type AuditProductNoticesListResponses = {
-    /**
-     * OK
-     */
-    200: ListOutputBody;
-};
-
-export type AuditProductNoticesListResponse = AuditProductNoticesListResponses[keyof AuditProductNoticesListResponses];
-
-export type AuditProductNoticesCreateData = {
-    body: WriteInputBodyWritable;
-    path?: never;
-    query?: never;
-    url: '/audit/notices';
-};
-
-export type AuditProductNoticesCreateErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditProductNoticesCreateError = AuditProductNoticesCreateErrors[keyof AuditProductNoticesCreateErrors];
-
-export type AuditProductNoticesCreateResponses = {
-    /**
-     * OK
-     */
-    200: WriteOutputBody;
-};
-
-export type AuditProductNoticesCreateResponse = AuditProductNoticesCreateResponses[keyof AuditProductNoticesCreateResponses];
-
-export type AuditProductNoticesGetData = {
-    body?: never;
-    path: {
-        id: string;
-    };
-    query?: never;
-    url: '/audit/notices/{id}';
-};
-
-export type AuditProductNoticesGetErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditProductNoticesGetError = AuditProductNoticesGetErrors[keyof AuditProductNoticesGetErrors];
-
-export type AuditProductNoticesGetResponses = {
-    /**
-     * OK
-     */
-    200: ComplianceRecord;
-};
-
-export type AuditProductNoticesGetResponse = AuditProductNoticesGetResponses[keyof AuditProductNoticesGetResponses];
-
-export type AuditProductNoticesUpdateData = {
-    body: PatchInputBodyWritable;
-    path: {
-        id: string;
-    };
-    query?: never;
-    url: '/audit/notices/{id}';
-};
-
-export type AuditProductNoticesUpdateErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditProductNoticesUpdateError = AuditProductNoticesUpdateErrors[keyof AuditProductNoticesUpdateErrors];
-
-export type AuditProductNoticesUpdateResponses = {
-    /**
-     * OK
-     */
-    200: ComplianceRecord;
-};
-
-export type AuditProductNoticesUpdateResponse = AuditProductNoticesUpdateResponses[keyof AuditProductNoticesUpdateResponses];
-
-export type AuditProductObligationsData = {
-    body?: never;
-    path?: never;
-    query?: {
-        agentId?: string;
-    };
-    url: '/audit/obligations';
-};
-
-export type AuditProductObligationsErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditProductObligationsError = AuditProductObligationsErrors[keyof AuditProductObligationsErrors];
-
-export type AuditProductObligationsResponses = {
-    /**
-     * OK
-     */
-    200: ObligationsOutputBody;
-};
-
-export type AuditProductObligationsResponse = AuditProductObligationsResponses[keyof AuditProductObligationsResponses];
-
-export type AuditProductOversightTasksData = {
-    body?: never;
-    path?: never;
-    query?: {
-        agentId?: string;
-        limit?: number;
-        cursor?: string;
-    };
-    url: '/audit/oversight/tasks';
-};
-
-export type AuditProductOversightTasksErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditProductOversightTasksError = AuditProductOversightTasksErrors[keyof AuditProductOversightTasksErrors];
-
-export type AuditProductOversightTasksResponses = {
-    /**
-     * OK
-     */
-    200: TasksOutputBody;
-};
-
-export type AuditProductOversightTasksResponse = AuditProductOversightTasksResponses[keyof AuditProductOversightTasksResponses];
-
-export type AuditProductOverviewData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/audit/overview';
-};
-
-export type AuditProductOverviewErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditProductOverviewError = AuditProductOverviewErrors[keyof AuditProductOverviewErrors];
-
-export type AuditProductOverviewResponses = {
-    /**
-     * OK
-     */
-    200: ComplianceOverview;
-};
-
-export type AuditProductOverviewResponse = AuditProductOverviewResponses[keyof AuditProductOverviewResponses];
-
-export type AuditProductPacksListData = {
-    body?: never;
-    path?: never;
-    query?: {
-        limit?: number;
-        cursor?: string;
-    };
-    url: '/audit/packs';
-};
-
-export type AuditProductPacksListErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditProductPacksListError = AuditProductPacksListErrors[keyof AuditProductPacksListErrors];
-
-export type AuditProductPacksListResponses = {
-    /**
-     * OK
-     */
-    200: ListOutputBody;
-};
-
-export type AuditProductPacksListResponse = AuditProductPacksListResponses[keyof AuditProductPacksListResponses];
-
-export type AuditProductPacksCreateData = {
-    body: WriteInputBodyWritable;
-    path?: never;
-    query?: never;
-    url: '/audit/packs';
-};
-
-export type AuditProductPacksCreateErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditProductPacksCreateError = AuditProductPacksCreateErrors[keyof AuditProductPacksCreateErrors];
-
-export type AuditProductPacksCreateResponses = {
-    /**
-     * OK
-     */
-    200: WriteOutputBody;
-};
-
-export type AuditProductPacksCreateResponse = AuditProductPacksCreateResponses[keyof AuditProductPacksCreateResponses];
-
-export type AuditProductPacksGetData = {
-    body?: never;
-    path: {
-        id: string;
-    };
-    query?: never;
-    url: '/audit/packs/{id}';
-};
-
-export type AuditProductPacksGetErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditProductPacksGetError = AuditProductPacksGetErrors[keyof AuditProductPacksGetErrors];
-
-export type AuditProductPacksGetResponses = {
-    /**
-     * OK
-     */
-    200: ComplianceRecord;
-};
-
-export type AuditProductPacksGetResponse = AuditProductPacksGetResponses[keyof AuditProductPacksGetResponses];
-
-export type AuditProductPacksUpdateData = {
-    body: PatchInputBodyWritable;
-    path: {
-        id: string;
-    };
-    query?: never;
-    url: '/audit/packs/{id}';
-};
-
-export type AuditProductPacksUpdateErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditProductPacksUpdateError = AuditProductPacksUpdateErrors[keyof AuditProductPacksUpdateErrors];
-
-export type AuditProductPacksUpdateResponses = {
-    /**
-     * OK
-     */
-    200: ComplianceRecord;
-};
-
-export type AuditProductPacksUpdateResponse = AuditProductPacksUpdateResponses[keyof AuditProductPacksUpdateResponses];
-
-export type AuditProductPacksBuildData = {
-    body: ComplianceActionBodyWritable;
-    path: {
-        id: string;
-    };
-    query?: never;
-    url: '/audit/packs/{id}/build';
-};
-
-export type AuditProductPacksBuildErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditProductPacksBuildError = AuditProductPacksBuildErrors[keyof AuditProductPacksBuildErrors];
-
-export type AuditProductPacksBuildResponses = {
-    /**
-     * OK
-     */
-    200: ComplianceRecord;
-};
-
-export type AuditProductPacksBuildResponse = AuditProductPacksBuildResponses[keyof AuditProductPacksBuildResponses];
-
-export type AuditProductPacksDownloadData = {
-    body?: never;
-    path: {
-        id: string;
-    };
-    query?: {
-        format?: 'json' | 'pdf';
-    };
-    url: '/audit/packs/{id}/download';
-};
-
-export type AuditProductPacksDownloadErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditProductPacksDownloadError = AuditProductPacksDownloadErrors[keyof AuditProductPacksDownloadErrors];
-
-export type AuditProductPacksDownloadResponses = {
-    /**
-     * OK
-     */
-    200: string;
-};
-
-export type AuditProductPacksDownloadResponse = AuditProductPacksDownloadResponses[keyof AuditProductPacksDownloadResponses];
-
-export type AuditProductPeopleListData = {
-    body?: never;
-    path?: never;
-    query?: {
-        limit?: number;
-        cursor?: string;
-    };
-    url: '/audit/people';
-};
-
-export type AuditProductPeopleListErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditProductPeopleListError = AuditProductPeopleListErrors[keyof AuditProductPeopleListErrors];
-
-export type AuditProductPeopleListResponses = {
-    /**
-     * OK
-     */
-    200: ListOutputBody;
-};
-
-export type AuditProductPeopleListResponse = AuditProductPeopleListResponses[keyof AuditProductPeopleListResponses];
-
-export type AuditProductPeopleCreateData = {
-    body: WriteInputBodyWritable;
-    path?: never;
-    query?: never;
-    url: '/audit/people';
-};
-
-export type AuditProductPeopleCreateErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditProductPeopleCreateError = AuditProductPeopleCreateErrors[keyof AuditProductPeopleCreateErrors];
-
-export type AuditProductPeopleCreateResponses = {
-    /**
-     * OK
-     */
-    200: WriteOutputBody;
-};
-
-export type AuditProductPeopleCreateResponse = AuditProductPeopleCreateResponses[keyof AuditProductPeopleCreateResponses];
-
-export type AuditProductPeopleObservedData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/audit/people/observed';
-};
-
-export type AuditProductPeopleObservedErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditProductPeopleObservedError = AuditProductPeopleObservedErrors[keyof AuditProductPeopleObservedErrors];
-
-export type AuditProductPeopleObservedResponses = {
-    /**
-     * OK
-     */
-    200: UnregisteredOutputBody;
-};
-
-export type AuditProductPeopleObservedResponse = AuditProductPeopleObservedResponses[keyof AuditProductPeopleObservedResponses];
-
-export type AuditProductPeopleGetData = {
-    body?: never;
-    path: {
-        id: string;
-    };
-    query?: never;
-    url: '/audit/people/{id}';
-};
-
-export type AuditProductPeopleGetErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditProductPeopleGetError = AuditProductPeopleGetErrors[keyof AuditProductPeopleGetErrors];
-
-export type AuditProductPeopleGetResponses = {
-    /**
-     * OK
-     */
-    200: ComplianceRecord;
-};
-
-export type AuditProductPeopleGetResponse = AuditProductPeopleGetResponses[keyof AuditProductPeopleGetResponses];
-
-export type AuditProductPeopleUpdateData = {
-    body: PatchInputBodyWritable;
-    path: {
-        id: string;
-    };
-    query?: never;
-    url: '/audit/people/{id}';
-};
-
-export type AuditProductPeopleUpdateErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditProductPeopleUpdateError = AuditProductPeopleUpdateErrors[keyof AuditProductPeopleUpdateErrors];
-
-export type AuditProductPeopleUpdateResponses = {
-    /**
-     * OK
-     */
-    200: ComplianceRecord;
-};
-
-export type AuditProductPeopleUpdateResponse = AuditProductPeopleUpdateResponses[keyof AuditProductPeopleUpdateResponses];
-
-export type AuditProofData = {
-    body?: never;
-    path: {
-        eventId: string;
-    };
-    query?: never;
-    url: '/audit/proofs/{eventId}';
-};
-
-export type AuditProofErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditProofError = AuditProofErrors[keyof AuditProofErrors];
-
-export type AuditProofResponses = {
-    /**
-     * OK
-     */
-    200: ProofOutputBody;
-};
-
-export type AuditProofResponse = AuditProofResponses[keyof AuditProofResponses];
-
-export type AuditProductProvidersListData = {
-    body?: never;
-    path?: never;
-    query?: {
-        limit?: number;
-        cursor?: string;
-    };
-    url: '/audit/providers';
-};
-
-export type AuditProductProvidersListErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditProductProvidersListError = AuditProductProvidersListErrors[keyof AuditProductProvidersListErrors];
-
-export type AuditProductProvidersListResponses = {
-    /**
-     * OK
-     */
-    200: ListOutputBody;
-};
-
-export type AuditProductProvidersListResponse = AuditProductProvidersListResponses[keyof AuditProductProvidersListResponses];
-
-export type AuditProductProvidersCreateData = {
-    body: WriteInputBodyWritable;
-    path?: never;
-    query?: never;
-    url: '/audit/providers';
-};
-
-export type AuditProductProvidersCreateErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditProductProvidersCreateError = AuditProductProvidersCreateErrors[keyof AuditProductProvidersCreateErrors];
-
-export type AuditProductProvidersCreateResponses = {
-    /**
-     * OK
-     */
-    200: WriteOutputBody;
-};
-
-export type AuditProductProvidersCreateResponse = AuditProductProvidersCreateResponses[keyof AuditProductProvidersCreateResponses];
-
-export type AuditProductProvidersGetData = {
-    body?: never;
-    path: {
-        id: string;
-    };
-    query?: never;
-    url: '/audit/providers/{id}';
-};
-
-export type AuditProductProvidersGetErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditProductProvidersGetError = AuditProductProvidersGetErrors[keyof AuditProductProvidersGetErrors];
-
-export type AuditProductProvidersGetResponses = {
-    /**
-     * OK
-     */
-    200: ComplianceRecord;
-};
-
-export type AuditProductProvidersGetResponse = AuditProductProvidersGetResponses[keyof AuditProductProvidersGetResponses];
-
-export type AuditProductProvidersUpdateData = {
-    body: PatchInputBodyWritable;
-    path: {
-        id: string;
-    };
-    query?: never;
-    url: '/audit/providers/{id}';
-};
-
-export type AuditProductProvidersUpdateErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditProductProvidersUpdateError = AuditProductProvidersUpdateErrors[keyof AuditProductProvidersUpdateErrors];
-
-export type AuditProductProvidersUpdateResponses = {
-    /**
-     * OK
-     */
-    200: ComplianceRecord;
-};
-
-export type AuditProductProvidersUpdateResponse = AuditProductProvidersUpdateResponses[keyof AuditProductProvidersUpdateResponses];
-
-export type AuditReconcileData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/audit/reconcile';
-};
-
-export type AuditReconcileErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditReconcileError = AuditReconcileErrors[keyof AuditReconcileErrors];
-
-export type AuditReconcileResponses = {
-    /**
-     * OK
-     */
-    200: LedgerJob;
-};
-
-export type AuditReconcileResponse = AuditReconcileResponses[keyof AuditReconcileResponses];
-
-export type AuditProductReferencesData = {
-    body?: never;
-    path: {
-        kind: string;
-    };
-    query?: {
-        q?: string;
-        limit?: number;
-        cursor?: string;
-        ids?: string;
-        state?: string;
-        appId?: string;
-        environmentId?: string;
-        agentId?: string;
-        segmentId?: string;
-    };
-    url: '/audit/references/{kind}';
-};
-
-export type AuditProductReferencesErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditProductReferencesError = AuditProductReferencesErrors[keyof AuditProductReferencesErrors];
-
-export type AuditProductReferencesResponses = {
-    /**
-     * OK
-     */
-    200: ReferenceOutputBody;
-};
-
-export type AuditProductReferencesResponse = AuditProductReferencesResponses[keyof AuditProductReferencesResponses];
-
-export type AuditProductRequestsListData = {
-    body?: never;
-    path?: never;
-    query?: {
-        limit?: number;
-        cursor?: string;
-    };
-    url: '/audit/requests';
-};
-
-export type AuditProductRequestsListErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditProductRequestsListError = AuditProductRequestsListErrors[keyof AuditProductRequestsListErrors];
-
-export type AuditProductRequestsListResponses = {
-    /**
-     * OK
-     */
-    200: ListOutputBody;
-};
-
-export type AuditProductRequestsListResponse = AuditProductRequestsListResponses[keyof AuditProductRequestsListResponses];
-
-export type AuditProductRequestsCreateData = {
-    body: WriteInputBodyWritable;
-    path?: never;
-    query?: never;
-    url: '/audit/requests';
-};
-
-export type AuditProductRequestsCreateErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditProductRequestsCreateError = AuditProductRequestsCreateErrors[keyof AuditProductRequestsCreateErrors];
-
-export type AuditProductRequestsCreateResponses = {
-    /**
-     * OK
-     */
-    200: WriteOutputBody;
-};
-
-export type AuditProductRequestsCreateResponse = AuditProductRequestsCreateResponses[keyof AuditProductRequestsCreateResponses];
-
-export type AuditProductRequestsGetData = {
-    body?: never;
-    path: {
-        id: string;
-    };
-    query?: never;
-    url: '/audit/requests/{id}';
-};
-
-export type AuditProductRequestsGetErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditProductRequestsGetError = AuditProductRequestsGetErrors[keyof AuditProductRequestsGetErrors];
-
-export type AuditProductRequestsGetResponses = {
-    /**
-     * OK
-     */
-    200: ComplianceRecord;
-};
-
-export type AuditProductRequestsGetResponse = AuditProductRequestsGetResponses[keyof AuditProductRequestsGetResponses];
-
-export type AuditProductRequestsUpdateData = {
-    body: PatchInputBodyWritable;
-    path: {
-        id: string;
-    };
-    query?: never;
-    url: '/audit/requests/{id}';
-};
-
-export type AuditProductRequestsUpdateErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditProductRequestsUpdateError = AuditProductRequestsUpdateErrors[keyof AuditProductRequestsUpdateErrors];
-
-export type AuditProductRequestsUpdateResponses = {
-    /**
-     * OK
-     */
-    200: ComplianceRecord;
-};
-
-export type AuditProductRequestsUpdateResponse = AuditProductRequestsUpdateResponses[keyof AuditProductRequestsUpdateResponses];
-
-export type AuditProductRequestsExtendData = {
-    body: ComplianceActionBodyWritable;
-    path: {
-        id: string;
-    };
-    query?: never;
-    url: '/audit/requests/{id}/extend';
-};
-
-export type AuditProductRequestsExtendErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditProductRequestsExtendError = AuditProductRequestsExtendErrors[keyof AuditProductRequestsExtendErrors];
-
-export type AuditProductRequestsExtendResponses = {
-    /**
-     * OK
-     */
-    200: ComplianceRecord;
-};
-
-export type AuditProductRequestsExtendResponse = AuditProductRequestsExtendResponses[keyof AuditProductRequestsExtendResponses];
-
-export type AuditProductRequestsFulfillData = {
-    body: ComplianceActionBodyWritable;
-    path: {
-        id: string;
-    };
-    query?: never;
-    url: '/audit/requests/{id}/fulfill';
-};
-
-export type AuditProductRequestsFulfillErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditProductRequestsFulfillError = AuditProductRequestsFulfillErrors[keyof AuditProductRequestsFulfillErrors];
-
-export type AuditProductRequestsFulfillResponses = {
-    /**
-     * OK
-     */
-    200: ComplianceRecord;
-};
-
-export type AuditProductRequestsFulfillResponse = AuditProductRequestsFulfillResponses[keyof AuditProductRequestsFulfillResponses];
-
-export type AuditProductRequestsSendData = {
-    body: ComplianceActionBodyWritable;
-    path: {
-        id: string;
-    };
-    query?: never;
-    url: '/audit/requests/{id}/send';
-};
-
-export type AuditProductRequestsSendErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditProductRequestsSendError = AuditProductRequestsSendErrors[keyof AuditProductRequestsSendErrors];
-
-export type AuditProductRequestsSendResponses = {
-    /**
-     * OK
-     */
-    200: ComplianceRecord;
-};
-
-export type AuditProductRequestsSendResponse = AuditProductRequestsSendResponses[keyof AuditProductRequestsSendResponses];
-
-export type AuditRetentionData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/audit/retention';
-};
-
-export type AuditRetentionErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditRetentionError = AuditRetentionErrors[keyof AuditRetentionErrors];
-
-export type AuditRetentionResponses = {
-    /**
-     * OK
-     */
-    200: LedgerPolicy;
-};
-
-export type AuditRetentionResponse = AuditRetentionResponses[keyof AuditRetentionResponses];
-
-export type AuditRetentionUpdateData = {
-    body: LedgerPolicyUpdateWritable;
-    path?: never;
-    query?: never;
-    url: '/audit/retention';
-};
-
-export type AuditRetentionUpdateErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditRetentionUpdateError = AuditRetentionUpdateErrors[keyof AuditRetentionUpdateErrors];
-
-export type AuditRetentionUpdateResponses = {
-    /**
-     * OK
-     */
-    200: LedgerPolicy;
-};
-
-export type AuditRetentionUpdateResponse = AuditRetentionUpdateResponses[keyof AuditRetentionUpdateResponses];
-
-export type AuditSegmentsData = {
-    body?: never;
-    path?: never;
-    query?: {
-        from?: string;
-        to?: string;
-        cursor?: string;
-        limit?: number;
-    };
-    url: '/audit/segments';
-};
-
-export type AuditSegmentsErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditSegmentsError = AuditSegmentsErrors[keyof AuditSegmentsErrors];
-
-export type AuditSegmentsResponses = {
-    /**
-     * OK
-     */
-    200: SegmentListOutputBody;
-};
-
-export type AuditSegmentsResponse = AuditSegmentsResponses[keyof AuditSegmentsResponses];
-
-export type AuditSegmentGetData = {
-    body?: never;
-    path: {
-        segmentId: string;
-    };
-    query?: never;
-    url: '/audit/segments/{segmentId}';
-};
-
-export type AuditSegmentGetErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditSegmentGetError = AuditSegmentGetErrors[keyof AuditSegmentGetErrors];
-
-export type AuditSegmentGetResponses = {
-    /**
-     * OK
-     */
-    200: SegmentOutputBody;
-};
-
-export type AuditSegmentGetResponse = AuditSegmentGetResponses[keyof AuditSegmentGetResponses];
-
-export type AuditContentData = {
-    body?: never;
-    path: {
-        segmentId: string;
-        eventId: string;
-    };
-    query?: never;
-    url: '/audit/segments/{segmentId}/content/{eventId}';
-};
-
-export type AuditContentErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditContentError = AuditContentErrors[keyof AuditContentErrors];
-
-export type AuditContentResponses = {
-    /**
-     * OK
-     */
-    200: unknown;
-};
-
-export type AuditGovernanceLiftData = {
-    body: GovernanceInputBodyWritable;
-    path: {
-        segmentId: string;
-    };
-    query?: never;
-    url: '/audit/segments/{segmentId}/governance-lift';
-};
-
-export type AuditGovernanceLiftErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditGovernanceLiftError = AuditGovernanceLiftErrors[keyof AuditGovernanceLiftErrors];
-
-export type AuditGovernanceLiftResponses = {
-    /**
-     * OK
-     */
-    200: LedgerJob;
-};
-
-export type AuditGovernanceLiftResponse = AuditGovernanceLiftResponses[keyof AuditGovernanceLiftResponses];
-
-export type AuditRestoreData = {
-    body?: never;
-    path: {
-        segmentId: string;
-    };
-    query?: never;
-    url: '/audit/segments/{segmentId}/restore';
-};
-
-export type AuditRestoreErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditRestoreError = AuditRestoreErrors[keyof AuditRestoreErrors];
-
-export type AuditRestoreResponses = {
-    /**
-     * OK
-     */
-    200: LedgerJob;
-};
-
-export type AuditRestoreResponse = AuditRestoreResponses[keyof AuditRestoreResponses];
-
-export type AuditSegmentVerifyData = {
-    body?: never;
-    path: {
-        segmentId: string;
-    };
-    query?: never;
-    url: '/audit/segments/{segmentId}/verify';
-};
-
-export type AuditSegmentVerifyErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditSegmentVerifyError = AuditSegmentVerifyErrors[keyof AuditSegmentVerifyErrors];
-
-export type AuditSegmentVerifyResponses = {
-    /**
-     * OK
-     */
-    200: VerifyOutputBody;
-};
-
-export type AuditSegmentVerifyResponse = AuditSegmentVerifyResponses[keyof AuditSegmentVerifyResponses];
-
-export type AuditProductShareGetData = {
-    body?: never;
-    path: {
-        token: string;
-    };
-    query?: never;
-    url: '/audit/share/{token}';
-};
-
-export type AuditProductShareGetErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditProductShareGetError = AuditProductShareGetErrors[keyof AuditProductShareGetErrors];
-
-export type AuditProductShareGetResponses = {
-    /**
-     * OK
-     */
-    200: ShareOutputBody;
-};
-
-export type AuditProductShareGetResponse = AuditProductShareGetResponses[keyof AuditProductShareGetResponses];
-
-export type AuditProductShareNdaData = {
-    body: NdaInputBodyWritable;
-    path: {
-        token: string;
-    };
-    query?: never;
-    url: '/audit/share/{token}/nda';
-};
-
-export type AuditProductShareNdaErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditProductShareNdaError = AuditProductShareNdaErrors[keyof AuditProductShareNdaErrors];
-
-export type AuditProductShareNdaResponses = {
-    /**
-     * OK
-     */
-    200: PublicWriteOutputBody;
-};
-
-export type AuditProductShareNdaResponse = AuditProductShareNdaResponses[keyof AuditProductShareNdaResponses];
-
-export type AuditProductShareDownloadData = {
-    body?: never;
-    path: {
-        token: string;
-        packId: string;
-    };
-    query?: {
-        format?: 'json' | 'pdf';
-    };
-    url: '/audit/share/{token}/packs/{packId}';
-};
-
-export type AuditProductShareDownloadErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditProductShareDownloadError = AuditProductShareDownloadErrors[keyof AuditProductShareDownloadErrors];
-
-export type AuditProductShareDownloadResponses = {
-    /**
-     * OK
-     */
-    200: string;
-};
-
-export type AuditProductShareDownloadResponse = AuditProductShareDownloadResponses[keyof AuditProductShareDownloadResponses];
-
-export type AuditStatusData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/audit/status';
-};
-
-export type AuditStatusErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditStatusError = AuditStatusErrors[keyof AuditStatusErrors];
-
-export type AuditStatusResponses = {
-    /**
-     * OK
-     */
-    200: StatusOutputBody1;
-};
-
-export type AuditStatusResponse = AuditStatusResponses[keyof AuditStatusResponses];
-
-export type AuditStorageData = {
-    body?: never;
-    path?: never;
-    query?: {
-        cursor?: string;
-    };
-    url: '/audit/storage';
-};
-
-export type AuditStorageErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditStorageError = AuditStorageErrors[keyof AuditStorageErrors];
-
-export type AuditStorageResponses = {
-    /**
-     * OK
-     */
-    200: StorageOutputBody;
-};
-
-export type AuditStorageResponse = AuditStorageResponses[keyof AuditStorageResponses];
-
-export type AuditProductTrainingListData = {
-    body?: never;
-    path?: never;
-    query?: {
-        limit?: number;
-        cursor?: string;
-    };
-    url: '/audit/training';
-};
-
-export type AuditProductTrainingListErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditProductTrainingListError = AuditProductTrainingListErrors[keyof AuditProductTrainingListErrors];
-
-export type AuditProductTrainingListResponses = {
-    /**
-     * OK
-     */
-    200: ListOutputBody;
-};
-
-export type AuditProductTrainingListResponse = AuditProductTrainingListResponses[keyof AuditProductTrainingListResponses];
-
-export type AuditProductTrainingCreateData = {
-    body: WriteInputBodyWritable;
-    path?: never;
-    query?: never;
-    url: '/audit/training';
-};
-
-export type AuditProductTrainingCreateErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditProductTrainingCreateError = AuditProductTrainingCreateErrors[keyof AuditProductTrainingCreateErrors];
-
-export type AuditProductTrainingCreateResponses = {
-    /**
-     * OK
-     */
-    200: WriteOutputBody;
-};
-
-export type AuditProductTrainingCreateResponse = AuditProductTrainingCreateResponses[keyof AuditProductTrainingCreateResponses];
-
-export type AuditProductTrainingImportData = {
-    body: ImportInputBody1Writable;
-    path?: never;
-    query?: never;
-    url: '/audit/training/import';
-};
-
-export type AuditProductTrainingImportErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditProductTrainingImportError = AuditProductTrainingImportErrors[keyof AuditProductTrainingImportErrors];
-
-export type AuditProductTrainingImportResponses = {
-    /**
-     * OK
-     */
-    200: ImportOutputBody;
-};
-
-export type AuditProductTrainingImportResponse = AuditProductTrainingImportResponses[keyof AuditProductTrainingImportResponses];
-
-export type AuditProductTrainingGetData = {
-    body?: never;
-    path: {
-        id: string;
-    };
-    query?: never;
-    url: '/audit/training/{id}';
-};
-
-export type AuditProductTrainingGetErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditProductTrainingGetError = AuditProductTrainingGetErrors[keyof AuditProductTrainingGetErrors];
-
-export type AuditProductTrainingGetResponses = {
-    /**
-     * OK
-     */
-    200: ComplianceRecord;
-};
-
-export type AuditProductTrainingGetResponse = AuditProductTrainingGetResponses[keyof AuditProductTrainingGetResponses];
-
-export type AuditProductTrainingUpdateData = {
-    body: PatchInputBodyWritable;
-    path: {
-        id: string;
-    };
-    query?: never;
-    url: '/audit/training/{id}';
-};
-
-export type AuditProductTrainingUpdateErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditProductTrainingUpdateError = AuditProductTrainingUpdateErrors[keyof AuditProductTrainingUpdateErrors];
-
-export type AuditProductTrainingUpdateResponses = {
-    /**
-     * OK
-     */
-    200: ComplianceRecord;
-};
-
-export type AuditProductTrainingUpdateResponse = AuditProductTrainingUpdateResponses[keyof AuditProductTrainingUpdateResponses];
-
-export type AuditProductTrustGetData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/audit/trust';
-};
-
-export type AuditProductTrustGetErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditProductTrustGetError = AuditProductTrustGetErrors[keyof AuditProductTrustGetErrors];
-
-export type AuditProductTrustGetResponses = {
-    /**
-     * OK
-     */
-    200: ComplianceRecord;
-};
-
-export type AuditProductTrustGetResponse = AuditProductTrustGetResponses[keyof AuditProductTrustGetResponses];
-
-export type AuditProductTrustUpdateData = {
-    body: TrustWriteInputBodyWritable;
-    path?: never;
-    query?: never;
-    url: '/audit/trust';
-};
-
-export type AuditProductTrustUpdateErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditProductTrustUpdateError = AuditProductTrustUpdateErrors[keyof AuditProductTrustUpdateErrors];
-
-export type AuditProductTrustUpdateResponses = {
-    /**
-     * OK
-     */
-    200: ComplianceRecord;
-};
-
-export type AuditProductTrustUpdateResponse = AuditProductTrustUpdateResponses[keyof AuditProductTrustUpdateResponses];
-
-export type AuditProductUnregisteredData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/audit/unregistered-agents';
-};
-
-export type AuditProductUnregisteredErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditProductUnregisteredError = AuditProductUnregisteredErrors[keyof AuditProductUnregisteredErrors];
-
-export type AuditProductUnregisteredResponses = {
-    /**
-     * OK
-     */
-    200: UnregisteredOutputBody;
-};
-
-export type AuditProductUnregisteredResponse = AuditProductUnregisteredResponses[keyof AuditProductUnregisteredResponses];
-
-export type AuditEvidenceVerifyData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/audit/verify';
-};
-
-export type AuditEvidenceVerifyErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditEvidenceVerifyError = AuditEvidenceVerifyErrors[keyof AuditEvidenceVerifyErrors];
-
-export type AuditEvidenceVerifyResponses = {
-    /**
-     * OK
-     */
-    200: LedgerJob;
-};
-
-export type AuditEvidenceVerifyResponse = AuditEvidenceVerifyResponses[keyof AuditEvidenceVerifyResponses];
 
 export type BillingCheckoutData = {
     body: CheckoutInputBodyWritable;
@@ -19304,131 +12117,6 @@ export type BillingWebhookResponses = {
 
 export type BillingWebhookResponse = BillingWebhookResponses[keyof BillingWebhookResponses];
 
-export type BrandingGetData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/branding';
-};
-
-export type BrandingGetErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type BrandingGetError = BrandingGetErrors[keyof BrandingGetErrors];
-
-export type BrandingGetResponses = {
-    /**
-     * OK
-     */
-    200: BrandingDto;
-};
-
-export type BrandingGetResponse = BrandingGetResponses[keyof BrandingGetResponses];
-
-export type BrandingUpdateData = {
-    body: UpdateBrandingInputBodyWritable;
-    path?: never;
-    query?: never;
-    url: '/branding';
-};
-
-export type BrandingUpdateErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type BrandingUpdateError = BrandingUpdateErrors[keyof BrandingUpdateErrors];
-
-export type BrandingUpdateResponses = {
-    /**
-     * OK
-     */
-    200: BrandingDto;
-};
-
-export type BrandingUpdateResponse = BrandingUpdateResponses[keyof BrandingUpdateResponses];
-
-export type BrandingLogoDeleteData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/branding/logo';
-};
-
-export type BrandingLogoDeleteErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type BrandingLogoDeleteError = BrandingLogoDeleteErrors[keyof BrandingLogoDeleteErrors];
-
-export type BrandingLogoDeleteResponses = {
-    /**
-     * OK
-     */
-    200: LogoStatusOutputBody;
-};
-
-export type BrandingLogoDeleteResponse = BrandingLogoDeleteResponses[keyof BrandingLogoDeleteResponses];
-
-export type BrandingLogoGetData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/branding/logo';
-};
-
-export type BrandingLogoGetErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type BrandingLogoGetError = BrandingLogoGetErrors[keyof BrandingLogoGetErrors];
-
-export type BrandingLogoGetResponses = {
-    /**
-     * OK
-     */
-    200: string;
-};
-
-export type BrandingLogoGetResponse = BrandingLogoGetResponses[keyof BrandingLogoGetResponses];
-
-export type BrandingLogoPutData = {
-    body: Blob | File;
-    path?: never;
-    query?: never;
-    url: '/branding/logo';
-};
-
-export type BrandingLogoPutErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type BrandingLogoPutError = BrandingLogoPutErrors[keyof BrandingLogoPutErrors];
-
-export type BrandingLogoPutResponses = {
-    /**
-     * OK
-     */
-    200: LogoStatusOutputBody;
-};
-
-export type BrandingLogoPutResponse = BrandingLogoPutResponses[keyof BrandingLogoPutResponses];
-
 export type CapabilitiesGetData = {
     body?: never;
     path?: never;
@@ -19478,113 +12166,6 @@ export type CapabilitiesOperationsResponses = {
 };
 
 export type CapabilitiesOperationsResponse = CapabilitiesOperationsResponses[keyof CapabilitiesOperationsResponses];
-
-export type CommentsListData = {
-    body?: never;
-    path?: never;
-    query?: {
-        traceId?: string;
-        sessionId?: string;
-    };
-    url: '/comments';
-};
-
-export type CommentsListErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type CommentsListError = CommentsListErrors[keyof CommentsListErrors];
-
-export type CommentsListResponses = {
-    /**
-     * OK
-     */
-    200: CommentsOutputBody;
-};
-
-export type CommentsListResponse = CommentsListResponses[keyof CommentsListResponses];
-
-export type CommentsCreateData = {
-    body: CreateCommentInputBodyWritable;
-    path?: never;
-    query?: never;
-    url: '/comments';
-};
-
-export type CommentsCreateErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type CommentsCreateError = CommentsCreateErrors[keyof CommentsCreateErrors];
-
-export type CommentsCreateResponses = {
-    /**
-     * OK
-     */
-    200: CommentDto;
-};
-
-export type CommentsCreateResponse = CommentsCreateResponses[keyof CommentsCreateResponses];
-
-export type CommentsDeleteData = {
-    body?: never;
-    path: {
-        commentId: string;
-    };
-    query?: never;
-    url: '/comments/{commentId}';
-};
-
-export type CommentsDeleteErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type CommentsDeleteError = CommentsDeleteErrors[keyof CommentsDeleteErrors];
-
-export type CommentsDeleteResponses = {
-    /**
-     * No Content
-     */
-    204: void;
-};
-
-export type CommentsDeleteResponse = CommentsDeleteResponses[keyof CommentsDeleteResponses];
-
-export type CommentsUpdateData = {
-    body: UpdateCommentInputBodyWritable;
-    path: {
-        commentId: string;
-    };
-    query?: never;
-    url: '/comments/{commentId}';
-};
-
-export type CommentsUpdateErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type CommentsUpdateError = CommentsUpdateErrors[keyof CommentsUpdateErrors];
-
-export type CommentsUpdateResponses = {
-    /**
-     * OK
-     */
-    200: CommentDto;
-};
-
-export type CommentsUpdateResponse = CommentsUpdateResponses[keyof CommentsUpdateResponses];
 
 export type ConversationsListData = {
     body?: never;
@@ -20644,339 +13225,6 @@ export type DatasetExportsRedeliverResponses = {
 
 export type DatasetExportsRedeliverResponse = DatasetExportsRedeliverResponses[keyof DatasetExportsRedeliverResponses];
 
-export type DatasetsListData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/datasets';
-};
-
-export type DatasetsListErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type DatasetsListError = DatasetsListErrors[keyof DatasetsListErrors];
-
-export type DatasetsListResponses = {
-    /**
-     * OK
-     */
-    200: DatasetsOutputBody;
-};
-
-export type DatasetsListResponse = DatasetsListResponses[keyof DatasetsListResponses];
-
-export type DatasetsCreateData = {
-    body: DatasetBodyWritable;
-    path?: never;
-    query?: never;
-    url: '/datasets';
-};
-
-export type DatasetsCreateErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type DatasetsCreateError = DatasetsCreateErrors[keyof DatasetsCreateErrors];
-
-export type DatasetsCreateResponses = {
-    /**
-     * OK
-     */
-    200: DatasetDto;
-};
-
-export type DatasetsCreateResponse = DatasetsCreateResponses[keyof DatasetsCreateResponses];
-
-export type DatasetsDeleteData = {
-    body?: never;
-    path: {
-        datasetId: string;
-    };
-    query?: never;
-    url: '/datasets/{datasetId}';
-};
-
-export type DatasetsDeleteErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type DatasetsDeleteError = DatasetsDeleteErrors[keyof DatasetsDeleteErrors];
-
-export type DatasetsDeleteResponses = {
-    /**
-     * No Content
-     */
-    204: void;
-};
-
-export type DatasetsDeleteResponse = DatasetsDeleteResponses[keyof DatasetsDeleteResponses];
-
-export type DatasetsGetData = {
-    body?: never;
-    path: {
-        datasetId: string;
-    };
-    query?: never;
-    url: '/datasets/{datasetId}';
-};
-
-export type DatasetsGetErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type DatasetsGetError = DatasetsGetErrors[keyof DatasetsGetErrors];
-
-export type DatasetsGetResponses = {
-    /**
-     * OK
-     */
-    200: DatasetDto;
-};
-
-export type DatasetsGetResponse = DatasetsGetResponses[keyof DatasetsGetResponses];
-
-export type DatasetsUpdateData = {
-    body: UpdateDatasetInputBodyWritable;
-    path: {
-        datasetId: string;
-    };
-    query?: never;
-    url: '/datasets/{datasetId}';
-};
-
-export type DatasetsUpdateErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type DatasetsUpdateError = DatasetsUpdateErrors[keyof DatasetsUpdateErrors];
-
-export type DatasetsUpdateResponses = {
-    /**
-     * OK
-     */
-    200: DatasetDto;
-};
-
-export type DatasetsUpdateResponse = DatasetsUpdateResponses[keyof DatasetsUpdateResponses];
-
-export type DatasetsImportData = {
-    body: ImportInputBodyWritable;
-    path: {
-        datasetId: string;
-    };
-    query?: never;
-    url: '/datasets/{datasetId}/import';
-};
-
-export type DatasetsImportErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type DatasetsImportError = DatasetsImportErrors[keyof DatasetsImportErrors];
-
-export type DatasetsImportResponses = {
-    /**
-     * OK
-     */
-    200: ChangeOutputBody;
-};
-
-export type DatasetsImportResponse = DatasetsImportResponses[keyof DatasetsImportResponses];
-
-export type DatasetsItemsData = {
-    body?: never;
-    path: {
-        datasetId: string;
-    };
-    query?: {
-        /**
-         * Read a past version; 0 means the latest
-         */
-        version?: number;
-        /**
-         * Substring match over input and expected output
-         */
-        q?: string;
-        limit?: number;
-        offset?: number;
-    };
-    url: '/datasets/{datasetId}/items';
-};
-
-export type DatasetsItemsErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type DatasetsItemsError = DatasetsItemsErrors[keyof DatasetsItemsErrors];
-
-export type DatasetsItemsResponses = {
-    /**
-     * OK
-     */
-    200: DatasetItemsOutputBody;
-};
-
-export type DatasetsItemsResponse = DatasetsItemsResponses[keyof DatasetsItemsResponses];
-
-export type DatasetsAddItemsData = {
-    body: AddDatasetItemsInputBodyWritable;
-    path: {
-        datasetId: string;
-    };
-    query?: never;
-    url: '/datasets/{datasetId}/items';
-};
-
-export type DatasetsAddItemsErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type DatasetsAddItemsError = DatasetsAddItemsErrors[keyof DatasetsAddItemsErrors];
-
-export type DatasetsAddItemsResponses = {
-    /**
-     * OK
-     */
-    200: ChangeOutputBody;
-};
-
-export type DatasetsAddItemsResponse = DatasetsAddItemsResponses[keyof DatasetsAddItemsResponses];
-
-export type DatasetsAddFromSpansData = {
-    body: FromSpansInputBodyWritable;
-    path: {
-        datasetId: string;
-    };
-    query?: never;
-    url: '/datasets/{datasetId}/items/from-spans';
-};
-
-export type DatasetsAddFromSpansErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type DatasetsAddFromSpansError = DatasetsAddFromSpansErrors[keyof DatasetsAddFromSpansErrors];
-
-export type DatasetsAddFromSpansResponses = {
-    /**
-     * OK
-     */
-    200: ChangeOutputBody;
-};
-
-export type DatasetsAddFromSpansResponse = DatasetsAddFromSpansResponses[keyof DatasetsAddFromSpansResponses];
-
-export type DatasetsDeleteItemData = {
-    body?: never;
-    path: {
-        datasetId: string;
-        itemId: string;
-    };
-    query?: never;
-    url: '/datasets/{datasetId}/items/{itemId}';
-};
-
-export type DatasetsDeleteItemErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type DatasetsDeleteItemError = DatasetsDeleteItemErrors[keyof DatasetsDeleteItemErrors];
-
-export type DatasetsDeleteItemResponses = {
-    /**
-     * No Content
-     */
-    204: void;
-};
-
-export type DatasetsDeleteItemResponse = DatasetsDeleteItemResponses[keyof DatasetsDeleteItemResponses];
-
-export type DatasetsUpdateItemData = {
-    body: NewItemWritable;
-    path: {
-        datasetId: string;
-        itemId: string;
-    };
-    query?: never;
-    url: '/datasets/{datasetId}/items/{itemId}';
-};
-
-export type DatasetsUpdateItemErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type DatasetsUpdateItemError = DatasetsUpdateItemErrors[keyof DatasetsUpdateItemErrors];
-
-export type DatasetsUpdateItemResponses = {
-    /**
-     * OK
-     */
-    200: DatasetItemDto;
-};
-
-export type DatasetsUpdateItemResponse = DatasetsUpdateItemResponses[keyof DatasetsUpdateItemResponses];
-
-export type DatasetsVersionsData = {
-    body?: never;
-    path: {
-        datasetId: string;
-    };
-    query?: never;
-    url: '/datasets/{datasetId}/versions';
-};
-
-export type DatasetsVersionsErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type DatasetsVersionsError = DatasetsVersionsErrors[keyof DatasetsVersionsErrors];
-
-export type DatasetsVersionsResponses = {
-    /**
-     * OK
-     */
-    200: VersionsOutputBody;
-};
-
-export type DatasetsVersionsResponse = DatasetsVersionsResponses[keyof DatasetsVersionsResponses];
-
 export type DirectoryResolveData = {
     body: DirectoryResolveInputBodyWritable;
     path?: never;
@@ -21395,217 +13643,6 @@ export type ErrorsFeedbackResponses = {
 
 export type ErrorsFeedbackResponse = ErrorsFeedbackResponses[keyof ErrorsFeedbackResponses];
 
-export type EvaluatorsTemplatesData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/evaluator-templates';
-};
-
-export type EvaluatorsTemplatesErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type EvaluatorsTemplatesError = EvaluatorsTemplatesErrors[keyof EvaluatorsTemplatesErrors];
-
-export type EvaluatorsTemplatesResponses = {
-    /**
-     * OK
-     */
-    200: TemplatesOutputBody;
-};
-
-export type EvaluatorsTemplatesResponse = EvaluatorsTemplatesResponses[keyof EvaluatorsTemplatesResponses];
-
-export type EvaluatorsListData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/evaluators';
-};
-
-export type EvaluatorsListErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type EvaluatorsListError = EvaluatorsListErrors[keyof EvaluatorsListErrors];
-
-export type EvaluatorsListResponses = {
-    /**
-     * OK
-     */
-    200: EvaluatorsOutputBody;
-};
-
-export type EvaluatorsListResponse = EvaluatorsListResponses[keyof EvaluatorsListResponses];
-
-export type EvaluatorsCreateData = {
-    body: EvaluatorBodyWritable;
-    path?: never;
-    query?: never;
-    url: '/evaluators';
-};
-
-export type EvaluatorsCreateErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type EvaluatorsCreateError = EvaluatorsCreateErrors[keyof EvaluatorsCreateErrors];
-
-export type EvaluatorsCreateResponses = {
-    /**
-     * OK
-     */
-    200: EvaluatorDto;
-};
-
-export type EvaluatorsCreateResponse = EvaluatorsCreateResponses[keyof EvaluatorsCreateResponses];
-
-export type EvaluatorsTestData = {
-    body: TestEvaluatorInputBodyWritable;
-    path?: never;
-    query?: never;
-    url: '/evaluators/test';
-};
-
-export type EvaluatorsTestErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type EvaluatorsTestError = EvaluatorsTestErrors[keyof EvaluatorsTestErrors];
-
-export type EvaluatorsTestResponses = {
-    /**
-     * OK
-     */
-    200: TestEvaluatorOutputBody;
-};
-
-export type EvaluatorsTestResponse = EvaluatorsTestResponses[keyof EvaluatorsTestResponses];
-
-export type EvaluatorsDeleteData = {
-    body?: never;
-    path: {
-        evaluatorId: string;
-    };
-    query?: never;
-    url: '/evaluators/{evaluatorId}';
-};
-
-export type EvaluatorsDeleteErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type EvaluatorsDeleteError = EvaluatorsDeleteErrors[keyof EvaluatorsDeleteErrors];
-
-export type EvaluatorsDeleteResponses = {
-    /**
-     * No Content
-     */
-    204: void;
-};
-
-export type EvaluatorsDeleteResponse = EvaluatorsDeleteResponses[keyof EvaluatorsDeleteResponses];
-
-export type EvaluatorsGetData = {
-    body?: never;
-    path: {
-        evaluatorId: string;
-    };
-    query?: never;
-    url: '/evaluators/{evaluatorId}';
-};
-
-export type EvaluatorsGetErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type EvaluatorsGetError = EvaluatorsGetErrors[keyof EvaluatorsGetErrors];
-
-export type EvaluatorsGetResponses = {
-    /**
-     * OK
-     */
-    200: EvaluatorDto;
-};
-
-export type EvaluatorsGetResponse = EvaluatorsGetResponses[keyof EvaluatorsGetResponses];
-
-export type EvaluatorsUpdateData = {
-    body: EvaluatorBodyWritable;
-    path: {
-        evaluatorId: string;
-    };
-    query?: never;
-    url: '/evaluators/{evaluatorId}';
-};
-
-export type EvaluatorsUpdateErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type EvaluatorsUpdateError = EvaluatorsUpdateErrors[keyof EvaluatorsUpdateErrors];
-
-export type EvaluatorsUpdateResponses = {
-    /**
-     * OK
-     */
-    200: EvaluatorDto;
-};
-
-export type EvaluatorsUpdateResponse = EvaluatorsUpdateResponses[keyof EvaluatorsUpdateResponses];
-
-export type EvaluatorsRunsData = {
-    body?: never;
-    path: {
-        evaluatorId: string;
-    };
-    query?: {
-        status?: string;
-        limit?: number;
-    };
-    url: '/evaluators/{evaluatorId}/runs';
-};
-
-export type EvaluatorsRunsErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type EvaluatorsRunsError = EvaluatorsRunsErrors[keyof EvaluatorsRunsErrors];
-
-export type EvaluatorsRunsResponses = {
-    /**
-     * OK
-     */
-    200: RunsOutputBody;
-};
-
-export type EvaluatorsRunsResponse = EvaluatorsRunsResponses[keyof EvaluatorsRunsResponses];
-
 export type CreateEventData = {
     body: EventBodyWritable;
     headers?: {
@@ -22016,391 +14053,6 @@ export type EventsQuerySchemaResponses = {
 
 export type EventsQuerySchemaResponse = EventsQuerySchemaResponses[keyof EventsQuerySchemaResponses];
 
-export type ExperimentsListData = {
-    body?: never;
-    path?: never;
-    query?: {
-        datasetId?: string;
-        limit?: number;
-    };
-    url: '/experiments';
-};
-
-export type ExperimentsListErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type ExperimentsListError = ExperimentsListErrors[keyof ExperimentsListErrors];
-
-export type ExperimentsListResponses = {
-    /**
-     * OK
-     */
-    200: ExperimentsOutputBody;
-};
-
-export type ExperimentsListResponse = ExperimentsListResponses[keyof ExperimentsListResponses];
-
-export type ExperimentsCreateData = {
-    body: ExperimentBodyWritable;
-    path?: never;
-    query?: never;
-    url: '/experiments';
-};
-
-export type ExperimentsCreateErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type ExperimentsCreateError = ExperimentsCreateErrors[keyof ExperimentsCreateErrors];
-
-export type ExperimentsCreateResponses = {
-    /**
-     * OK
-     */
-    200: ExperimentDto;
-};
-
-export type ExperimentsCreateResponse = ExperimentsCreateResponses[keyof ExperimentsCreateResponses];
-
-export type ExperimentsCompareData = {
-    body?: never;
-    path?: never;
-    query?: {
-        /**
-         * Experiment ids; the first is the baseline
-         */
-        ids?: Array<string> | null;
-    };
-    url: '/experiments/compare';
-};
-
-export type ExperimentsCompareErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type ExperimentsCompareError = ExperimentsCompareErrors[keyof ExperimentsCompareErrors];
-
-export type ExperimentsCompareResponses = {
-    /**
-     * OK
-     */
-    200: CompareOutputBody;
-};
-
-export type ExperimentsCompareResponse = ExperimentsCompareResponses[keyof ExperimentsCompareResponses];
-
-export type ExperimentsDeleteData = {
-    body?: never;
-    path: {
-        experimentId: string;
-    };
-    query?: never;
-    url: '/experiments/{experimentId}';
-};
-
-export type ExperimentsDeleteErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type ExperimentsDeleteError = ExperimentsDeleteErrors[keyof ExperimentsDeleteErrors];
-
-export type ExperimentsDeleteResponses = {
-    /**
-     * No Content
-     */
-    204: void;
-};
-
-export type ExperimentsDeleteResponse = ExperimentsDeleteResponses[keyof ExperimentsDeleteResponses];
-
-export type ExperimentsGetData = {
-    body?: never;
-    path: {
-        experimentId: string;
-    };
-    query?: never;
-    url: '/experiments/{experimentId}';
-};
-
-export type ExperimentsGetErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type ExperimentsGetError = ExperimentsGetErrors[keyof ExperimentsGetErrors];
-
-export type ExperimentsGetResponses = {
-    /**
-     * OK
-     */
-    200: ExperimentDto;
-};
-
-export type ExperimentsGetResponse = ExperimentsGetResponses[keyof ExperimentsGetResponses];
-
-export type ExperimentsCancelData = {
-    body?: never;
-    path: {
-        experimentId: string;
-    };
-    query?: never;
-    url: '/experiments/{experimentId}/cancel';
-};
-
-export type ExperimentsCancelErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type ExperimentsCancelError = ExperimentsCancelErrors[keyof ExperimentsCancelErrors];
-
-export type ExperimentsCancelResponses = {
-    /**
-     * OK
-     */
-    200: ExperimentDto;
-};
-
-export type ExperimentsCancelResponse = ExperimentsCancelResponses[keyof ExperimentsCancelResponses];
-
-export type ExperimentsResultsData = {
-    body?: never;
-    path: {
-        experimentId: string;
-    };
-    query?: {
-        /**
-         * ok or failed; empty lists both
-         */
-        status?: string;
-        limit?: number;
-        offset?: number;
-    };
-    url: '/experiments/{experimentId}/results';
-};
-
-export type ExperimentsResultsErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type ExperimentsResultsError = ExperimentsResultsErrors[keyof ExperimentsResultsErrors];
-
-export type ExperimentsResultsResponses = {
-    /**
-     * OK
-     */
-    200: ResultsOutputBody;
-};
-
-export type ExperimentsResultsResponse = ExperimentsResultsResponses[keyof ExperimentsResultsResponses];
-
-export type ExportListData = {
-    body?: never;
-    path?: never;
-    query?: {
-        envSlug?: string;
-    };
-    url: '/export-destinations';
-};
-
-export type ExportListErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type ExportListError = ExportListErrors[keyof ExportListErrors];
-
-export type ExportListResponses = {
-    /**
-     * OK
-     */
-    200: ListOutputBody2;
-};
-
-export type ExportListResponse = ExportListResponses[keyof ExportListResponses];
-
-export type ExportCreateData = {
-    body: CreateInputBody3Writable;
-    path?: never;
-    query?: never;
-    url: '/export-destinations';
-};
-
-export type ExportCreateErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type ExportCreateError = ExportCreateErrors[keyof ExportCreateErrors];
-
-export type ExportCreateResponses = {
-    /**
-     * Created
-     */
-    201: DestinationDto;
-};
-
-export type ExportCreateResponse = ExportCreateResponses[keyof ExportCreateResponses];
-
-export type ExportDeleteData = {
-    body?: never;
-    path: {
-        destinationId: string;
-    };
-    query?: never;
-    url: '/export-destinations/{destinationId}';
-};
-
-export type ExportDeleteErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type ExportDeleteError = ExportDeleteErrors[keyof ExportDeleteErrors];
-
-export type ExportDeleteResponses = {
-    /**
-     * OK
-     */
-    200: MessageOutputBody;
-};
-
-export type ExportDeleteResponse = ExportDeleteResponses[keyof ExportDeleteResponses];
-
-export type ExportGetData = {
-    body?: never;
-    path: {
-        destinationId: string;
-    };
-    query?: never;
-    url: '/export-destinations/{destinationId}';
-};
-
-export type ExportGetErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type ExportGetError = ExportGetErrors[keyof ExportGetErrors];
-
-export type ExportGetResponses = {
-    /**
-     * OK
-     */
-    200: DestinationDto;
-};
-
-export type ExportGetResponse = ExportGetResponses[keyof ExportGetResponses];
-
-export type ExportUpdateData = {
-    body: UpdateInputBody2Writable;
-    path: {
-        destinationId: string;
-    };
-    query?: never;
-    url: '/export-destinations/{destinationId}';
-};
-
-export type ExportUpdateErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type ExportUpdateError = ExportUpdateErrors[keyof ExportUpdateErrors];
-
-export type ExportUpdateResponses = {
-    /**
-     * OK
-     */
-    200: DestinationDto;
-};
-
-export type ExportUpdateResponse = ExportUpdateResponses[keyof ExportUpdateResponses];
-
-export type ExportListDeliveriesData = {
-    body?: never;
-    path: {
-        destinationId: string;
-    };
-    query?: never;
-    url: '/export-destinations/{destinationId}/deliveries';
-};
-
-export type ExportListDeliveriesErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type ExportListDeliveriesError = ExportListDeliveriesErrors[keyof ExportListDeliveriesErrors];
-
-export type ExportListDeliveriesResponses = {
-    /**
-     * OK
-     */
-    200: ListDeliveriesOutputBody1;
-};
-
-export type ExportListDeliveriesResponse = ExportListDeliveriesResponses[keyof ExportListDeliveriesResponses];
-
-export type ExportTestData = {
-    body?: never;
-    path: {
-        destinationId: string;
-    };
-    query?: never;
-    url: '/export-destinations/{destinationId}/test';
-};
-
-export type ExportTestErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type ExportTestError = ExportTestErrors[keyof ExportTestErrors];
-
-export type ExportTestResponses = {
-    /**
-     * Accepted
-     */
-    202: TestOutputBody;
-};
-
-export type ExportTestResponse = ExportTestResponses[keyof ExportTestResponses];
-
 export type FeatureFlagsMeData = {
     body?: never;
     path?: never;
@@ -22427,7 +14079,7 @@ export type FeatureFlagsMeResponses = {
 export type FeatureFlagsMeResponse = FeatureFlagsMeResponses[keyof FeatureFlagsMeResponses];
 
 export type FeedbackCreateData = {
-    body: CreateInputBody4Writable;
+    body: CreateInputBody3Writable;
     headers?: {
         'CF-Connecting-IP'?: string;
         'X-Forwarded-For'?: string;
@@ -22515,43 +14167,6 @@ export type IngestOutcomesResponses = {
 };
 
 export type IngestOutcomesResponse = IngestOutcomesResponses[keyof IngestOutcomesResponses];
-
-export type InsightsListData = {
-    body?: never;
-    path?: never;
-    query?: {
-        /**
-         * Comma-separated statuses; default open,acknowledged. Use all for every status
-         */
-        status?: string;
-        kind?: 'tool_failures' | 'refusals' | 'cost_regression' | 'latency_regression' | 'retry_loop' | 'wasted_spend';
-        /**
-         * Environment id or slug
-         */
-        environment?: string;
-        limit?: number;
-        offset?: number;
-    };
-    url: '/insights';
-};
-
-export type InsightsListErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type InsightsListError = InsightsListErrors[keyof InsightsListErrors];
-
-export type InsightsListResponses = {
-    /**
-     * OK
-     */
-    200: ListInsightsOutputBody;
-};
-
-export type InsightsListResponse = InsightsListResponses[keyof InsightsListResponses];
 
 export type InsightsAgentsData = {
     body?: never;
@@ -22967,31 +14582,6 @@ export type InsightsRefusalsResponses = {
 
 export type InsightsRefusalsResponse = InsightsRefusalsResponses[keyof InsightsRefusalsResponses];
 
-export type InsightsRunData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/insights/run';
-};
-
-export type InsightsRunErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type InsightsRunError = InsightsRunErrors[keyof InsightsRunErrors];
-
-export type InsightsRunResponses = {
-    /**
-     * OK
-     */
-    200: RunResult;
-};
-
-export type InsightsRunResponse = InsightsRunResponses[keyof InsightsRunResponses];
-
 export type InsightsRunsData = {
     body?: never;
     path?: never;
@@ -23132,60 +14722,6 @@ export type InsightsToolsResponses = {
 
 export type InsightsToolsResponse = InsightsToolsResponses[keyof InsightsToolsResponses];
 
-export type InsightsGetData = {
-    body?: never;
-    path: {
-        insightId: string;
-    };
-    query?: never;
-    url: '/insights/{insightId}';
-};
-
-export type InsightsGetErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type InsightsGetError = InsightsGetErrors[keyof InsightsGetErrors];
-
-export type InsightsGetResponses = {
-    /**
-     * OK
-     */
-    200: InsightDto;
-};
-
-export type InsightsGetResponse = InsightsGetResponses[keyof InsightsGetResponses];
-
-export type InsightsUpdateData = {
-    body: UpdateInsightInputBodyWritable;
-    path: {
-        insightId: string;
-    };
-    query?: never;
-    url: '/insights/{insightId}';
-};
-
-export type InsightsUpdateErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type InsightsUpdateError = InsightsUpdateErrors[keyof InsightsUpdateErrors];
-
-export type InsightsUpdateResponses = {
-    /**
-     * OK
-     */
-    200: InsightDto;
-};
-
-export type InsightsUpdateResponse = InsightsUpdateResponses[keyof InsightsUpdateResponses];
-
 export type OrganizationInvitationsAcceptData = {
     body: AcceptInvitationInputBodyWritable;
     path?: never;
@@ -23235,137 +14771,6 @@ export type LicenseGetResponses = {
 };
 
 export type LicenseGetResponse = LicenseGetResponses[keyof LicenseGetResponses];
-
-export type LlmCredentialsListData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/llm-credentials';
-};
-
-export type LlmCredentialsListErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type LlmCredentialsListError = LlmCredentialsListErrors[keyof LlmCredentialsListErrors];
-
-export type LlmCredentialsListResponses = {
-    /**
-     * OK
-     */
-    200: CredentialsOutputBody;
-};
-
-export type LlmCredentialsListResponse = LlmCredentialsListResponses[keyof LlmCredentialsListResponses];
-
-export type LlmCredentialsCreateData = {
-    body: CreateCredentialInputBodyWritable;
-    path?: never;
-    query?: never;
-    url: '/llm-credentials';
-};
-
-export type LlmCredentialsCreateErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type LlmCredentialsCreateError = LlmCredentialsCreateErrors[keyof LlmCredentialsCreateErrors];
-
-export type LlmCredentialsCreateResponses = {
-    /**
-     * OK
-     */
-    200: LlmCredentialDto;
-};
-
-export type LlmCredentialsCreateResponse = LlmCredentialsCreateResponses[keyof LlmCredentialsCreateResponses];
-
-export type LlmCredentialsDeleteData = {
-    body?: never;
-    path: {
-        credentialId: string;
-    };
-    query?: never;
-    url: '/llm-credentials/{credentialId}';
-};
-
-export type LlmCredentialsDeleteErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type LlmCredentialsDeleteError = LlmCredentialsDeleteErrors[keyof LlmCredentialsDeleteErrors];
-
-export type LlmCredentialsDeleteResponses = {
-    /**
-     * No Content
-     */
-    204: void;
-};
-
-export type LlmCredentialsDeleteResponse = LlmCredentialsDeleteResponses[keyof LlmCredentialsDeleteResponses];
-
-export type LlmCredentialsUpdateData = {
-    body: UpdateCredentialInputBodyWritable;
-    path: {
-        credentialId: string;
-    };
-    query?: never;
-    url: '/llm-credentials/{credentialId}';
-};
-
-export type LlmCredentialsUpdateErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type LlmCredentialsUpdateError = LlmCredentialsUpdateErrors[keyof LlmCredentialsUpdateErrors];
-
-export type LlmCredentialsUpdateResponses = {
-    /**
-     * OK
-     */
-    200: LlmCredentialDto;
-};
-
-export type LlmCredentialsUpdateResponse = LlmCredentialsUpdateResponses[keyof LlmCredentialsUpdateResponses];
-
-export type LlmCredentialsTestData = {
-    body: TestCredentialInputBodyWritable;
-    path: {
-        credentialId: string;
-    };
-    query?: never;
-    url: '/llm-credentials/{credentialId}/test';
-};
-
-export type LlmCredentialsTestErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type LlmCredentialsTestError = LlmCredentialsTestErrors[keyof LlmCredentialsTestErrors];
-
-export type LlmCredentialsTestResponses = {
-    /**
-     * OK
-     */
-    200: TestCredentialOutputBody;
-};
-
-export type LlmCredentialsTestResponse = LlmCredentialsTestResponses[keyof LlmCredentialsTestResponses];
 
 export type McpConnectionsData = {
     body?: never;
@@ -23727,161 +15132,6 @@ export type ModelPricesResolveResponses = {
 };
 
 export type ModelPricesResolveResponse = ModelPricesResolveResponses[keyof ModelPricesResolveResponses];
-
-export type MonitorsListData = {
-    body?: never;
-    path?: never;
-    query?: {
-        /**
-         * Filter by app
-         */
-        appId?: string;
-        /**
-         * Filter by environment (id or slug)
-         */
-        environmentId?: string;
-        /**
-         * Max monitors (default 50, max 500)
-         */
-        limit?: number;
-    };
-    url: '/monitors';
-};
-
-export type MonitorsListErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type MonitorsListError = MonitorsListErrors[keyof MonitorsListErrors];
-
-export type MonitorsListResponses = {
-    /**
-     * OK
-     */
-    200: ListMonitorsOutputBody;
-};
-
-export type MonitorsListResponse = MonitorsListResponses[keyof MonitorsListResponses];
-
-export type MonitorsDeleteData = {
-    body?: never;
-    path: {
-        monitorId: string;
-    };
-    query?: never;
-    url: '/monitors/{monitorId}';
-};
-
-export type MonitorsDeleteErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type MonitorsDeleteError = MonitorsDeleteErrors[keyof MonitorsDeleteErrors];
-
-export type MonitorsDeleteResponses = {
-    /**
-     * OK
-     */
-    200: DeleteMonitorOutputBody;
-};
-
-export type MonitorsDeleteResponse = MonitorsDeleteResponses[keyof MonitorsDeleteResponses];
-
-export type MonitorsGetData = {
-    body?: never;
-    path: {
-        monitorId: string;
-    };
-    query?: never;
-    url: '/monitors/{monitorId}';
-};
-
-export type MonitorsGetErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type MonitorsGetError = MonitorsGetErrors[keyof MonitorsGetErrors];
-
-export type MonitorsGetResponses = {
-    /**
-     * OK
-     */
-    200: MonitorDto;
-};
-
-export type MonitorsGetResponse = MonitorsGetResponses[keyof MonitorsGetResponses];
-
-export type MonitorsUpdateData = {
-    body: UpdateMonitorInputBodyWritable;
-    path: {
-        monitorId: string;
-    };
-    query?: never;
-    url: '/monitors/{monitorId}';
-};
-
-export type MonitorsUpdateErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type MonitorsUpdateError = MonitorsUpdateErrors[keyof MonitorsUpdateErrors];
-
-export type MonitorsUpdateResponses = {
-    /**
-     * OK
-     */
-    200: MonitorDto;
-};
-
-export type MonitorsUpdateResponse = MonitorsUpdateResponses[keyof MonitorsUpdateResponses];
-
-export type MonitorsCheckinsData = {
-    body?: never;
-    path: {
-        monitorId: string;
-    };
-    query?: {
-        /**
-         * Keyset upper bound (RFC3339, exclusive) on startedAt for older check-ins
-         */
-        before?: string;
-        /**
-         * Max check-ins (default 50, max 500)
-         */
-        limit?: number;
-    };
-    url: '/monitors/{monitorId}/checkins';
-};
-
-export type MonitorsCheckinsErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type MonitorsCheckinsError = MonitorsCheckinsErrors[keyof MonitorsCheckinsErrors];
-
-export type MonitorsCheckinsResponses = {
-    /**
-     * OK
-     */
-    200: ListMonitorCheckInsOutputBody;
-};
-
-export type MonitorsCheckinsResponse = MonitorsCheckinsResponses[keyof MonitorsCheckinsResponses];
 
 export type OrganizationGetData = {
     body?: never;
@@ -24313,59 +15563,6 @@ export type OrganizationTransferOwnershipResponses = {
 
 export type OrganizationTransferOwnershipResponse = OrganizationTransferOwnershipResponses[keyof OrganizationTransferOwnershipResponses];
 
-export type PlaygroundFromSpanData = {
-    body?: never;
-    path?: never;
-    query: {
-        traceId: string;
-        spanId: string;
-    };
-    url: '/playground/from-span';
-};
-
-export type PlaygroundFromSpanErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type PlaygroundFromSpanError = PlaygroundFromSpanErrors[keyof PlaygroundFromSpanErrors];
-
-export type PlaygroundFromSpanResponses = {
-    /**
-     * OK
-     */
-    200: PlaygroundSeed;
-};
-
-export type PlaygroundFromSpanResponse = PlaygroundFromSpanResponses[keyof PlaygroundFromSpanResponses];
-
-export type PlaygroundRunData = {
-    body: PlaygroundRequestWritable;
-    path?: never;
-    query?: never;
-    url: '/playground/run';
-};
-
-export type PlaygroundRunErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type PlaygroundRunError = PlaygroundRunErrors[keyof PlaygroundRunErrors];
-
-export type PlaygroundRunResponses = {
-    /**
-     * OK
-     */
-    200: PlaygroundRunOutputBody;
-};
-
-export type PlaygroundRunResponse = PlaygroundRunResponses[keyof PlaygroundRunResponses];
-
 export type PrivacyPolicyGetData = {
     body?: never;
     path?: never;
@@ -24440,348 +15637,6 @@ export type PrivacyPreviewResponses = {
 };
 
 export type PrivacyPreviewResponse = PrivacyPreviewResponses[keyof PrivacyPreviewResponses];
-
-export type PromptsListData = {
-    body?: never;
-    path?: never;
-    query?: {
-        q?: string;
-        tag?: string;
-    };
-    url: '/prompts';
-};
-
-export type PromptsListErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type PromptsListError = PromptsListErrors[keyof PromptsListErrors];
-
-export type PromptsListResponses = {
-    /**
-     * OK
-     */
-    200: PromptsOutputBody;
-};
-
-export type PromptsListResponse = PromptsListResponses[keyof PromptsListResponses];
-
-export type PromptsCreateData = {
-    body: CreatePromptInputBodyWritable;
-    path?: never;
-    query?: never;
-    url: '/prompts';
-};
-
-export type PromptsCreateErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type PromptsCreateError = PromptsCreateErrors[keyof PromptsCreateErrors];
-
-export type PromptsCreateResponses = {
-    /**
-     * OK
-     */
-    200: PromptDto;
-};
-
-export type PromptsCreateResponse = PromptsCreateResponses[keyof PromptsCreateResponses];
-
-export type PromptsResolveData = {
-    body?: never;
-    path?: never;
-    query: {
-        name: string;
-        /**
-         * Defaults to production, then the latest version
-         */
-        label?: string;
-        /**
-         * A version number; overrides label
-         */
-        version?: number;
-    };
-    url: '/prompts/resolve';
-};
-
-export type PromptsResolveErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type PromptsResolveError = PromptsResolveErrors[keyof PromptsResolveErrors];
-
-export type PromptsResolveResponses = {
-    /**
-     * OK
-     */
-    200: PromptVersionDto;
-};
-
-export type PromptsResolveResponse = PromptsResolveResponses[keyof PromptsResolveResponses];
-
-export type PromptsDeleteData = {
-    body?: never;
-    path: {
-        promptId: string;
-    };
-    query?: never;
-    url: '/prompts/{promptId}';
-};
-
-export type PromptsDeleteErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type PromptsDeleteError = PromptsDeleteErrors[keyof PromptsDeleteErrors];
-
-export type PromptsDeleteResponses = {
-    /**
-     * No Content
-     */
-    204: void;
-};
-
-export type PromptsDeleteResponse = PromptsDeleteResponses[keyof PromptsDeleteResponses];
-
-export type PromptsGetData = {
-    body?: never;
-    path: {
-        promptId: string;
-    };
-    query?: never;
-    url: '/prompts/{promptId}';
-};
-
-export type PromptsGetErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type PromptsGetError = PromptsGetErrors[keyof PromptsGetErrors];
-
-export type PromptsGetResponses = {
-    /**
-     * OK
-     */
-    200: PromptDetailOutputBody;
-};
-
-export type PromptsGetResponse = PromptsGetResponses[keyof PromptsGetResponses];
-
-export type PromptsUpdateData = {
-    body: UpdatePromptInputBodyWritable;
-    path: {
-        promptId: string;
-    };
-    query?: never;
-    url: '/prompts/{promptId}';
-};
-
-export type PromptsUpdateErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type PromptsUpdateError = PromptsUpdateErrors[keyof PromptsUpdateErrors];
-
-export type PromptsUpdateResponses = {
-    /**
-     * OK
-     */
-    200: PromptDto;
-};
-
-export type PromptsUpdateResponse = PromptsUpdateResponses[keyof PromptsUpdateResponses];
-
-export type PromptsDeleteLabelData = {
-    body?: never;
-    path: {
-        promptId: string;
-        label: string;
-    };
-    query?: never;
-    url: '/prompts/{promptId}/labels/{label}';
-};
-
-export type PromptsDeleteLabelErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type PromptsDeleteLabelError = PromptsDeleteLabelErrors[keyof PromptsDeleteLabelErrors];
-
-export type PromptsDeleteLabelResponses = {
-    /**
-     * No Content
-     */
-    204: void;
-};
-
-export type PromptsDeleteLabelResponse = PromptsDeleteLabelResponses[keyof PromptsDeleteLabelResponses];
-
-export type PromptsSetLabelData = {
-    body: LabelInputBodyWritable;
-    path: {
-        promptId: string;
-        label: string;
-    };
-    query?: never;
-    url: '/prompts/{promptId}/labels/{label}';
-};
-
-export type PromptsSetLabelErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type PromptsSetLabelError = PromptsSetLabelErrors[keyof PromptsSetLabelErrors];
-
-export type PromptsSetLabelResponses = {
-    /**
-     * OK
-     */
-    200: PromptDto;
-};
-
-export type PromptsSetLabelResponse = PromptsSetLabelResponses[keyof PromptsSetLabelResponses];
-
-export type PromptsSpansData = {
-    body?: never;
-    path: {
-        promptId: string;
-    };
-    query?: {
-        version?: string;
-        limit?: number;
-    };
-    url: '/prompts/{promptId}/spans';
-};
-
-export type PromptsSpansErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type PromptsSpansError = PromptsSpansErrors[keyof PromptsSpansErrors];
-
-export type PromptsSpansResponses = {
-    /**
-     * OK
-     */
-    200: PromptSpansOutputBody;
-};
-
-export type PromptsSpansResponse = PromptsSpansResponses[keyof PromptsSpansResponses];
-
-export type PromptsUsageData = {
-    body?: never;
-    path: {
-        promptId: string;
-    };
-    query?: {
-        /**
-         * Window in days; default 7
-         */
-        days?: number;
-    };
-    url: '/prompts/{promptId}/usage';
-};
-
-export type PromptsUsageErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type PromptsUsageError = PromptsUsageErrors[keyof PromptsUsageErrors];
-
-export type PromptsUsageResponses = {
-    /**
-     * OK
-     */
-    200: UsageOutputBody;
-};
-
-export type PromptsUsageResponse = PromptsUsageResponses[keyof PromptsUsageResponses];
-
-export type PromptsCreateVersionData = {
-    body: CreateVersionInputBodyWritable;
-    path: {
-        promptId: string;
-    };
-    query?: never;
-    url: '/prompts/{promptId}/versions';
-};
-
-export type PromptsCreateVersionErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type PromptsCreateVersionError = PromptsCreateVersionErrors[keyof PromptsCreateVersionErrors];
-
-export type PromptsCreateVersionResponses = {
-    /**
-     * OK
-     */
-    200: PromptVersionDto;
-};
-
-export type PromptsCreateVersionResponse = PromptsCreateVersionResponses[keyof PromptsCreateVersionResponses];
-
-export type PromptsGetVersionData = {
-    body?: never;
-    path: {
-        promptId: string;
-        version: number;
-    };
-    query?: never;
-    url: '/prompts/{promptId}/versions/{version}';
-};
-
-export type PromptsGetVersionErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type PromptsGetVersionError = PromptsGetVersionErrors[keyof PromptsGetVersionErrors];
-
-export type PromptsGetVersionResponses = {
-    /**
-     * OK
-     */
-    200: PromptVersionDto;
-};
-
-export type PromptsGetVersionResponse = PromptsGetVersionResponses[keyof PromptsGetVersionResponses];
 
 export type TokensListData = {
     body?: never;
@@ -24859,65 +15714,6 @@ export type TokensRevokeResponses = {
 };
 
 export type TokensRevokeResponse = TokensRevokeResponses[keyof TokensRevokeResponses];
-
-export type ReportsPublicGetData = {
-    body?: never;
-    path: {
-        token: string;
-    };
-    query?: never;
-    url: '/public/reports/{token}';
-};
-
-export type ReportsPublicGetErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type ReportsPublicGetError = ReportsPublicGetErrors[keyof ReportsPublicGetErrors];
-
-export type ReportsPublicGetResponses = {
-    /**
-     * OK
-     */
-    200: PublicReportDto;
-};
-
-export type ReportsPublicGetResponse = ReportsPublicGetResponses[keyof ReportsPublicGetResponses];
-
-export type ReportsPublicLogoData = {
-    body?: never;
-    path: {
-        token: string;
-    };
-    query?: {
-        /**
-         * studio (default) or the application's client logo
-         */
-        kind?: 'studio' | 'client';
-    };
-    url: '/public/reports/{token}/logo';
-};
-
-export type ReportsPublicLogoErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type ReportsPublicLogoError = ReportsPublicLogoErrors[keyof ReportsPublicLogoErrors];
-
-export type ReportsPublicLogoResponses = {
-    /**
-     * OK
-     */
-    200: string;
-};
-
-export type ReportsPublicLogoResponse = ReportsPublicLogoResponses[keyof ReportsPublicLogoResponses];
 
 export type ReleasesListData = {
     body?: never;
@@ -25029,338 +15825,6 @@ export type ReleasesAgentsResponses = {
 
 export type ReleasesAgentsResponse = ReleasesAgentsResponses[keyof ReleasesAgentsResponses];
 
-export type ReplaysGetData = {
-    body?: never;
-    path: {
-        replayId: string;
-    };
-    query?: never;
-    url: '/replays/{replayId}';
-};
-
-export type ReplaysGetErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type ReplaysGetError = ReplaysGetErrors[keyof ReplaysGetErrors];
-
-export type ReplaysGetResponses = {
-    /**
-     * OK
-     */
-    200: ReplayDto;
-};
-
-export type ReplaysGetResponse = ReplaysGetResponses[keyof ReplaysGetResponses];
-
-export type ReportsListData = {
-    body?: never;
-    path?: never;
-    query?: {
-        /**
-         * Only this application's reports
-         */
-        appId?: string;
-        /**
-         * Only reports in this status
-         */
-        status?: 'draft' | 'sent';
-        /**
-         * Default 50
-         */
-        limit?: number;
-    };
-    url: '/reports';
-};
-
-export type ReportsListErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type ReportsListError = ReportsListErrors[keyof ReportsListErrors];
-
-export type ReportsListResponses = {
-    /**
-     * OK
-     */
-    200: ListReportsOutputBody;
-};
-
-export type ReportsListResponse = ReportsListResponses[keyof ReportsListResponses];
-
-export type ReportsGetData = {
-    body?: never;
-    path: {
-        reportId: string;
-    };
-    query?: never;
-    url: '/reports/{reportId}';
-};
-
-export type ReportsGetErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type ReportsGetError = ReportsGetErrors[keyof ReportsGetErrors];
-
-export type ReportsGetResponses = {
-    /**
-     * OK
-     */
-    200: ReportDto;
-};
-
-export type ReportsGetResponse = ReportsGetResponses[keyof ReportsGetResponses];
-
-export type ReportsUpdateData = {
-    body: UpdateReportInputBodyWritable;
-    path: {
-        reportId: string;
-    };
-    query?: never;
-    url: '/reports/{reportId}';
-};
-
-export type ReportsUpdateErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type ReportsUpdateError = ReportsUpdateErrors[keyof ReportsUpdateErrors];
-
-export type ReportsUpdateResponses = {
-    /**
-     * OK
-     */
-    200: ReportDto;
-};
-
-export type ReportsUpdateResponse = ReportsUpdateResponses[keyof ReportsUpdateResponses];
-
-export type ReportsSendData = {
-    body?: never;
-    path: {
-        reportId: string;
-    };
-    query?: never;
-    url: '/reports/{reportId}/send';
-};
-
-export type ReportsSendErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type ReportsSendError = ReportsSendErrors[keyof ReportsSendErrors];
-
-export type ReportsSendResponses = {
-    /**
-     * OK
-     */
-    200: SendOutputBody;
-};
-
-export type ReportsSendResponse = ReportsSendResponses[keyof ReportsSendResponses];
-
-export type ReportsSharesListData = {
-    body?: never;
-    path: {
-        reportId: string;
-    };
-    query?: never;
-    url: '/reports/{reportId}/shares';
-};
-
-export type ReportsSharesListErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type ReportsSharesListError = ReportsSharesListErrors[keyof ReportsSharesListErrors];
-
-export type ReportsSharesListResponses = {
-    /**
-     * OK
-     */
-    200: ListSharesOutputBody;
-};
-
-export type ReportsSharesListResponse = ReportsSharesListResponses[keyof ReportsSharesListResponses];
-
-export type ReportsSharesCreateData = {
-    body: CreateShareInputBodyWritable;
-    path: {
-        reportId: string;
-    };
-    query?: never;
-    url: '/reports/{reportId}/shares';
-};
-
-export type ReportsSharesCreateErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type ReportsSharesCreateError = ReportsSharesCreateErrors[keyof ReportsSharesCreateErrors];
-
-export type ReportsSharesCreateResponses = {
-    /**
-     * OK
-     */
-    200: CreateShareOutputBody;
-};
-
-export type ReportsSharesCreateResponse = ReportsSharesCreateResponses[keyof ReportsSharesCreateResponses];
-
-export type ReportsSharesRevokeData = {
-    body?: never;
-    path: {
-        reportId: string;
-        shareId: string;
-    };
-    query?: never;
-    url: '/reports/{reportId}/shares/{shareId}';
-};
-
-export type ReportsSharesRevokeErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type ReportsSharesRevokeError = ReportsSharesRevokeErrors[keyof ReportsSharesRevokeErrors];
-
-export type ReportsSharesRevokeResponses = {
-    /**
-     * OK
-     */
-    200: OkOutputBody;
-};
-
-export type ReportsSharesRevokeResponse = ReportsSharesRevokeResponses[keyof ReportsSharesRevokeResponses];
-
-export type SavedQueriesListData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/saved-queries';
-};
-
-export type SavedQueriesListErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type SavedQueriesListError = SavedQueriesListErrors[keyof SavedQueriesListErrors];
-
-export type SavedQueriesListResponses = {
-    /**
-     * OK
-     */
-    200: SavedQueriesOutputBody;
-};
-
-export type SavedQueriesListResponse = SavedQueriesListResponses[keyof SavedQueriesListResponses];
-
-export type SavedQueriesCreateData = {
-    body: CreateSavedQueryInputBodyWritable;
-    path?: never;
-    query?: never;
-    url: '/saved-queries';
-};
-
-export type SavedQueriesCreateErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type SavedQueriesCreateError = SavedQueriesCreateErrors[keyof SavedQueriesCreateErrors];
-
-export type SavedQueriesCreateResponses = {
-    /**
-     * OK
-     */
-    200: SavedQueryDto;
-};
-
-export type SavedQueriesCreateResponse = SavedQueriesCreateResponses[keyof SavedQueriesCreateResponses];
-
-export type SavedQueriesDeleteData = {
-    body?: never;
-    path: {
-        queryId: string;
-    };
-    query?: never;
-    url: '/saved-queries/{queryId}';
-};
-
-export type SavedQueriesDeleteErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type SavedQueriesDeleteError = SavedQueriesDeleteErrors[keyof SavedQueriesDeleteErrors];
-
-export type SavedQueriesDeleteResponses = {
-    /**
-     * OK
-     */
-    200: DeleteSavedQueryOutputBody;
-};
-
-export type SavedQueriesDeleteResponse = SavedQueriesDeleteResponses[keyof SavedQueriesDeleteResponses];
-
-export type SavedQueriesUpdateData = {
-    body: UpdateSavedQueryInputBodyWritable;
-    path: {
-        queryId: string;
-    };
-    query?: never;
-    url: '/saved-queries/{queryId}';
-};
-
-export type SavedQueriesUpdateErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type SavedQueriesUpdateError = SavedQueriesUpdateErrors[keyof SavedQueriesUpdateErrors];
-
-export type SavedQueriesUpdateResponses = {
-    /**
-     * OK
-     */
-    200: SavedQueryDto;
-};
-
-export type SavedQueriesUpdateResponse = SavedQueriesUpdateResponses[keyof SavedQueriesUpdateResponses];
-
 export type SavedViewsListData = {
     body?: never;
     path?: never;
@@ -25470,85 +15934,6 @@ export type SavedViewsUpdateResponses = {
 
 export type SavedViewsUpdateResponse = SavedViewsUpdateResponses[keyof SavedViewsUpdateResponses];
 
-export type ScoreConfigsListData = {
-    body?: never;
-    path?: never;
-    query?: {
-        includeArchived?: boolean;
-    };
-    url: '/score-configs';
-};
-
-export type ScoreConfigsListErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type ScoreConfigsListError = ScoreConfigsListErrors[keyof ScoreConfigsListErrors];
-
-export type ScoreConfigsListResponses = {
-    /**
-     * OK
-     */
-    200: ConfigsOutputBody;
-};
-
-export type ScoreConfigsListResponse = ScoreConfigsListResponses[keyof ScoreConfigsListResponses];
-
-export type ScoreConfigsCreateData = {
-    body: ScoreConfigBodyWritable;
-    path?: never;
-    query?: never;
-    url: '/score-configs';
-};
-
-export type ScoreConfigsCreateErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type ScoreConfigsCreateError = ScoreConfigsCreateErrors[keyof ScoreConfigsCreateErrors];
-
-export type ScoreConfigsCreateResponses = {
-    /**
-     * OK
-     */
-    200: ScoreConfigDto;
-};
-
-export type ScoreConfigsCreateResponse = ScoreConfigsCreateResponses[keyof ScoreConfigsCreateResponses];
-
-export type ScoreConfigsUpdateData = {
-    body: UpdateConfigInputBodyWritable;
-    path: {
-        configId: string;
-    };
-    query?: never;
-    url: '/score-configs/{configId}';
-};
-
-export type ScoreConfigsUpdateErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type ScoreConfigsUpdateError = ScoreConfigsUpdateErrors[keyof ScoreConfigsUpdateErrors];
-
-export type ScoreConfigsUpdateResponses = {
-    /**
-     * OK
-     */
-    200: ScoreConfigDto;
-};
-
-export type ScoreConfigsUpdateResponse = ScoreConfigsUpdateResponses[keyof ScoreConfigsUpdateResponses];
-
 export type ScoresListData = {
     body?: never;
     path?: never;
@@ -25561,10 +15946,6 @@ export type ScoresListData = {
          * api, eval or annotation
          */
         source?: string;
-        configId?: string;
-        queueId?: string;
-        evaluatorId?: string;
-        experimentId?: string;
         /**
          * Only scores created before this RFC3339 time, for paging
          */
@@ -26161,58 +16542,6 @@ export type TemplatesPublishResponses = {
 };
 
 export type TemplatesPublishResponse = TemplatesPublishResponses[keyof TemplatesPublishResponses];
-
-export type TopicsListData = {
-    body?: never;
-    path?: never;
-    query?: {
-        source?: 'asks' | 'failures';
-    };
-    url: '/topics';
-};
-
-export type TopicsListErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type TopicsListError = TopicsListErrors[keyof TopicsListErrors];
-
-export type TopicsListResponses = {
-    /**
-     * OK
-     */
-    200: TopicsOutputBody;
-};
-
-export type TopicsListResponse = TopicsListResponses[keyof TopicsListResponses];
-
-export type TopicsRunData = {
-    body: RunTopicsInputBodyWritable;
-    path?: never;
-    query?: never;
-    url: '/topics/run';
-};
-
-export type TopicsRunErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type TopicsRunError = TopicsRunErrors[keyof TopicsRunErrors];
-
-export type TopicsRunResponses = {
-    /**
-     * OK
-     */
-    200: TopicsOutputBody;
-};
-
-export type TopicsRunResponse = TopicsRunResponses[keyof TopicsRunResponses];
 
 export type TracesCategoriesData = {
     body?: never;
@@ -27028,73 +17357,6 @@ export type TracesGetResponses = {
 
 export type TracesGetResponse = TracesGetResponses[keyof TracesGetResponses];
 
-export type TracesArchiveFetchData = {
-    body?: never;
-    path: {
-        traceId: string;
-    };
-    query?: never;
-    url: '/traces/{traceId}/archive-fetch';
-};
-
-export type TracesArchiveFetchErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type TracesArchiveFetchError = TracesArchiveFetchErrors[keyof TracesArchiveFetchErrors];
-
-export type TracesArchiveFetchResponses = {
-    /**
-     * Accepted
-     */
-    202: ArchiveFetchOutputBody;
-};
-
-export type TracesArchiveFetchResponse = TracesArchiveFetchResponses[keyof TracesArchiveFetchResponses];
-
-export type TracesGetArchivedData = {
-    body?: never;
-    path: {
-        traceId: string;
-    };
-    query?: {
-        /**
-         * Confine the trace to one application
-         */
-        appId?: string;
-        /**
-         * Span page size (default 500)
-         */
-        limit?: number;
-        /**
-         * Continuation cursor from the previous page
-         */
-        cursor?: string;
-    };
-    url: '/traces/{traceId}/archived';
-};
-
-export type TracesGetArchivedErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type TracesGetArchivedError = TracesGetArchivedErrors[keyof TracesGetArchivedErrors];
-
-export type TracesGetArchivedResponses = {
-    /**
-     * OK
-     */
-    200: GetTraceOutputBody;
-};
-
-export type TracesGetArchivedResponse = TracesGetArchivedResponses[keyof TracesGetArchivedResponses];
-
 export type TracesCausalityData = {
     body?: never;
     path: {
@@ -27154,38 +17416,6 @@ export type TracesRelatedResponses = {
 
 export type TracesRelatedResponse = TracesRelatedResponses[keyof TracesRelatedResponses];
 
-export type ReplaysListData = {
-    body?: never;
-    path: {
-        traceId: string;
-    };
-    query?: {
-        /**
-         * Only replays of this span
-         */
-        spanId?: string;
-    };
-    url: '/traces/{traceId}/replays';
-};
-
-export type ReplaysListErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type ReplaysListError = ReplaysListErrors[keyof ReplaysListErrors];
-
-export type ReplaysListResponses = {
-    /**
-     * OK
-     */
-    200: ListReplaysOutputBody;
-};
-
-export type ReplaysListResponse = ReplaysListResponses[keyof ReplaysListResponses];
-
 export type TracesScoresData = {
     body?: never;
     path: {
@@ -27212,62 +17442,6 @@ export type TracesScoresResponses = {
 };
 
 export type TracesScoresResponse = TracesScoresResponses[keyof TracesScoresResponses];
-
-export type ReplaysSourceData = {
-    body?: never;
-    path: {
-        traceId: string;
-        spanId: string;
-    };
-    query?: never;
-    url: '/traces/{traceId}/spans/{spanId}/replay-source';
-};
-
-export type ReplaysSourceErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type ReplaysSourceError = ReplaysSourceErrors[keyof ReplaysSourceErrors];
-
-export type ReplaysSourceResponses = {
-    /**
-     * OK
-     */
-    200: ReplaySource;
-};
-
-export type ReplaysSourceResponse = ReplaysSourceResponses[keyof ReplaysSourceResponses];
-
-export type ReplaysCreateData = {
-    body: CreateReplayInputBodyWritable;
-    path: {
-        traceId: string;
-        spanId: string;
-    };
-    query?: never;
-    url: '/traces/{traceId}/spans/{spanId}/replays';
-};
-
-export type ReplaysCreateErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type ReplaysCreateError = ReplaysCreateErrors[keyof ReplaysCreateErrors];
-
-export type ReplaysCreateResponses = {
-    /**
-     * OK
-     */
-    200: ReplayDto;
-};
-
-export type ReplaysCreateResponse = ReplaysCreateResponses[keyof ReplaysCreateResponses];
 
 export type SpansVersionsData = {
     body?: never;
@@ -27296,60 +17470,6 @@ export type SpansVersionsResponses = {
 };
 
 export type SpansVersionsResponse = SpansVersionsResponses[keyof SpansVersionsResponses];
-
-export type AuditProductPublicTrustData = {
-    body?: never;
-    path: {
-        slug: string;
-    };
-    query?: never;
-    url: '/trust/{slug}';
-};
-
-export type AuditProductPublicTrustErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditProductPublicTrustError = AuditProductPublicTrustErrors[keyof AuditProductPublicTrustErrors];
-
-export type AuditProductPublicTrustResponses = {
-    /**
-     * OK
-     */
-    200: TrustOutputBody;
-};
-
-export type AuditProductPublicTrustResponse = AuditProductPublicTrustResponses[keyof AuditProductPublicTrustResponses];
-
-export type AuditProductPublicRequestData = {
-    body: PublicInputBodyWritable;
-    path: {
-        slug: string;
-    };
-    query?: never;
-    url: '/trust/{slug}/requests';
-};
-
-export type AuditProductPublicRequestErrors = {
-    /**
-     * Error
-     */
-    default: ErrorModel;
-};
-
-export type AuditProductPublicRequestError = AuditProductPublicRequestErrors[keyof AuditProductPublicRequestErrors];
-
-export type AuditProductPublicRequestResponses = {
-    /**
-     * OK
-     */
-    200: PublicWriteOutputBody;
-};
-
-export type AuditProductPublicRequestResponse = AuditProductPublicRequestResponses[keyof AuditProductPublicRequestResponses];
 
 export type UserMeData = {
     body?: never;

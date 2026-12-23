@@ -49,6 +49,8 @@ type services struct {
 	Events *EventsService
 	// Ingest groups the ingest operations.
 	Ingest *IngestService
+	// IngestRules groups the ingest rules operations.
+	IngestRules *IngestRulesService
 	// Insights groups the insights operations.
 	Insights *InsightsService
 	// License groups the license operations.
@@ -110,6 +112,7 @@ func (c *Client) initServices() {
 	c.Errors = &ErrorsService{c: c}
 	c.Events = &EventsService{c: c}
 	c.Ingest = &IngestService{c: c}
+	c.IngestRules = &IngestRulesService{c: c}
 	c.Insights = &InsightsService{c: c}
 	c.License = &LicenseService{c: c}
 	c.Metrics = &MetricsService{c: c}
@@ -185,6 +188,9 @@ type EventsService struct{ c *Client }
 
 // IngestService calls the ingest operations. Obtain it from Client.Ingest.
 type IngestService struct{ c *Client }
+
+// IngestRulesService calls the ingest rules operations. Obtain it from Client.IngestRules.
+type IngestRulesService struct{ c *Client }
 
 // InsightsService calls the insights operations. Obtain it from Client.Insights.
 type InsightsService struct{ c *Client }
@@ -782,12 +788,12 @@ func (s *AttachmentsService) List(ctx context.Context, params *AttachmentsListPa
 }
 
 // List calls GET /audit-logs (operation audit.list): list audit log entries.
-func (s *AuditService) List(ctx context.Context, params *AuditListParams) (*ListOutputBody3, error) {
+func (s *AuditService) List(ctx context.Context, params *AuditListParams) (*ListOutputBody2, error) {
 	req := &request{method: http.MethodGet, path: "/audit-logs", op: "audit.list"}
 	if params != nil {
 		req.query = params.values()
 	}
-	out := new(ListOutputBody3)
+	out := new(ListOutputBody2)
 	if err := s.c.do(ctx, req, out); err != nil {
 		return nil, err
 	}
@@ -1703,6 +1709,66 @@ func (s *IngestService) Outcomes(ctx context.Context, params *IngestOutcomesPara
 	return out, nil
 }
 
+// Create calls POST /apps/{appId}/ingest-rules (operation ingestRules.create): drop or sample matching telemetry before it is stored.
+//
+// The first matching rule, oldest first, decides. Errors are always stored. A dropped event is lost for good and is answered as accepted. A sample rule keeps or drops a trace's matching events together. Changes apply within 15 seconds.
+func (s *IngestRulesService) Create(ctx context.Context, appID string, body *CreateIngestRuleInputBody) (*IngestRuleDTO, error) {
+	req := &request{method: http.MethodPost, path: "/apps/" + url.PathEscape(appID) + "/ingest-rules", op: "ingestRules.create"}
+	if body != nil {
+		req.body = body
+	}
+	out := new(IngestRuleDTO)
+	if err := s.c.do(ctx, req, out); err != nil {
+		return nil, err
+	}
+	if req.failedOpen {
+		return nil, nil
+	}
+	return out, nil
+}
+
+// Delete calls DELETE /apps/{appId}/ingest-rules/{ruleId} (operation ingestRules.delete): delete an ingest rule and its counters.
+func (s *IngestRulesService) Delete(ctx context.Context, appID string, ruleID string) (*DeleteIngestRuleOutputBody, error) {
+	req := &request{method: http.MethodDelete, path: "/apps/" + url.PathEscape(appID) + "/ingest-rules/" + url.PathEscape(ruleID), op: "ingestRules.delete"}
+	out := new(DeleteIngestRuleOutputBody)
+	if err := s.c.do(ctx, req, out); err != nil {
+		return nil, err
+	}
+	if req.failedOpen {
+		return nil, nil
+	}
+	return out, nil
+}
+
+// List calls GET /apps/{appId}/ingest-rules (operation ingestRules.list): list an app's ingest rules with how many events each has dropped.
+func (s *IngestRulesService) List(ctx context.Context, appID string) (*IngestRulesOutputBody, error) {
+	req := &request{method: http.MethodGet, path: "/apps/" + url.PathEscape(appID) + "/ingest-rules", op: "ingestRules.list"}
+	out := new(IngestRulesOutputBody)
+	if err := s.c.do(ctx, req, out); err != nil {
+		return nil, err
+	}
+	if req.failedOpen {
+		return nil, nil
+	}
+	return out, nil
+}
+
+// Update calls PATCH /apps/{appId}/ingest-rules/{ruleId} (operation ingestRules.update): change or pause an ingest rule.
+func (s *IngestRulesService) Update(ctx context.Context, appID string, ruleID string, body *UpdateIngestRuleInputBody) (*IngestRuleDTO, error) {
+	req := &request{method: http.MethodPatch, path: "/apps/" + url.PathEscape(appID) + "/ingest-rules/" + url.PathEscape(ruleID), op: "ingestRules.update"}
+	if body != nil {
+		req.body = body
+	}
+	out := new(IngestRuleDTO)
+	if err := s.c.do(ctx, req, out); err != nil {
+		return nil, err
+	}
+	if req.failedOpen {
+		return nil, nil
+	}
+	return out, nil
+}
+
 // Agent calls GET /insights/agents/{agent} (operation insights.agent): one agent's reliability, models, tools and versions.
 func (s *InsightsService) Agent(ctx context.Context, agent string, params *InsightsAgentParams) (*AgentDTO, error) {
 	req := &request{method: http.MethodGet, path: "/insights/agents/" + url.PathEscape(agent), op: "insights.agent"}
@@ -2450,7 +2516,7 @@ func (s *ScoresService) Delete(ctx context.Context, scoreID string) error {
 	return s.c.do(ctx, req, nil)
 }
 
-// List calls GET /scores (operation scores.list): list scores by trace, span, session, name, source, queue, evaluator or experiment.
+// List calls GET /scores (operation scores.list): list scores by trace, span, session, name or source.
 func (s *ScoresService) List(ctx context.Context, params *ScoresListParams) (*ScoresOutputBody, error) {
 	req := &request{method: http.MethodGet, path: "/scores", op: "scores.list"}
 	if params != nil {
@@ -6475,11 +6541,7 @@ type ScoresListParams struct {
 	SessionID string
 	Name      string
 	// api, eval or annotation.
-	Source       string
-	ConfigID     string
-	QueueID      string
-	EvaluatorID  string
-	ExperimentID string
+	Source string
 	// Only scores created before this RFC3339 time, for paging.
 	Before string
 	// Default 100.
@@ -6502,18 +6564,6 @@ func (p *ScoresListParams) values() url.Values {
 	}
 	if p.Source != "" {
 		q.Set("source", p.Source)
-	}
-	if p.ConfigID != "" {
-		q.Set("configId", p.ConfigID)
-	}
-	if p.QueueID != "" {
-		q.Set("queueId", p.QueueID)
-	}
-	if p.EvaluatorID != "" {
-		q.Set("evaluatorId", p.EvaluatorID)
-	}
-	if p.ExperimentID != "" {
-		q.Set("experimentId", p.ExperimentID)
 	}
 	if p.Before != "" {
 		q.Set("before", p.Before)

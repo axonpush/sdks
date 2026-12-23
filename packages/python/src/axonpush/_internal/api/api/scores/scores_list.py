@@ -18,10 +18,6 @@ def _get_kwargs(
     session_id: str | Unset = UNSET,
     name: str | Unset = UNSET,
     source: str | Unset = UNSET,
-    config_id: str | Unset = UNSET,
-    queue_id: str | Unset = UNSET,
-    evaluator_id: str | Unset = UNSET,
-    experiment_id: str | Unset = UNSET,
     before: str | Unset = UNSET,
     limit: int | Unset = UNSET,
 ) -> dict[str, Any]:
@@ -37,14 +33,6 @@ def _get_kwargs(
     params["name"] = name
 
     params["source"] = source
-
-    params["configId"] = config_id
-
-    params["queueId"] = queue_id
-
-    params["evaluatorId"] = evaluator_id
-
-    params["experimentId"] = experiment_id
 
     params["before"] = before
 
@@ -95,14 +83,10 @@ def sync_detailed(
     session_id: str | Unset = UNSET,
     name: str | Unset = UNSET,
     source: str | Unset = UNSET,
-    config_id: str | Unset = UNSET,
-    queue_id: str | Unset = UNSET,
-    evaluator_id: str | Unset = UNSET,
-    experiment_id: str | Unset = UNSET,
     before: str | Unset = UNSET,
     limit: int | Unset = UNSET,
 ) -> Response[ErrorModel | ScoresOutputBody]:
-    """List scores by trace, span, session, name, source, queue, evaluator or experiment
+    """List scores by trace, span, session, name or source
 
     Args:
         trace_id (str | Unset):
@@ -110,10 +94,6 @@ def sync_detailed(
         session_id (str | Unset):
         name (str | Unset):
         source (str | Unset): api, eval or annotation
-        config_id (str | Unset):
-        queue_id (str | Unset):
-        evaluator_id (str | Unset):
-        experiment_id (str | Unset):
         before (str | Unset): Only scores created before this RFC3339 time, for paging
         limit (int | Unset): Default 100
 
@@ -131,10 +111,6 @@ def sync_detailed(
         session_id=session_id,
         name=name,
         source=source,
-        config_id=config_id,
-        queue_id=queue_id,
-        evaluator_id=evaluator_id,
-        experiment_id=experiment_id,
         before=before,
         limit=limit,
     )
@@ -154,14 +130,10 @@ def sync(
     session_id: str | Unset = UNSET,
     name: str | Unset = UNSET,
     source: str | Unset = UNSET,
-    config_id: str | Unset = UNSET,
-    queue_id: str | Unset = UNSET,
-    evaluator_id: str | Unset = UNSET,
-    experiment_id: str | Unset = UNSET,
     before: str | Unset = UNSET,
     limit: int | Unset = UNSET,
 ) -> ErrorModel | ScoresOutputBody | None:
-    """List scores by trace, span, session, name, source, queue, evaluator or experiment
+    """List scores by trace, span, session, name or source
 
     Args:
         trace_id (str | Unset):
@@ -169,10 +141,6 @@ def sync(
         session_id (str | Unset):
         name (str | Unset):
         source (str | Unset): api, eval or annotation
-        config_id (str | Unset):
-        queue_id (str | Unset):
-        evaluator_id (str | Unset):
-        experiment_id (str | Unset):
         before (str | Unset): Only scores created before this RFC3339 time, for paging
         limit (int | Unset): Default 100
 
@@ -191,10 +159,6 @@ def sync(
         session_id=session_id,
         name=name,
         source=source,
-        config_id=config_id,
-        queue_id=queue_id,
-        evaluator_id=evaluator_id,
-        experiment_id=experiment_id,
         before=before,
         limit=limit,
     ).parsed
@@ -208,14 +172,10 @@ async def asyncio_detailed(
     session_id: str | Unset = UNSET,
     name: str | Unset = UNSET,
     source: str | Unset = UNSET,
-    config_id: str | Unset = UNSET,
-    queue_id: str | Unset = UNSET,
-    evaluator_id: str | Unset = UNSET,
-    experiment_id: str | Unset = UNSET,
     before: str | Unset = UNSET,
     limit: int | Unset = UNSET,
 ) -> Response[ErrorModel | ScoresOutputBody]:
-    """List scores by trace, span, session, name, source, queue, evaluator or experiment
+    """List scores by trace, span, session, name or source
 
     Args:
         trace_id (str | Unset):
@@ -223,10 +183,6 @@ async def asyncio_detailed(
         session_id (str | Unset):
         name (str | Unset):
         source (str | Unset): api, eval or annotation
-        config_id (str | Unset):
-        queue_id (str | Unset):
-        evaluator_id (str | Unset):
-        experiment_id (str | Unset):
         before (str | Unset): Only scores created before this RFC3339 time, for paging
         limit (int | Unset): Default 100
 
@@ -244,10 +200,6 @@ async def asyncio_detailed(
         session_id=session_id,
         name=name,
         source=source,
-        config_id=config_id,
-        queue_id=queue_id,
-        evaluator_id=evaluator_id,
-        experiment_id=experiment_id,
         before=before,
         limit=limit,
     )
@@ -265,14 +217,10 @@ async def asyncio(
     session_id: str | Unset = UNSET,
     name: str | Unset = UNSET,
     source: str | Unset = UNSET,
-    config_id: str | Unset = UNSET,
-    queue_id: str | Unset = UNSET,
-    evaluator_id: str | Unset = UNSET,
-    experiment_id: str | Unset = UNSET,
     before: str | Unset = UNSET,
     limit: int | Unset = UNSET,
 ) -> ErrorModel | ScoresOutputBody | None:
-    """List scores by trace, span, session, name, source, queue, evaluator or experiment
+    """List scores by trace, span, session, name or source
 
     Args:
         trace_id (str | Unset):
@@ -280,10 +228,6 @@ async def asyncio(
         session_id (str | Unset):
         name (str | Unset):
         source (str | Unset): api, eval or annotation
-        config_id (str | Unset):
-        queue_id (str | Unset):
-        evaluator_id (str | Unset):
-        experiment_id (str | Unset):
         before (str | Unset): Only scores created before this RFC3339 time, for paging
         limit (int | Unset): Default 100
 
@@ -303,10 +247,6 @@ async def asyncio(
             session_id=session_id,
             name=name,
             source=source,
-            config_id=config_id,
-            queue_id=queue_id,
-            evaluator_id=evaluator_id,
-            experiment_id=experiment_id,
             before=before,
             limit=limit,
         )

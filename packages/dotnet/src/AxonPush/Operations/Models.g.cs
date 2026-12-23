@@ -1852,8 +1852,6 @@ public sealed record EventDTO
     public string? OperationName { get; init; }
     [JsonPropertyName("orgId")]
     public string OrgId { get; init; } = default!;
-    [JsonPropertyName("origin")]
-    public string? Origin { get; init; }
     [JsonPropertyName("outputTokens")]
     public long? OutputTokens { get; init; }
     [JsonPropertyName("parentSpanId")]
@@ -1966,8 +1964,6 @@ public sealed record FeatureFlags
 
 public sealed record GetTraceOutputBody
 {
-    [JsonPropertyName("archived")]
-    public bool? Archived { get; init; }
     [JsonPropertyName("category")]
     public string? Category { get; init; }
     [JsonPropertyName("hasMore")]
@@ -2136,7 +2132,7 @@ public sealed record ListErrorsOutputBody
     public IReadOnlyList<ErrorIssueDTO>? Issues { get; init; } = default!;
 }
 
-public sealed record ListOutputBody3
+public sealed record ListOutputBody2
 {
     [JsonPropertyName("data")]
     public IReadOnlyList<LogDTO>? Data { get; init; } = default!;

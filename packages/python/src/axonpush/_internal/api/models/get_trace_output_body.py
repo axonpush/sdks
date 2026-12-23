@@ -24,20 +24,18 @@ class GetTraceOutputBody:
         spans (list[EventDTO] | None):
         trace_id (str):
         schema (str | Unset): A URL to the JSON Schema for this object.
-        archived (bool | Unset): true when the spans were read from the archive (traces.getArchived)
         category (GetTraceOutputBodyCategory | Unset): Classification of the spans on this page: agent when any is agent
             work
-        log_count (int | Unset): Log records (including captured errors) in the whole trace. Absent for archived traces
+        log_count (int | Unset): Log records (including captured errors) in the whole trace.
         next_cursor (str | Unset):
         span_count (int | Unset): Spans (steps) in the whole trace, across every page; log records, error events and
-            feedback are not counted. Absent for archived traces
+            feedback are not counted.
     """
 
     has_more: bool
     spans: list[EventDTO] | None
     trace_id: str
     schema: str | Unset = UNSET
-    archived: bool | Unset = UNSET
     category: GetTraceOutputBodyCategory | Unset = UNSET
     log_count: int | Unset = UNSET
     next_cursor: str | Unset = UNSET
@@ -62,8 +60,6 @@ class GetTraceOutputBody:
 
         schema = self.schema
 
-        archived = self.archived
-
         category: str | Unset = UNSET
         if not isinstance(self.category, Unset):
             category = self.category.value
@@ -85,8 +81,6 @@ class GetTraceOutputBody:
         )
         if schema is not UNSET:
             field_dict["$schema"] = schema
-        if archived is not UNSET:
-            field_dict["archived"] = archived
         if category is not UNSET:
             field_dict["category"] = category
         if log_count is not UNSET:
@@ -129,8 +123,6 @@ class GetTraceOutputBody:
 
         schema = d.pop("$schema", UNSET)
 
-        archived = d.pop("archived", UNSET)
-
         _category = d.pop("category", UNSET)
         category: GetTraceOutputBodyCategory | Unset
         if isinstance(_category, Unset):
@@ -149,7 +141,6 @@ class GetTraceOutputBody:
             spans=spans,
             trace_id=trace_id,
             schema=schema,
-            archived=archived,
             category=category,
             log_count=log_count,
             next_cursor=next_cursor,

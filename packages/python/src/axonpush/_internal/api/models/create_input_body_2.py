@@ -41,8 +41,7 @@ class CreateInputBody2:
         release (str | Unset): Release scope; for crash_free_rate, the release whose sessions are measured (empty = all
             releases)
         score_name (str | Unset): The score the score metric averages
-        service (str | Unset): Service name; the workflow stage for lifecycle_open; the monitor slug for monitor_failed;
-            the workflow id for outcome_failed
+        service (str | Unset): Service name; the workflow stage for lifecycle_open; the workflow id for outcome_failed
         tool_name (str | Unset): Scope to one tool
         warning_threshold (float | Unset): Fires a warning first; must be reached before threshold
     """

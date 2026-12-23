@@ -9,7 +9,6 @@ from attrs import field as _attrs_field
 from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
-    from ..models.deid_model_pass import DeidModelPass
     from ..models.deid_pattern import DeidPattern
     from ..models.deid_profile_actions import DeidProfileActions
 
@@ -22,7 +21,6 @@ class DeidProfile:
     """
     Attributes:
         enabled (bool):
-        llm (DeidModelPass):
         actions (DeidProfileActions | Unset): Category to keep, remove or pseudonymise; missing categories use their
             default
         companies (list[str] | None | Unset): Company names to always treat as companies
@@ -31,20 +29,16 @@ class DeidProfile:
     """
 
     enabled: bool
-    llm: DeidModelPass
     actions: DeidProfileActions | Unset = UNSET
     companies: list[str] | None | Unset = UNSET
     names: list[str] | None | Unset = UNSET
     patterns: list[DeidPattern] | None | Unset = UNSET
 
     def to_dict(self) -> dict[str, Any]:
-        from ..models.deid_model_pass import DeidModelPass
         from ..models.deid_pattern import DeidPattern
         from ..models.deid_profile_actions import DeidProfileActions
 
         enabled = self.enabled
-
-        llm = self.llm.to_dict()
 
         actions: dict[str, Any] | Unset = UNSET
         if not isinstance(self.actions, Unset):
@@ -85,7 +79,6 @@ class DeidProfile:
         field_dict.update(
             {
                 "enabled": enabled,
-                "llm": llm,
             }
         )
         if actions is not UNSET:
@@ -101,14 +94,11 @@ class DeidProfile:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.deid_model_pass import DeidModelPass
         from ..models.deid_pattern import DeidPattern
         from ..models.deid_profile_actions import DeidProfileActions
 
         d = dict(src_dict)
         enabled = d.pop("enabled")
-
-        llm = DeidModelPass.from_dict(d.pop("llm"))
 
         _actions = d.pop("actions", UNSET)
         actions: DeidProfileActions | Unset
@@ -177,7 +167,6 @@ class DeidProfile:
 
         deid_profile = cls(
             enabled=enabled,
-            llm=llm,
             actions=actions,
             companies=companies,
             names=names,
