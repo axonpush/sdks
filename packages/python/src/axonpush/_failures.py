@@ -51,6 +51,7 @@ class LossLog:
         self._pending: dict[Hashable, _Pending] = {}
         self._logged_at: dict[Hashable, float] = {}
         self._timer: threading.Timer | None = None
+        self._timer_due = 0.0
         self.total = 0
 
     def add(
@@ -78,31 +79,49 @@ class LossLog:
                 entry.message, entry.level = message, level
                 entry.count += count
                 entry.first, entry.last = min(entry.first, first), max(entry.last, last)
-            logged_at = self._logged_at.get(cause)
-            due = logged_at is None or time.monotonic() - logged_at >= self._interval
-            lines = self._take([cause]) if due else []
-            if not due and self._timer is None:
-                self._start_timer()
+            lines = self._take([cause]) if self._due(cause) <= time.monotonic() else []
+            self._schedule()
         self._write(lines)
 
     def report(self) -> None:
         """Log every loss that is still waiting for its interval to end."""
         with self._lock:
-            if self._timer is not None:
-                self._timer.cancel()
-                self._timer = None
             lines = self._take(list(self._pending))
+            self._schedule()
         self._write(lines)
 
-    def _start_timer(self) -> None:
-        timer = threading.Timer(self._interval, self.report)
+    def _report_due(self) -> None:
+        with self._lock:
+            if self._timer is threading.current_thread():
+                self._timer = None
+            now = time.monotonic()
+            lines = self._take([cause for cause in self._pending if self._due(cause) <= now])
+            self._schedule()
+        self._write(lines)
+
+    def _due(self, cause: Hashable) -> float:
+        """When the next line for ``cause`` may be logged, on the monotonic clock."""
+        logged_at = self._logged_at.get(cause)
+        return 0.0 if logged_at is None else logged_at + self._interval
+
+    def _schedule(self) -> None:
+        """Keep one timer, set for the pending cause whose interval ends first."""
+        due = min(map(self._due, self._pending), default=None)
+        if self._timer is not None:
+            if due is not None and self._timer_due <= due:
+                return
+            self._timer.cancel()
+            self._timer = None
+        if due is None:
+            return
+        timer = threading.Timer(max(0.0, due - time.monotonic()), self._report_due)
         timer.daemon = True
         try:
             timer.start()
         except RuntimeError:
             # No new threads late in interpreter shutdown; exit reports the rest.
             return
-        self._timer = timer
+        self._timer, self._timer_due = timer, due
 
     def _take(self, causes: list[Hashable]) -> list[_Pending]:
         now = time.monotonic()

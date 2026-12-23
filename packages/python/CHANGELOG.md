@@ -20,7 +20,8 @@
 
 ### Changed
 
-- Lost telemetry is logged in one line per cause and interval, with the number of items and the time range they cover, such as `512 spans lost between 2026-12-04T12:00:03Z and 2026-12-04T12:01:02Z`. Losses after the first in an interval used to be left out of the log. OpenTelemetry's own error line for each failed batch is no longer logged for our exporter.
+- Lost telemetry is logged in one line per cause and interval, with the number of items and the time range they cover, such as `512 spans lost between 2026-12-04T12:00:03Z and 2026-12-04T12:01:02Z`. Losses after the first in an interval used to be left out of the log. OpenTelemetry's own error line for each failed batch is no longer logged for our exporter; its reason is part of our line.
+- When the span queue of `configure_telemetry` is full, new spans are dropped and the ones already queued are kept. OpenTelemetry's default is to drop the oldest. It lets `TelemetryHandle.dropped` count every dropped span exactly once.
 - `import axonpush` loads resources and generated models on first use. In our measurements it takes about 0.15 s instead of 3 s and adds under 2 MB of memory instead of 40 MB.
 - `content_capture_mode` and `max_content_length`, removed in 0.0.22, are accepted again on the clients. They have no effect and raise a `DeprecationWarning`.
 

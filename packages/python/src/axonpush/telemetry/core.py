@@ -108,7 +108,10 @@ class TelemetryHandle:
 
     @property
     def dropped(self) -> int:
-        """Spans that never reached the server, for any reason."""
+        """Spans that never reached the server, for any reason.
+
+        Spans still being sent when :meth:`shutdown` runs out of time are included.
+        """
         return self._processor.lost
 
     def flush(self, timeout_ms: int = 2000) -> bool:
@@ -284,8 +287,11 @@ _exporting = threading.local()
 
 
 def _not_exporting(record: _stdlib_logging.LogRecord) -> bool:
-    """Drop OpenTelemetry's line per failed batch; losses are reported per interval."""
-    return not getattr(_exporting, "active", False)
+    """Hold back OpenTelemetry's line per failed batch; losses are reported per interval."""
+    if not getattr(_exporting, "active", False):
+        return True
+    _exporting.record = record
+    return False
 
 
 _stdlib_logging.getLogger(OTLPSpanExporter.__module__).addFilter(_not_exporting)
@@ -300,10 +306,20 @@ class _Exporter(SpanExporter):
         self._queue_size = queue_size
         self._losses = LossLog(_internal_logger, "span", _LOSS_INTERVAL_S)
         self._stopped = False
-        self._abandoned = False
+        self._closed = False
+        self._clear()
+
+    def _clear(self) -> None:
         self._pid = os.getpid()
+        self._lock = threading.Lock()
+        self.draining = threading.Lock()
         self._queued: deque[float] = deque()
         self._sending: list[float] = []
+
+    def _check_fork(self) -> None:
+        # The batch processor starts with an empty queue in a forked child.
+        if self._pid != os.getpid():
+            self._clear()
 
     @property
     def lost(self) -> int:
@@ -315,37 +331,35 @@ class _Exporter(SpanExporter):
                 cause, message, len(times), first=min(times), last=max(times), level=level
             )
 
-    def queue(self, span: "ReadableSpan") -> None:
-        """Note a span that the batch processor is about to queue."""
-        if self._pid != os.getpid():
-            # The batch processor starts with an empty queue in a forked child.
-            self._pid = os.getpid()
-            self._queued.clear()
-            self._sending = []
+    def admit(self, span: "ReadableSpan") -> bool:
+        """Whether the batch processor may queue ``span``; if not, it is counted as lost.
+
+        A span is noted before it enters the batch processor's queue and removed
+        after it left, so that queue never overflows and drops spans unseen.
+        """
+        self._check_fork()
         ended = _end_time(span)
-        if self._stopped:
-            self._lose(
-                "stopped",
-                "axonpush telemetry was already shut down",
-                [ended],
-                _stdlib_logging.WARNING,
-            )
-            return
-        # The batch processor discards its oldest span when it is full.
-        if len(self._queued) >= self._queue_size:
-            self._lose(
-                "full",
-                f"axonpush telemetry queue full (capacity={self._queue_size})",
-                [self._queued.popleft()],
-                _stdlib_logging.WARNING,
-            )
-        self._queued.append(ended)
+        with self._lock:
+            stopped = self._stopped
+            if not stopped and len(self._queued) < self._queue_size:
+                self._queued.append(ended)
+                return True
+        if stopped:
+            cause, message = "stopped", "axonpush telemetry was already shut down"
+        else:
+            cause = "full"
+            message = f"axonpush telemetry queue full (capacity={self._queue_size})"
+        self._lose(cause, message, [ended], _stdlib_logging.WARNING)
+        return False
 
     def export(self, spans: Sequence["ReadableSpan"]) -> SpanExportResult:
-        self._sending = [_end_time(span) for span in spans]
-        for _ in range(min(len(spans), len(self._queued))):
-            self._queued.popleft()
+        self._check_fork()
+        with self._lock:
+            # Empty after abandon(), which has already counted these spans.
+            count = min(len(spans), len(self._queued))
+            self._sending = [self._queued.popleft() for _ in range(count)]
         self._session.failure = None
+        _exporting.record = None
         failure: Optional[str] = None
         _exporting.active = True
         try:
@@ -354,32 +368,47 @@ class _Exporter(SpanExporter):
             result, failure = SpanExportResult.FAILURE, type(exc).__name__
         finally:
             _exporting.active = False
-        if result is not SpanExportResult.SUCCESS and not self._abandoned:
-            failure = self._session.failure or failure or "the exporter gave up"
+        with self._lock:
+            sending, self._sending = self._sending, []
+        if result is not SpanExportResult.SUCCESS and sending:
+            failure = self._session.failure or failure
+            cause = failure
+            record: Optional[_stdlib_logging.LogRecord] = _exporting.record
+            if failure is None and record is not None:
+                # The text holds sizes that differ per batch, its template does not.
+                cause, failure = str(record.msg), record.getMessage().rstrip(".")
+            failure = failure or "the exporter gave up"
             refused = failure.startswith("HTTP 4") and failure != "HTTP 429"
             self._lose(
-                failure,
+                cause or failure,
                 f"axonpush telemetry export failed: {failure}",
-                self._sending,
+                sending,
                 _stdlib_logging.ERROR if refused else _stdlib_logging.WARNING,
             )
-        self._sending = []
         return result
 
+    def stop(self) -> None:
+        """Admit no more spans."""
+        self._check_fork()
+        with self._lock:
+            self._stopped = True
+
     def abandon(self) -> None:
-        """Count what is left as lost, because the shutdown budget ran out."""
-        self._abandoned = True
+        """Count every span that is still here as lost."""
+        with self._lock:
+            left = [*self._sending, *self._queued]
+            self._sending = []
+            self._queued.clear()
         self._lose(
             "shutdown",
             "axonpush telemetry stopped before every span was exported",
-            [*self._sending, *self._queued],
+            left,
             _stdlib_logging.WARNING,
         )
-        self._queued.clear()
 
     def shutdown(self) -> None:
-        if not self._stopped:
-            self._stopped = True
+        if not self._closed:
+            self._closed = True
             shutdown: Callable[[], None] = self._exporter.shutdown
             shutdown()
 
@@ -443,8 +472,31 @@ class _SpanProcessor(BatchSpanProcessor):
 
     def on_end(self, span: "ReadableSpan") -> None:
         if span.context is not None and span.context.trace_flags.sampled:
-            self._delivery.queue(span)
+            if not self._delivery.admit(span):
+                self._drain()
+                return
         super().on_end(span)
+
+    def _drain(self) -> None:
+        """Export a full queue now.
+
+        The batch processor wakes when a span enters its queue. It can miss that
+        signal, and a full queue takes no span that would repeat it.
+        """
+        draining = self._delivery.draining
+        if self.closed or not draining.acquire(blocking=False):
+            return
+
+        def drain() -> None:
+            try:
+                BatchSpanProcessor.force_flush(self)
+            finally:
+                draining.release()
+
+        try:
+            threading.Thread(target=drain, name="axonpush-telemetry", daemon=True).start()
+        except RuntimeError:
+            draining.release()
 
     @property
     def lost(self) -> int:
@@ -462,9 +514,10 @@ class _SpanProcessor(BatchSpanProcessor):
         if self.closed:
             return
         self.closed = True
-        if not _run_within(super().shutdown, _SHUTDOWN_TIMEOUT_S):
-            self._delivery.abandon()
-            self._delivery.shutdown()
+        self._delivery.stop()
+        _run_within(super().shutdown, _SHUTDOWN_TIMEOUT_S)
+        self._delivery.abandon()
+        self._delivery.shutdown()
         self._delivery.report()
 
 

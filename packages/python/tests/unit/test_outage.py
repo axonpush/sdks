@@ -157,6 +157,104 @@ def test_spans_dropped_by_a_full_queue_are_counted(
     assert lines(caplog, "queue full (capacity=10)")
 
 
+def test_every_span_from_many_threads_is_either_exported_or_counted(
+    configure: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    received: list[int] = []
+
+    def export(self: Any, batch: Any) -> Any:
+        time.sleep(0.0005)
+        received.append(len(batch))
+        return core.SpanExportResult.SUCCESS
+
+    monkeypatch.setattr(core.OTLPSpanExporter, "export", export)
+    handle, tracer = configure(max_queue_size=64, max_export_batch_size=64)
+    interval = sys.getswitchinterval()
+    sys.setswitchinterval(1e-5)
+    try:
+        threads = [threading.Thread(target=spans, args=(tracer, 1000)) for _ in range(8)]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join(30)
+        handle.shutdown()
+    finally:
+        sys.setswitchinterval(interval)
+    assert handle.dropped > 0
+    assert sum(received) + handle.dropped == 8000
+
+
+def test_a_full_queue_is_exported_even_if_the_wake_up_was_missed(
+    collector: Collector, configure: Any
+) -> None:
+    handle, tracer = configure(max_queue_size=5, max_export_batch_size=5)
+    awaken = handle._processor._batch_processor._worker_awaken
+    awaken.set = lambda: None
+    spans(tracer, 5)
+    time.sleep(0.2)
+    assert collector.requests == 0
+    spans(tracer, 1)
+    deadline = time.monotonic() + 5
+    while not collector.requests and time.monotonic() < deadline:
+        time.sleep(0.01)
+    del awaken.set
+    assert collector.requests == 1
+    assert handle.dropped == 1
+
+
+def test_spans_ended_during_shutdown_are_counted(
+    configure: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    received: list[int] = []
+
+    def export(self: Any, batch: Any) -> Any:
+        received.append(len(batch))
+        return core.SpanExportResult.SUCCESS
+
+    monkeypatch.setattr(core.OTLPSpanExporter, "export", export)
+    handle, tracer = configure(max_queue_size=20_000, max_export_batch_size=50)
+    threads = [threading.Thread(target=spans, args=(tracer, 1000)) for _ in range(4)]
+    for thread in threads:
+        thread.start()
+    deadline = time.monotonic() + 20
+    while sum(received) < 200 and time.monotonic() < deadline:
+        time.sleep(0.001)
+    handle.shutdown()
+    for thread in threads:
+        thread.join(30)
+    assert sum(received) + handle.dropped == 4000
+
+
+def test_a_batch_that_cannot_be_sent_says_why(
+    collector: Collector, configure: Any, caplog: pytest.LogCaptureFixture
+) -> None:
+    handle, tracer = configure()
+    handle._processor._delivery._exporter._max_request_size = 1000
+    for size in (2000, 3000):
+        tracer.start_span("big", attributes={"pad": "x" * size}).end()
+        assert handle.flush(8000) is False
+    handle.shutdown()
+    assert collector.requests == 0
+    assert handle.dropped == 2
+    first, second = lines(caplog, "lost")
+    assert "exceeds max_request_size 1000 bytes. 1 span lost" in first
+    assert "exceeds max_request_size 1000 bytes. 1 span lost" in second
+
+
+def test_a_batch_that_cannot_be_encoded_says_why(
+    configure: Any, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    def encode(batch: Any) -> Any:
+        raise ValueError("bad attribute")
+
+    monkeypatch.setattr(f"{core.OTLPSpanExporter.__module__}.encode_spans", encode)
+    handle, tracer = configure()
+    spans(tracer, 2)
+    assert handle.flush(8000) is False
+    [line] = lines(caplog, "lost")
+    assert "bad attribute. 2 spans lost" in line
+
+
 def test_unsent_spans_are_counted_once_when_shutdown_runs_out_of_time(
     configure: Any, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
@@ -288,6 +386,35 @@ def test_losses_within_an_interval_share_one_line(caplog: pytest.LogCaptureFixtu
     assert log.total == 601
     log.report()
     assert len(caplog.records) == 2
+
+
+def test_lines_for_one_cause_are_never_closer_than_the_interval(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    log = LossLog(logging.getLogger("axonpush"), "span", 0.6)
+    started = time.monotonic()
+    for at in (0, 0.5, 0.62, 0.7, 0.8, 1.3):
+        time.sleep(max(0.0, started + at - time.monotonic()))
+        log.add("down", "export failed")
+    time.sleep(1.0)
+    times = [record.created for record in caplog.records]
+    assert len(times) in (3, 4)
+    assert all(later - earlier > 0.55 for earlier, later in zip(times, times[1:]))
+    assert sum(int(r.getMessage().split(". ")[1].split()[0]) for r in caplog.records) == 6
+
+
+def test_each_cause_keeps_its_own_interval(caplog: pytest.LogCaptureFixture) -> None:
+    log = LossLog(logging.getLogger("axonpush"), "span", 0.6)
+    log.add("a", "a failed")
+    time.sleep(0.3)
+    log.add("b", "b failed")
+    log.add("b", "b failed")
+    log.add("a", "a failed")
+    time.sleep(1.0)
+    messages = [(r.getMessage()[0], r.created) for r in caplog.records]
+    assert [cause for cause, _ in messages] == ["a", "b", "a", "b"]
+    assert 0.55 < messages[2][1] - messages[0][1] < 0.8
+    assert 0.55 < messages[3][1] - messages[1][1] < 0.8
 
 
 def test_observation_batches_count_every_observation(caplog: pytest.LogCaptureFixture) -> None:
