@@ -1,38 +1,38 @@
-"""Background publisher utilities for AxonPush integrations.
+"""Background publisher utilities for axonpush integrations.
 
 Three publisher flavours are exposed:
 
-* :class:`BackgroundPublisher` — owns a sync :class:`AxonPush` client and
-  drains a bounded :class:`queue.Queue` from a daemon worker thread.
-* :class:`AsyncBackgroundPublisher` — owns an :class:`AsyncAxonPush` client
-  and drains a bounded :class:`asyncio.Queue` from a single background
-  task on the running event loop.
-* :class:`RqPublisher` — durable Redis-backed alternative for callers who
+* :class:`BackgroundPublisher` queues events and sends them from a daemon
+  thread. It accepts a sync or an async client.
+* :class:`AsyncBackgroundPublisher` queues events and sends them from one
+  background task on the running event loop.
+* :class:`RqPublisher` is the durable Redis-backed alternative for callers who
   install ``axonpush[rq]`` and run a separate ``rq worker`` process.
 
 All three share the ``submit() / flush() / close()`` surface that the
 integration layer codes against.
 
+Batching
+--------
+The first two collect up to 50 events, or whatever arrived within 200 ms, and
+send them through ``POST /events/batch``. Only items the server marks
+``retryable`` are sent again. Every event that does not arrive is counted in
+``failed`` and ``dropped`` and reported on the ``axonpush.publisher`` logger.
+
 Re-entrancy guard
 -----------------
-Logging integrations (stdlib ``logging``, loguru, structlog) install a
-sink that calls ``publisher.submit(...)``. The publisher then calls
-``client.events.publish(...)`` which issues an ``httpx`` request — and
-``httpx`` itself emits records through the stdlib ``logging`` module.
-Without a guard, the user's logging handler captures those records and
-re-enters ``submit()``, looping until the queue overflows.
-
-We set a :class:`contextvars.ContextVar` (``_in_publisher_path``) for the
-duration of every ``submit`` / publish call. Logging integrations check
-the flag and drop records that originate inside the publisher path.
+Logging integrations install a sink that calls ``publisher.submit(...)``. The
+publisher then issues an ``httpx`` request, and ``httpx`` itself logs through
+the stdlib ``logging`` module. Without a guard the user's handler would capture
+those records and re-enter ``submit()`` until the queue overflows. The
+``_in_publisher_path`` context variable is set while the publisher works, and
+logging integrations drop records that originate there.
 
 Overflow
 --------
-Bounded queues drop on full. The :class:`OverflowPolicy` enum picks
-between ``DROP_OLDEST`` (default), ``DROP_NEWEST`` and ``BLOCK``. The
-drop counter is rate-limited to one warning per
-``DROP_WARNING_INTERVAL_S`` window via the stdlib ``axonpush.publisher``
-logger at WARNING level.
+Bounded queues drop on full. :class:`OverflowPolicy` picks between
+``DROP_OLDEST`` (default), ``DROP_NEWEST`` and ``BLOCK``. Warnings are limited to
+one per ``DROP_WARNING_INTERVAL_S``.
 """
 
 from __future__ import annotations
@@ -43,7 +43,6 @@ import contextvars
 import enum
 import logging
 import os
-import queue
 import threading
 import time
 import weakref
@@ -52,8 +51,10 @@ from axonpush._failures import (
     _log_publish_failure,
     _publish_failure_last_warn as _publish_failure_last_warn,
 )
-from axonpush.request_context import capture_event, _current
+from axonpush.request_context import capture_event
 from axonpush._tracing import _current_trace
+from collections import deque
+from datetime import datetime, timezone
 from functools import wraps
 from typing import (
     TYPE_CHECKING,
@@ -64,6 +65,8 @@ from typing import (
     Union,
 )
 
+from axonpush.integrations._delivery import MAX_BATCH_EVENTS, Delivery, Encoded, Steps, Wait
+
 if TYPE_CHECKING:
     from axonpush.client import AsyncAxonPush, AxonPush
 
@@ -71,6 +74,8 @@ _internal_logger = logging.getLogger("axonpush.publisher")
 
 DEFAULT_QUEUE_SIZE = 1000
 DEFAULT_SHUTDOWN_TIMEOUT_S = 2.0
+DEFAULT_FLUSH_TIMEOUT_S = 5.0
+BATCH_LINGER_S = 0.2
 DROP_WARNING_INTERVAL_S = 10.0
 
 
@@ -116,34 +121,61 @@ PublishKwargs = Dict[str, Any]
 
 
 class _DropTracker:
-    """Counts drops with a rate-limited warning emitter."""
+    """Counts lost records with a rate-limited warning emitter."""
 
     def __init__(self, what: str, capacity: int) -> None:
         self._what = what
         self._capacity = capacity
         self._lock = threading.Lock()
         self._dropped = 0
-        self._last_warn = 0.0
+        self._failed = 0
+        self._last_warn: Dict[str, float] = {}
 
     @property
     def total(self) -> int:
         with self._lock:
             return self._dropped
 
-    def record(self, *, at_shutdown: bool = False) -> None:
+    @property
+    def failed(self) -> int:
         with self._lock:
-            self._dropped += 1
+            return self._failed
+
+    def record_failure(self, exc: BaseException, count: int) -> None:
+        """Count records the server refused or that ran out of retries."""
+        with self._lock:
+            self._dropped += count
+            self._failed += count
+        _log_publish_failure(exc, count)
+
+    def count(self, count: int) -> None:
+        """Count without a warning, for records submitted after close."""
+        with self._lock:
+            self._dropped += count
+
+    def record(
+        self, count: int = 1, *, at_shutdown: bool = False, reason: Optional[str] = None
+    ) -> None:
+        kind = "shutdown" if at_shutdown else (reason or "full")
+        with self._lock:
+            self._dropped += count
             now = time.monotonic()
-            if now - self._last_warn < DROP_WARNING_INTERVAL_S:
+            last = self._last_warn.get(kind)
+            if last is not None and now - last < DROP_WARNING_INTERVAL_S:
                 return
             dropped = self._dropped
-            self._last_warn = now
+            self._last_warn[kind] = now
         if at_shutdown:
             _internal_logger.warning(
                 "axonpush %s closed with records still queued; %d records dropped so far. "
                 "Call flush() before exit, or close with a longer timeout",
                 self._what,
                 dropped,
+            )
+            return
+        if reason is not None:
+            _internal_logger.warning(
+                "axonpush %s %s; %d records dropped so far", self._what, reason, dropped
             )
             return
         _internal_logger.warning(
@@ -155,157 +187,261 @@ class _DropTracker:
         )
 
 
-class BackgroundPublisher:
-    """Sync, thread-backed publisher.
+def _stamp(params: PublishKwargs) -> PublishKwargs:
+    """Fix the event time at submit, because delivery is delayed and batched.
 
-    Owns an :class:`AxonPush` client and drains a bounded
-    :class:`queue.Queue` of publish kwargs from a daemon worker thread.
-    Failures inside ``client.events.publish`` are caught and logged so a
-    bad payload doesn't kill the worker.
+    Spans and logs already carry their own time in the payload.
+    """
+    payload = params.get("payload")
+    if params.get("occurred_at") is not None or (
+        isinstance(payload, dict) and ("startTimeUnixNano" in payload or "timeUnixNano" in payload)
+    ):
+        return params
+    return {**params, "occurred_at": datetime.now(timezone.utc)}
+
+
+def _encode_all(client: Any, items: list[PublishKwargs], drops: _DropTracker) -> list[Encoded]:
+    from axonpush.resources.events import encode_event
+
+    encoded = []
+    for item in items:
+        try:
+            encoded.append(Encoded(*contextvars.Context().run(encode_event, client, item)))
+        except Exception as exc:
+            drops.record_failure(exc, 1)
+    return encoded
+
+
+def _can_batch(client: object) -> bool:
+    """Custom clients that only offer ``events.publish`` are sent one event at a time."""
+    return callable(getattr(type(client), "_send_events", None))
+
+
+class BackgroundPublisher:
+    """Thread-backed publisher.
+
+    Accepts :class:`AxonPush` or :class:`AsyncAxonPush`. For an async client the
+    worker thread sends through its own synchronous connection built from the
+    same settings, so nothing depends on an event loop being alive.
     """
 
     def __init__(
         self,
-        client: "AxonPush",
+        client: "AxonPush | AsyncAxonPush",
         *,
         queue_size: int = DEFAULT_QUEUE_SIZE,
         shutdown_timeout: float = DEFAULT_SHUTDOWN_TIMEOUT_S,
         overflow_policy: OverflowPolicy = OverflowPolicy.DROP_OLDEST,
     ) -> None:
-        self._client = client
+        from axonpush.client import AsyncAxonPush
+
+        self._owner = client
+        self._owns_client = isinstance(client, AsyncAxonPush)
+        self._client: "AxonPush" = (
+            client._sync_twin() if isinstance(client, AsyncAxonPush) else client
+        )
         self._queue_size = queue_size
         self._shutdown_timeout = shutdown_timeout
         self._overflow_policy = overflow_policy
-        self._queue: "queue.Queue[Optional[PublishKwargs]]" = queue.Queue(maxsize=queue_size)
-        self._drops = _DropTracker("publisher", queue_size)
-        self._close_lock = threading.Lock()
-        self._closed = False
-        self._thread: Optional[threading.Thread] = None
-        self._start_worker()
+        self._batching = _can_batch(self._client)
+        self._batch_size = min(MAX_BATCH_EVENTS, queue_size) if queue_size > 0 else MAX_BATCH_EVENTS
+        self._reset()
         _LIVE_PUBLISHERS.add(self)
 
-    def _start_worker(self) -> None:
+    def _reset(self) -> None:
+        self._drops = _DropTracker("publisher", self._queue_size)
+        self._items: "deque[tuple[float, PublishKwargs]]" = deque()
+        self._changed = threading.Condition()
+        self._sending = 0
+        self._flushing = 0
         self._closed = False
-        self._thread = threading.Thread(
-            target=self._worker_loop,
+        self._finished = False
+        self._delivery = (
+            Delivery(
+                max_retries=self._client.settings.max_retries,
+                lost=self._drops.record_failure,
+                stopped=lambda: self._finished,
+            )
+            if self._batching
+            else None
+        )
+        self._thread: Optional[threading.Thread] = threading.Thread(
+            target=contextvars.Context().run,
+            args=(self._worker_loop,),
             name="axonpush-publisher",
             daemon=True,
         )
         self._thread.start()
 
+    def _next_batch(self) -> list[PublishKwargs]:
+        """Wait for work and return it. Empty once closed and drained."""
+        with self._changed:
+            self._changed.wait_for(lambda: self._items or self._closed)
+            if self._batching and self._items:
+                ready_at = self._items[0][0] + BATCH_LINGER_S
+                self._changed.wait_for(
+                    lambda: len(self._items) >= self._batch_size or self._flushing or self._closed,
+                    max(0.0, ready_at - time.monotonic()),
+                )
+            size = self._batch_size if self._batching else 1
+            batch = [self._items.popleft()[1] for _ in range(min(size, len(self._items)))]
+            self._sending = len(batch)
+            self._changed.notify_all()
+            return batch
+
     def _worker_loop(self) -> None:
-        while True:
-            if self._closed and self._queue.empty():
-                return
+        _in_publisher_path.set(True)
+        while batch := self._next_batch():
             try:
-                item = self._queue.get(timeout=0.1)
-            except queue.Empty:
+                if self._delivery is None:
+                    self._publish_one(batch[0])
+                else:
+                    self._perform(
+                        self._delivery.deliver(_encode_all(self._client, batch, self._drops))
+                    )
+            except Exception as exc:
+                self._drops.record_failure(exc, len(batch))
+            finally:
+                with self._changed:
+                    self._sending = 0
+                    self._changed.notify_all()
+
+    def _publish_one(self, item: PublishKwargs) -> None:
+        contextvars.copy_context().run(self._client.events.publish, **item)
+
+    def _perform(self, steps: Steps) -> None:
+        reply: Any = None
+        error: Optional[Exception] = None
+        while True:
+            try:
+                step = steps.throw(error) if error is not None else steps.send(reply)
+            except StopIteration:
+                return
+            reply = error = None
+            if isinstance(step, Wait):
+                with self._changed:
+                    self._changed.wait_for(lambda: self._finished, step.seconds)
                 continue
             try:
-                if item is None:
-                    return
-                token = _in_publisher_path.set(True)
-                customer_token = _current.set({})
-                trace_token = _current_trace.set(None)
-                try:
-                    self._client.events.publish(**item)
-                except Exception as exc:
-                    _log_publish_failure(exc)
-                finally:
-                    _current_trace.reset(trace_token)
-                    _current.reset(customer_token)
-                    _in_publisher_path.reset(token)
-            finally:
-                self._queue.task_done()
+                reply = self._client._send_events(step.path, step.content, step.environment)
+            except Exception as exc:
+                error = exc
 
     def submit(self, publish_kwargs: PublishKwargs) -> None:
         """Enqueue a publish, dropping per ``overflow_policy`` when full."""
-        publish_kwargs = capture_event(self._client, publish_kwargs)
-        if self._closed:
-            return
-        try:
-            if self._overflow_policy is OverflowPolicy.BLOCK:
-                self._queue.put(publish_kwargs)
+        publish_kwargs = capture_event(self._owner, publish_kwargs)
+        if self._batching:
+            publish_kwargs = _stamp(publish_kwargs)
+        overflowed = False
+        with self._changed:
+            if self._full() and not self._closed:
+                if self._overflow_policy is OverflowPolicy.BLOCK:
+                    self._changed.wait_for(lambda: self._closed or not self._full())
+                else:
+                    overflowed = True
+                    if self._overflow_policy is OverflowPolicy.DROP_OLDEST:
+                        self._items.popleft()
+            if self._closed:
+                self._drops.count(1)
                 return
-            self._queue.put_nowait(publish_kwargs)
-        except queue.Full:
+            if not self._full():
+                self._items.append((time.monotonic(), publish_kwargs))
+                if len(self._items) == 1 or len(self._items) >= self._batch_size:
+                    self._changed.notify_all()
+        if overflowed:
             self._drops.record()
-            if self._overflow_policy is OverflowPolicy.DROP_OLDEST:
-                try:
-                    _ = self._queue.get_nowait()
-                    self._queue.task_done()
-                except queue.Empty:
-                    return
-                try:
-                    self._queue.put_nowait(publish_kwargs)
-                except queue.Full:
-                    return
+
+    def _full(self) -> bool:
+        return 0 < self._queue_size <= len(self._items)
 
     @property
     def dropped(self) -> int:
-        """Total number of records dropped since construction."""
+        """Records that never reached the server, for any reason."""
         return self._drops.total
+
+    @property
+    def failed(self) -> int:
+        """The part of ``dropped`` the server refused or that ran out of retries."""
+        return self._drops.failed
 
     # Backwards-compat read-only attribute used by existing tests.
     @property
     def _drop_counter(self) -> int:
         return self._drops.total
 
-    def flush(self, timeout: Optional[float] = None) -> None:
-        """Block until queued kwargs are published, or ``timeout`` elapses."""
-        with self._queue.all_tasks_done:
-            if timeout is None:
-                while self._queue.unfinished_tasks:
-                    self._queue.all_tasks_done.wait()
-                return
-            end = time.monotonic() + timeout
-            while self._queue.unfinished_tasks:
-                remaining = end - time.monotonic()
-                if remaining <= 0:
-                    break
-                self._queue.all_tasks_done.wait(remaining)
+    def _idle(self) -> bool:
+        return not self._items and not self._sending
+
+    def flush(self, timeout: Optional[float] = None) -> bool:
+        """Send what is queued now. Waits at most ``timeout`` seconds, 5 by default.
+
+        Returns whether everything was handled in time. Records that failed for
+        good count as handled; see ``failed``.
+        """
+        budget = DEFAULT_FLUSH_TIMEOUT_S if timeout is None else timeout
+        with self._changed:
+            self._flushing += 1
+            self._changed.notify_all()
+            try:
+                self._changed.wait_for(lambda: self._idle() or self._finished, budget)
+            finally:
+                self._flushing -= 1
+            return self._idle()
 
     def close(self, timeout: Optional[float] = None) -> None:
-        """Drain in-flight events and stop the worker. Idempotent."""
-        with self._close_lock:
+        """Send what is queued, then stop. Idempotent.
+
+        After ``timeout`` (the ``shutdown_timeout`` by default) the remaining
+        records are discarded and counted, so exit is never held up.
+        """
+        if self._begin_close():
+            self._finish_close(self._shutdown_timeout if timeout is None else timeout)
+
+    def _begin_close(self) -> bool:
+        with self._changed:
             if self._closed:
-                return
+                return False
             self._closed = True
-        budget = timeout if timeout is not None else self._shutdown_timeout
+            self._changed.notify_all()
+            return True
+
+    def _finish_close(self, budget: float) -> None:
         deadline = time.monotonic() + budget
-        self.flush(timeout=budget)
-        try:
-            self._queue.put_nowait(None)
-        except queue.Full:
-            while True:
-                try:
-                    item = self._queue.get_nowait()
-                    self._queue.task_done()
-                    if item is not None:
-                        self._drops.record(at_shutdown=True)
-                except queue.Empty:
-                    break
+        with self._changed:
+            self._changed.wait_for(self._idle, budget)
+            abandoned = len(self._items)
+            unsent = self._sending
+            self._items.clear()
+            self._finished = True
+            self._changed.notify_all()
+        if abandoned:
+            self._drops.record(abandoned, at_shutdown=True)
+        elif unsent:
+            _internal_logger.warning(
+                "axonpush publisher closed while %d records were being sent; they may be lost. "
+                "Call flush() before exit, or close with a longer timeout",
+                unsent,
+            )
         thread = self._thread
-        if thread is not None and thread.is_alive():
+        if thread is not None and thread is not threading.current_thread():
             thread.join(timeout=max(0.0, deadline - time.monotonic()))
-        if thread is not None and not thread.is_alive():
+            if thread.is_alive():
+                return
             self._thread = None
+        if self._owns_client:
+            self._client.close()
 
     def _reset_after_fork(self) -> None:
-        self._queue = queue.Queue(maxsize=self._queue_size)
-        self._drops = _DropTracker("publisher", self._queue_size)
-        self._close_lock = threading.Lock()
-        self._thread = None
-        self._start_worker()
+        if not self._closed:
+            self._reset()
 
 
 class AsyncBackgroundPublisher:
-    """Async, task-backed publisher.
+    """Task-backed publisher for :class:`AsyncAxonPush`.
 
-    Owns an :class:`AsyncAxonPush` client and drains a bounded
-    :class:`asyncio.Queue` from a single background task. ``submit`` is a
-    plain method (not a coroutine) so it can be called from sync callback
-    contexts (e.g. LangChain's ``BaseCallbackHandler.on_*`` hooks).
+    ``submit`` is a plain method (not a coroutine) so it can be called from sync
+    callbacks such as LangChain's ``on_*`` hooks. It needs a running event loop.
+    Queued events survive a change of event loop.
     """
 
     def __init__(
@@ -319,99 +455,169 @@ class AsyncBackgroundPublisher:
         self._max_pending = max_pending
         self._overflow_policy = overflow_policy
         self._drops = _DropTracker("async-publisher", max_pending)
-        self._queue: Optional["asyncio.Queue[Optional[PublishKwargs]]"] = None
+        self._batching = _can_batch(client)
+        self._batch_size = (
+            min(MAX_BATCH_EVENTS, max_pending) if max_pending > 0 else MAX_BATCH_EVENTS
+        )
+        self._delivery = (
+            Delivery(
+                max_retries=client.settings.max_retries,
+                lost=self._drops.record_failure,
+                stopped=lambda: False,
+            )
+            if self._batching
+            else None
+        )
+        self._items: "deque[tuple[float, PublishKwargs]]" = deque()
+        self._sending = 0
+        self._flushing = 0
+        self._wake = asyncio.Event()
+        self._idle = asyncio.Event()
         self._worker: Optional[asyncio.Task[None]] = None
         self._loop: Optional[asyncio.AbstractEventLoop] = None
         self._closed = False
+        _LIVE_ASYNC_PUBLISHERS.add(self)
 
-    def _ensure_worker(self) -> Optional["asyncio.Queue[Optional[PublishKwargs]]"]:
+    def _ensure_worker(self) -> bool:
         try:
             loop = asyncio.get_running_loop()
         except RuntimeError:
-            return None
-        if self._queue is None or self._loop is not loop:
+            return False
+        if self._loop is not loop or self._worker is None or self._worker.done():
             self._loop = loop
-            self._queue = asyncio.Queue(maxsize=self._max_pending)
-            self._worker = loop.create_task(self._worker_loop(self._queue))
-        return self._queue
+            self._wake = asyncio.Event()
+            self._idle = asyncio.Event()
+            self._sending = 0
+            self._worker = contextvars.Context().run(
+                loop.create_task, self._worker_loop(self._wake, self._idle)
+            )
+        return True
 
-    async def _worker_loop(self, q: "asyncio.Queue[Optional[PublishKwargs]]") -> None:
+    async def _worker_loop(self, wake: asyncio.Event, idle: asyncio.Event) -> None:
+        _in_publisher_path.set(True)
         while True:
-            item = await q.get()
+            while not self._items:
+                idle.set()
+                wake.clear()
+                await wake.wait()
+            await self._linger(wake)
+            size = self._batch_size if self._batching else 1
+            batch = [self._items.popleft()[1] for _ in range(min(size, len(self._items)))]
+            self._sending = len(batch)
             try:
-                if item is None:
-                    return
-                token = _in_publisher_path.set(True)
-                customer_token = _current.set({})
-                trace_token = _current_trace.set(None)
-                try:
-                    await self._client.events.publish(**item)
-                except asyncio.CancelledError:
-                    self._drops.record(at_shutdown=True)
-                    raise
-                except Exception as exc:
-                    _log_publish_failure(exc)
-                finally:
-                    _current_trace.reset(trace_token)
-                    _current.reset(customer_token)
-                    _in_publisher_path.reset(token)
+                if self._delivery is None:
+                    await self._publish_one(batch[0])
+                else:
+                    encoded = _encode_all(self._client, batch, self._drops)
+                    self._sending = len(encoded)
+                    await self._perform(self._delivery.deliver(encoded))
+            except (asyncio.CancelledError, GeneratorExit):
+                lost = self._sending if self._delivery is None else self._delivery.outstanding
+                self._drops.record(lost, at_shutdown=True)
+                raise
+            except Exception as exc:
+                self._drops.record_failure(exc, len(batch))
             finally:
-                q.task_done()
+                if self._wake is wake:
+                    self._sending = 0
+
+    async def _linger(self, wake: asyncio.Event) -> None:
+        if not self._batching:
+            return
+        ready_at = self._items[0][0] + BATCH_LINGER_S
+        while len(self._items) < self._batch_size and not self._flushing and not self._closed:
+            remaining = ready_at - time.monotonic()
+            if remaining <= 0:
+                return
+            wake.clear()
+            try:
+                await asyncio.wait_for(wake.wait(), remaining)
+            except asyncio.TimeoutError:
+                return
+
+    async def _publish_one(self, item: PublishKwargs) -> None:
+        token = _current_trace.set(None)
+        try:
+            await self._client.events.publish(**item)
+        finally:
+            _current_trace.reset(token)
+
+    async def _perform(self, steps: Steps) -> None:
+        reply: Any = None
+        error: Optional[Exception] = None
+        while True:
+            try:
+                step = steps.throw(error) if error is not None else steps.send(reply)
+            except StopIteration:
+                return
+            reply = error = None
+            if isinstance(step, Wait):
+                await asyncio.sleep(step.seconds)
+                continue
+            try:
+                reply = await self._client._send_events(step.path, step.content, step.environment)
+            except Exception as exc:
+                error = exc
 
     def submit(self, publish_kwargs: PublishKwargs) -> None:
-        """Enqueue a publish on the running event loop, drop on full."""
+        """Enqueue a publish on the running event loop, dropping per policy when full."""
         publish_kwargs = capture_event(self._client, publish_kwargs)
         if self._closed:
+            self._drops.count(1)
             return
-        q = self._ensure_worker()
-        if q is None:
+        if not self._ensure_worker():
+            self._drops.record(reason="has no running event loop")
             return
-        if q.full():
+        if 0 < self._max_pending <= len(self._items):
             self._drops.record()
-            if self._overflow_policy is OverflowPolicy.DROP_NEWEST:
+            # Blocking the event loop would stop the worker, so BLOCK drops the newest.
+            if self._overflow_policy is not OverflowPolicy.DROP_OLDEST:
                 return
-            if self._overflow_policy is OverflowPolicy.DROP_OLDEST:
-                try:
-                    _ = q.get_nowait()
-                    q.task_done()
-                except asyncio.QueueEmpty:
-                    return
-            # BLOCK isn't supported in the sync-submit path on async — fall
-            # through and try put_nowait; if still full, give up.
-        try:
-            q.put_nowait(publish_kwargs)
-        except asyncio.QueueFull:
-            self._drops.record()
+            self._items.popleft()
+        if self._batching:
+            publish_kwargs = _stamp(publish_kwargs)
+        self._items.append((time.monotonic(), publish_kwargs))
+        self._idle.clear()
+        if len(self._items) == 1 or len(self._items) >= self._batch_size:
+            self._wake.set()
 
     @property
     def dropped(self) -> int:
+        """Records that never reached the server, for any reason."""
         return self._drops.total
 
-    async def flush(self, timeout: Optional[float] = None) -> None:
-        """Wait for all queued items to be published, or until ``timeout``."""
-        q = self._queue
-        if q is None:
-            return
-        join_task = asyncio.create_task(q.join())
+    @property
+    def failed(self) -> int:
+        """The part of ``dropped`` the server refused or that ran out of retries."""
+        return self._drops.failed
+
+    async def flush(self, timeout: Optional[float] = None) -> bool:
+        """Send what is queued now. Waits at most ``timeout`` seconds, 5 by default.
+
+        Returns whether everything was handled in time.
+        """
+        if not self._items and not self._sending:
+            return True
+        self._ensure_worker()
+        self._idle.clear()
+        self._flushing += 1
+        self._wake.set()
         try:
-            if timeout is None:
-                await join_task
-            else:
-                await asyncio.wait_for(asyncio.shield(join_task), timeout=timeout)
+            await asyncio.wait_for(
+                self._idle.wait(), DEFAULT_FLUSH_TIMEOUT_S if timeout is None else timeout
+            )
+            return True
         except asyncio.TimeoutError:
-            join_task.cancel()
-            try:
-                await join_task
-            except (asyncio.CancelledError, BaseException):  # noqa: BLE001
-                pass
+            return False
+        finally:
+            self._flushing -= 1
 
     async def aclose(self, timeout: Optional[float] = None) -> None:
         """Drain within one budget, then cancel and account for pending records."""
         if self._closed:
             return
         self._closed = True
-        budget = DEFAULT_SHUTDOWN_TIMEOUT_S if timeout is None else timeout
-        await self.flush(timeout=budget)
+        await self.flush(DEFAULT_SHUTDOWN_TIMEOUT_S if timeout is None else timeout)
         worker = self._worker
         if worker is not None and not worker.done():
             worker.cancel()
@@ -419,17 +625,34 @@ class AsyncBackgroundPublisher:
                 await worker
             except asyncio.CancelledError:
                 pass
-        if self._queue is not None:
-            while not self._queue.empty():
-                item = self._queue.get_nowait()
-                self._queue.task_done()
-                if item is not None:
-                    self._drops.record(at_shutdown=True)
         self._worker = None
+        self._discard()
 
     async def close(self, timeout: Optional[float] = None) -> None:
         """Alias for :meth:`aclose`."""
         await self.aclose(timeout=timeout)
+
+    def _discard(self) -> None:
+        if self._items:
+            count = len(self._items)
+            self._items.clear()
+            self._drops.record(count, at_shutdown=True)
+
+
+def build_publisher(
+    client: Any, mode: str, queue_size: int, shutdown_timeout: float
+) -> Optional[BackgroundPublisher]:
+    """The publisher for a synchronous sink, or ``None`` to publish inline.
+
+    An :class:`AsyncAxonPush` always gets one. Log records and spans often arrive
+    on a thread without an event loop, where its coroutine would never run.
+    """
+    from axonpush.client import AsyncAxonPush
+    from axonpush.integrations._utils import is_async_client
+
+    if isinstance(client, AsyncAxonPush) or (mode == "background" and not is_async_client(client)):
+        return BackgroundPublisher(client, queue_size=queue_size, shutdown_timeout=shutdown_timeout)
+    return None
 
 
 class RqPublisher:
@@ -501,8 +724,9 @@ class RqPublisher:
         except Exception as exc:
             _internal_logger.warning("axonpush rq enqueue failed: %s", exc)
 
-    def flush(self, timeout: Optional[float] = None) -> None:  # noqa: ARG002
-        return None
+    def flush(self, timeout: Optional[float] = None) -> bool:  # noqa: ARG002
+        """Jobs are already in Redis when ``submit`` returns, so there is nothing to wait for."""
+        return True
 
     def close(self) -> None:
         self._closed = True
@@ -516,19 +740,28 @@ def _rq_publish_job(
 ) -> None:
     from axonpush.client import AxonPush
 
-    with AxonPush(api_key=api_key, tenant_id=tenant_id, base_url=base_url) as client:
+    # RQ retries a job only when it raises.
+    with AxonPush(
+        api_key=api_key, tenant_id=tenant_id, base_url=base_url, fail_open=False
+    ) as client:
         client.events.publish(**publish_kwargs)
 
 
 _LIVE_PUBLISHERS: "weakref.WeakSet[BackgroundPublisher]" = weakref.WeakSet()
+_LIVE_ASYNC_PUBLISHERS: "weakref.WeakSet[AsyncBackgroundPublisher]" = weakref.WeakSet()
 
 
 def _close_all_publishers() -> None:
-    for pub in list(_LIVE_PUBLISHERS):
+    """Close every publisher at exit, all sharing the longest shutdown budget."""
+    closing = [pub for pub in list(_LIVE_PUBLISHERS) if pub._begin_close()]
+    deadline = time.monotonic() + max((pub._shutdown_timeout for pub in closing), default=0.0)
+    for pub in closing:
         try:
-            pub.close()
+            pub._finish_close(max(0.0, deadline - time.monotonic()))
         except Exception:
             pass
+    for async_pub in list(_LIVE_ASYNC_PUBLISHERS):
+        async_pub._discard()
 
 
 def _reset_all_publishers_after_fork() -> None:

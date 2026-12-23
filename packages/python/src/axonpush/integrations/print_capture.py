@@ -25,11 +25,11 @@ from axonpush.integrations._publisher import (
     BackgroundPublisher,
     DEFAULT_QUEUE_SIZE,
     DEFAULT_SHUTDOWN_TIMEOUT_S,
+    build_publisher,
 )
 from axonpush.integrations._utils import (
     coerce_channel_id,
     fire_and_forget,
-    is_async_client,
 )
 from axonpush.models import EventType
 
@@ -190,14 +190,7 @@ def setup_print_capture(
     coerced_channel = coerce_channel_id(channel_id)
 
     resolved_mode = mode or "background"
-    publisher: Optional[BackgroundPublisher] = None
-    if resolved_mode == "background":
-        if not is_async_client(client):
-            publisher = BackgroundPublisher(
-                client,  # type: ignore[arg-type]
-                queue_size=queue_size,
-                shutdown_timeout=shutdown_timeout,
-            )
+    publisher = build_publisher(client, resolved_mode, queue_size, shutdown_timeout)
 
     orig_stdout, orig_stderr = sys.stdout, sys.stderr
 

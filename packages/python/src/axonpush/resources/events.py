@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+import json
 from uuid import uuid4
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from datetime import datetime
 from typing import TYPE_CHECKING, Any
 
@@ -99,6 +100,28 @@ def _build_event_body(
     )
 
 
+_OPTIONAL_BODY_FIELDS = (
+    "agent_id",
+    "trace_id",
+    "span_id",
+    "parent_span_id",
+    "dedup_key",
+    "event_type",
+    "metadata",
+    "prompt_id",
+    "prompt_version_id",
+)
+
+
+def encode_event(client: object, params: Mapping[str, Any]) -> tuple[bytes, str | None]:
+    """Encode ``publish`` arguments once for delivery: the JSON body and its environment."""
+    fields = {**dict.fromkeys(_OPTIONAL_BODY_FIELDS), **params}
+    environment = fields.pop("environment", None)
+    body = _build_event_body(redact=_client_redactor(client), **fields)
+    text = json.dumps(body.to_dict(), ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+    return text.encode("utf-8", "replace"), environment
+
+
 def _client_redactor(client: object) -> Callable[[Any], Any] | None:
     redactor = getattr(client, "_redact_telemetry", None)
     return redactor if callable(redactor) else None
@@ -152,11 +175,11 @@ class Events:
 
         Returns:
             The :class:`Event` ingest ack (``event_id`` + ``status``), or
-            ``None`` if ``fail_open`` swallowed a transport error.
+            ``None`` when the write failed and ``fail_open`` is on.
 
         Raises:
-            AxonPushError: For API errors; connection failures also raise when
-                ``fail_open`` is False.
+            AxonPushError: When the write fails and ``fail_open`` is False.
+            ValueError: When the event contradicts the bound request context.
         """
         context_params = capture_event(
             self._client, {"metadata": metadata, "environment": environment, "payload": payload}
@@ -236,8 +259,7 @@ class Events:
             attr_value: Attribute value to match.
 
         Returns:
-            A :class:`SearchEventsOutputBody` (``events`` list) or ``None`` on
-            fail-open.
+            A :class:`SearchEventsOutputBody` (``events`` list).
         """
         kwargs = _filter_kwargs(
             {

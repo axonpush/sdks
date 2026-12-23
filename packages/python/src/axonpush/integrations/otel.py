@@ -55,16 +55,15 @@ except ImportError:
 from axonpush._tracing import get_or_create_trace
 from axonpush.integrations._otel_payload import _stringify_values, record_with_attributes
 from axonpush.integrations._publisher import (
-    BackgroundPublisher,
     DEFAULT_QUEUE_SIZE,
     DEFAULT_SHUTDOWN_TIMEOUT_S,
+    build_publisher,
     detect_serverless,
     flush_after_invocation,
 )
 from axonpush.integrations._utils import (
     build_resource,
     coerce_channel_id,
-    fire_and_forget,
     is_async_client,
 )
 from axonpush.models import EventType
@@ -95,6 +94,10 @@ class AxonPushSpanExporter(SpanExporter):
         resolved_mode = mode or "background"
         if resolved_mode not in ("background", "sync"):
             raise ValueError(f"mode must be 'background' or 'sync', got {resolved_mode!r}")
+        if is_async_client(client) and not hasattr(client, "_sync_twin"):
+            raise TypeError(
+                "AxonPushSpanExporter cannot await a custom async client; pass AxonPush or AsyncAxonPush"
+            )
 
         self._client = client
         self._channel_id = coerce_channel_id(channel_id)
@@ -103,17 +106,7 @@ class AxonPushSpanExporter(SpanExporter):
 
         self._resource_override = build_resource(service_name, service_version, environment) or {}
 
-        if resolved_mode == "background":
-            if is_async_client(client):
-                self._publisher: Optional[BackgroundPublisher] = None
-            else:
-                self._publisher = BackgroundPublisher(
-                    client,  # type: ignore[arg-type]
-                    queue_size=queue_size,
-                    shutdown_timeout=shutdown_timeout,
-                )
-        else:
-            self._publisher = None
+        self._publisher = build_publisher(client, resolved_mode, queue_size, shutdown_timeout)
 
         serverless = detect_serverless()
         if serverless is not None and self._publisher is not None:
@@ -134,10 +127,12 @@ class AxonPushSpanExporter(SpanExporter):
             _internal_logger.warning("AxonPush OTel exporter failed: %s", exc)
             return SpanExportResult.FAILURE
 
-    def flush(self, timeout: Optional[float] = None) -> None:
-        """Block until queued spans are published, or until ``timeout``."""
-        if self._publisher is not None:
-            self._publisher.flush(timeout)
+    def flush(self, timeout: Optional[float] = None) -> bool:
+        """Send queued spans, waiting at most ``timeout`` seconds (5 by default).
+
+        Returns whether every span was handled in time.
+        """
+        return self._publisher is None or self._publisher.flush(timeout)
 
     def shutdown(self) -> None:
         if self._publisher is not None:
@@ -145,8 +140,7 @@ class AxonPushSpanExporter(SpanExporter):
             self._publisher = None
 
     def force_flush(self, timeout_millis: int = 30000) -> bool:
-        self.flush(timeout=timeout_millis / 1000.0)
-        return True
+        return self.flush(timeout=timeout_millis / 1000.0)
 
     def _export_one(self, span: ReadableSpan) -> None:
         ctx = span.get_span_context()  # type: ignore[no-untyped-call, unused-ignore]
@@ -240,7 +234,6 @@ class AxonPushSpanExporter(SpanExporter):
             return
 
         try:
-            result = self._client.events.publish(**publish_kwargs)
-            fire_and_forget(result)
+            self._client.events.publish(**publish_kwargs)
         except Exception as exc:
             _internal_logger.warning("AxonPush OTel exporter publish failed: %s", exc)
