@@ -68,6 +68,8 @@ type Error struct {
 	Err error
 }
 
+// Error returns the status, message and per-field problems. Rejected values
+// stay in Errors only, since they may be sensitive.
 func (e *Error) Error() string {
 	var b strings.Builder
 	b.WriteString("axonpush")
@@ -81,6 +83,17 @@ func (e *Error) Error() string {
 		b.WriteString(": " + e.Message)
 	} else if e.Err != nil {
 		b.WriteString(": " + e.Err.Error())
+	}
+	for i, f := range e.Errors {
+		if i == 0 {
+			b.WriteString(": ")
+		} else {
+			b.WriteString("; ")
+		}
+		if f.Location != "" {
+			b.WriteString(f.Location + ": ")
+		}
+		b.WriteString(f.Message)
 	}
 	if e.Code != "" {
 		b.WriteString(" (" + e.Code + ")")

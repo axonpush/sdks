@@ -358,7 +358,9 @@ func (r *AgentRun) publish(ctx context.Context, typ EventType, identifier, spanI
 	r.tree.wg.Add(1)
 	go func() {
 		defer r.tree.wg.Done()
-		_, _ = r.c.sendEvent(sendCtx, body, env)
+		if _, err := r.c.sendEvent(sendCtx, body, env); err != nil {
+			r.c.logger.WarnContext(sendCtx, "axonpush agent event lost", "event", identifier, "error", err)
+		}
 	}()
 }
 

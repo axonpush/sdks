@@ -47,12 +47,29 @@ func (r *recorder) all() []recorded {
 	return append([]recorded(nil), r.requests...)
 }
 
+// byType lists published events of type t, whether sent alone or in a batch.
 func (r *recorder) byType(t EventType) []recorded {
 	var out []recorded
 	for _, rec := range r.all() {
-		if rec.Body["eventType"] == string(t) {
-			out = append(out, rec)
+		for _, body := range eventsIn(rec) {
+			if body["eventType"] == string(t) {
+				one := rec
+				one.Body = body
+				out = append(out, one)
+			}
 		}
+	}
+	return out
+}
+
+func eventsIn(rec recorded) []map[string]any {
+	list, ok := rec.Body["events"].([]any)
+	if !ok {
+		return []map[string]any{rec.Body}
+	}
+	out := make([]map[string]any, 0, len(list))
+	for _, e := range list {
+		out = append(out, e.(map[string]any))
 	}
 	return out
 }

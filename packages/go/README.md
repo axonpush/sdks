@@ -81,8 +81,7 @@ Every method takes a `context.Context` first. Services hang off the client:
 `Traces`, `Errors`, `Events`, `Analytics`, `Telemetry`, `Alerts`, `Apps`,
 `Channels`, `Environments`, `Webhooks`, `Organizations`, `Capabilities`,
 `Workspaces`, `Templates`, `Observations`, `Activity`, `Workflows`, `Audit`,
-`AuditProduct`, `Datasets`, `DatasetExports`, `Prompts`, `Evaluators`,
-`Experiments`, `Scores`, `Monitors`, `Insights` and more. Their methods and
+`DatasetExports`, `DatasetExportDestinations`, `Scores`, `Insights` and more. Their methods and
 request and response types are generated from the server contract, so they
 always match the API.
 
@@ -102,7 +101,8 @@ for span, err := range client.Traces.AllSpans(ctx, traceID, nil) {
 ## Errors
 
 Failed calls return `*axonpush.Error` with the status, backend code, message,
-hint, field errors and request id. Match categories with `errors.Is`:
+hint, field errors and request id. The error text ends with the failing fields,
+such as `validation failed: body.name: expected length >= 1`. Match categories with `errors.Is`:
 
 ```go
 _, err := client.Apps.Get(ctx, appID)
@@ -181,8 +181,15 @@ slog.InfoContext(ctx, "refund issued", "order", "o_42")
 
 Records become `app.log` events with severity, message, attributes (groups
 are dotted), optional source location and exception attributes for `error`
-values. They are linked to the span active in the context they are logged
-with, queued and sent in the background.
+values. They are linked to the span active in the context they are logged with.
+
+Records are queued and sent in the background, up to 50 per request, at most
+`FlushInterval` (200ms) after they were logged. `handler.Dropped()` counts
+records that were never delivered because the queue was full or the handler
+closed first; `handler.Failed()` counts records axonpush refused or could not be
+reached for. Losses are also reported to the client's logger, at most every 10
+seconds. `Close` waits until its context ends, or `ShutdownTimeout` (5s) when the
+context has no deadline, then cancels what is in flight and counts it as dropped.
 
 ## OpenTelemetry
 
@@ -222,9 +229,7 @@ _, err = client.Observe(ctx, "ws_1", axonpush.Observation{
 _, err = client.Identify(ctx, "ws_1", "user", userID, map[string]any{"plan": "pro"})
 ```
 
-`EvidenceRecorder` publishes evidence events (`agent.task.start`,
-`oversight.decision`, `policy.denied`, `notice.shown`) and links events
-published inside a task. `VerifyWebhookV2` checks
+`VerifyWebhookV2` checks
 `X-AxonPush-Signature-V2` signatures on webhook deliveries.
 
 ## Development

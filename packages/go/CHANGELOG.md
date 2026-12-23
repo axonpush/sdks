@@ -8,6 +8,29 @@ Releases are tagged `packages/go/vX.Y.Z` for the core module and
 `packages/go/otel/vX.Y.Z` for the OpenTelemetry module, as the Go toolchain
 requires for modules in a subdirectory.
 
+## [Unreleased]
+
+- The log handler sends records through `POST /events/batch`, up to 50 per
+  request, instead of one request per record. A partial batch goes out after
+  `LogHandlerOptions.FlushInterval` (200ms). Events the server marks retryable
+  are sent again, and one bad record no longer costs the others in its batch.
+- `LogHandler.Failed` counts records axonpush refused or could not be reached
+  for. They used to disappear when the client failed open. `Dropped` also counts
+  records abandoned by `Close`. Both are reported to the client's logger at most
+  every 10 seconds, and lost agent events are logged too.
+- `LogHandler.Close` and `Flush` are bounded by `LogHandlerOptions.ShutdownTimeout`
+  (5s) when their context has no deadline. `Close` cancels a request that is
+  still in flight at the deadline.
+- `Error.Error()` ends with the failing fields, such as
+  `validation failed: body.name: expected length >= 1`.
+- **Breaking:** remove the SAR action signing helpers (`SignActionEnvelope` and related),
+  `EvidenceRecorder` and task linkage, and the generated services of features the
+  server is dropping: `AgentKeys`, `AnnotationQueues`, `Archive`, `AuditProduct`,
+  `Branding`, `Comments`, `Datasets`, `Evaluators`, `Experiments`, `Export`,
+  `LLMCredentials`, `Monitors`, `Playground`, `Prompts`, `Replays`, `Reports`,
+  `SavedQueries`, `ScoreConfigs` and `Topics`. `Audit` keeps `List` and `Verify`.
+  `DatasetExports` and `DatasetExportDestinations` stay.
+
 ## [0.0.1] - 2026-12-14
 
 First release, at feature parity with the Python, TypeScript and .NET SDKs.

@@ -378,81 +378,6 @@ type TimeseriesOutputBody struct {
 	Points []TimeseriesPointDTO `json:"points,omitempty"`
 }
 
-// AddItemsInputBody is part of the axonpush API contract.
-type AddItemsInputBody struct {
-	// round_robin spreads the items over the queue's assignees. One of: none, round_robin.
-	Assign string        `json:"assign,omitempty"`
-	Items  []QueueTarget `json:"items,omitempty"`
-}
-
-// AddItemsOutputBody is part of the axonpush API contract.
-type AddItemsOutputBody struct {
-	Added int64 `json:"added"`
-	// Items already in the queue.
-	Skipped int64 `json:"skipped"`
-}
-
-// QueueBody is part of the axonpush API contract.
-type QueueBody struct {
-	Assignees       []string `json:"assignees,omitempty"`
-	Blind           *bool    `json:"blind,omitempty"`
-	ConfigIDs       []string `json:"configIds,omitempty"`
-	Description     string   `json:"description,omitempty"`
-	Name            string   `json:"name"`
-	RequiredReviews *int64   `json:"requiredReviews,omitempty"`
-}
-
-// QueueDTO is part of the axonpush API contract.
-type QueueDTO struct {
-	// User ids who may review; empty means every member.
-	Assignees []string `json:"assignees,omitempty"`
-	// Reviewers do not see other people's scores while reviewing.
-	Blind     bool     `json:"blind"`
-	ConfigIDs []string `json:"configIds,omitempty"`
-	// The score configurations, on single-queue reads.
-	Configs     []ScoreConfigDTO `json:"configs,omitempty"`
-	CreatedAt   string           `json:"createdAt"`
-	Description string           `json:"description"`
-	ID          string           `json:"id"`
-	Name        string           `json:"name"`
-	Progress    QueueProgress    `json:"progress"`
-	// Reviews an item needs before it counts as completed.
-	RequiredReviews int64  `json:"requiredReviews"`
-	UpdatedAt       string `json:"updatedAt"`
-}
-
-// ItemsOutputBody is part of the axonpush API contract.
-type ItemsOutputBody struct {
-	Items []QueueItemDTO `json:"items,omitempty"`
-}
-
-// QueuesOutputBody is part of the axonpush API contract.
-type QueuesOutputBody struct {
-	Queues []QueueDTO `json:"queues,omitempty"`
-}
-
-// NextOutputBody is part of the axonpush API contract.
-type NextOutputBody struct {
-	// Absent when nothing is left for the caller.
-	Item        *QueueItemDTO `json:"item,omitempty"`
-	PriorScores []ScoreDTO    `json:"priorScores,omitempty"`
-	Progress    QueueProgress `json:"progress"`
-}
-
-// ReviewInputBody is part of the axonpush API contract.
-type ReviewInputBody struct {
-	// One of: completed, skipped.
-	Outcome string        `json:"outcome"`
-	Scores  []ReviewScore `json:"scores,omitempty"`
-}
-
-// ReviewOutputBody is part of the axonpush API contract.
-type ReviewOutputBody struct {
-	Item     QueueItemDTO  `json:"item"`
-	Progress QueueProgress `json:"progress"`
-	Scores   []ScoreDTO    `json:"scores,omitempty"`
-}
-
 // CreateAppInputBody is part of the axonpush API contract.
 type CreateAppInputBody struct {
 	// App display name.
@@ -490,195 +415,14 @@ type UpdateAppInputBody struct {
 	RepoURL *string `json:"repoUrl,omitempty"`
 }
 
-// FetchStatusOutputBody is part of the axonpush API contract.
-type FetchStatusOutputBody struct {
-	// Why a failed fetch failed.
-	Error string `json:"error,omitempty"`
-	JobID string `json:"jobId"`
-	// Suggested poll delay; 0 once finished.
-	RetryAfterMs int64 `json:"retryAfterMs"`
-	Segments     int64 `json:"segments"`
-	SegmentsDone int64 `json:"segmentsDone"`
-	// gone means the history was erased or has expired. One of: queued, running, ready, failed, gone.
-	State string `json:"state"`
-}
-
 // ListAttachmentsOutputBody is part of the axonpush API contract.
 type ListAttachmentsOutputBody struct {
 	Attachments []AttachmentDTO `json:"attachments,omitempty"`
 }
 
-// LedgerJob is part of the axonpush API contract.
-type LedgerJob struct {
-	CreatedAt        time.Time `json:"createdAt"`
-	Cursor           string    `json:"cursor"`
-	ErrorCode        string    `json:"errorCode,omitempty"`
-	ID               string    `json:"id"`
-	Kind             string    `json:"kind"`
-	Processed        int64     `json:"processed"`
-	RecoveryRequired bool      `json:"recoveryRequired"`
-	Result           any       `json:"result,omitempty"`
-	State            string    `json:"state"`
-	UpdatedAt        time.Time `json:"updatedAt"`
-}
-
-// GovernanceInputBody is part of the axonpush API contract.
-type GovernanceInputBody struct {
-	// Confirm shortening and preserving an immutable timestamped reason until the original expiry.
-	Confirm     bool      `json:"confirm"`
-	Reason      string    `json:"reason"`
-	RetainUntil time.Time `json:"retainUntil"`
-}
-
-// CreateHoldInputBody is part of the axonpush API contract.
-type CreateHoldInputBody struct {
-	AgentID string     `json:"agentId,omitempty"`
-	From    *time.Time `json:"from,omitempty"`
-	Name    string     `json:"name"`
-	Reason  string     `json:"reason"`
-	To      *time.Time `json:"to,omitempty"`
-}
-
-// LedgerHold is part of the axonpush API contract.
-type LedgerHold struct {
-	AgentID    string     `json:"agentId,omitempty"`
-	CreatedAt  time.Time  `json:"createdAt"`
-	CreatedBy  string     `json:"createdBy"`
-	From       *time.Time `json:"from,omitempty"`
-	ID         string     `json:"id"`
-	Name       string     `json:"name"`
-	Reason     string     `json:"reason"`
-	ReleasedAt *time.Time `json:"releasedAt,omitempty"`
-	State      string     `json:"state"`
-	To         *time.Time `json:"to,omitempty"`
-}
-
-// HoldListOutputBody is part of the axonpush API contract.
-type HoldListOutputBody struct {
-	Holds []LedgerHold `json:"holds,omitempty"`
-}
-
-// ReleaseHoldInputBody is part of the axonpush API contract.
-type ReleaseHoldInputBody struct {
-	Reason string `json:"reason"`
-}
-
-// RecoverJobInputBody is part of the axonpush API contract.
-type RecoverJobInputBody struct {
-	ConfirmWorkerStopped bool   `json:"confirmWorkerStopped"`
-	Reason               string `json:"reason"`
-}
-
-// ListJobsOutputBody is part of the axonpush API contract.
-type ListJobsOutputBody struct {
-	Jobs       []LedgerJob `json:"jobs,omitempty"`
-	NextCursor string      `json:"nextCursor,omitempty"`
-}
-
 // ListOutputBody3 is part of the axonpush API contract.
 type ListOutputBody3 struct {
 	Data []LogDTO `json:"data,omitempty"`
-}
-
-// ProofOutputBody is part of the axonpush API contract.
-type ProofOutputBody struct {
-	EventID   string    `json:"eventId"`
-	Manifest  Manifest  `json:"manifest"`
-	Proof     Inclusion `json:"proof"`
-	SegmentID string    `json:"segmentId"`
-}
-
-// LedgerPolicy is part of the axonpush API contract.
-type LedgerPolicy struct {
-	ArchiveContent bool   `json:"archiveContent"`
-	Configured     bool   `json:"configured"`
-	Days           int32  `json:"days"`
-	Enabled        bool   `json:"enabled"`
-	LockMode       string `json:"lockMode"`
-	MaximumDays    int64  `json:"maximumDays"`
-	Region         string `json:"region"`
-	Revision       int64  `json:"revision"`
-}
-
-// LedgerPolicyUpdate is part of the axonpush API contract.
-type LedgerPolicyUpdate struct {
-	ArchiveContent    bool  `json:"archiveContent"`
-	ConfirmCompliance *bool `json:"confirmCompliance,omitempty"`
-	// One of: 30, 180, 365, 2555.
-	Days    int32 `json:"days"`
-	Enabled bool  `json:"enabled"`
-	// One of: GOVERNANCE, COMPLIANCE.
-	LockMode string `json:"lockMode"`
-	Reason   string `json:"reason"`
-	Region   string `json:"region"`
-	Revision int64  `json:"revision"`
-}
-
-// SegmentOutputBody is part of the axonpush API contract.
-type SegmentOutputBody struct {
-	BytesRaw    int64     `json:"bytesRaw"`
-	BytesStored int64     `json:"bytesStored"`
-	Events      int32     `json:"events"`
-	LockedUntil time.Time `json:"lockedUntil"`
-	Manifest    Manifest  `json:"manifest"`
-	PeriodStart time.Time `json:"periodStart"`
-	Root        string    `json:"root"`
-	SealedAt    time.Time `json:"sealedAt"`
-	SegmentID   string    `json:"segmentId"`
-	State       string    `json:"state"`
-	VerifiedAt  time.Time `json:"verifiedAt"`
-}
-
-// VerifyOutputBody is part of the axonpush API contract.
-type VerifyOutputBody struct {
-	Events     int64     `json:"events"`
-	SegmentID  string    `json:"segmentId"`
-	Valid      bool      `json:"valid"`
-	VerifiedAt time.Time `json:"verifiedAt"`
-}
-
-// SegmentListOutputBody is part of the axonpush API contract.
-type SegmentListOutputBody struct {
-	NextCursor string          `json:"nextCursor,omitempty"`
-	Segments   []LedgerSegment `json:"segments,omitempty"`
-}
-
-// StatusOutputBody1 is part of the axonpush API contract.
-type StatusOutputBody1 struct {
-	ActiveHolds       int64      `json:"activeHolds"`
-	AnchorSequence    int64      `json:"anchorSequence"`
-	BytesRaw          int64      `json:"bytesRaw"`
-	BytesStored       int64      `json:"bytesStored"`
-	CheckpointState   string     `json:"checkpointState"`
-	Configured        bool       `json:"configured"`
-	Enabled           bool       `json:"enabled"`
-	Events            int64      `json:"events"`
-	HeadHash          string     `json:"headHash"`
-	HeadSequence      int64      `json:"headSequence"`
-	LastSealedAt      *time.Time `json:"lastSealedAt,omitempty"`
-	LastTimestampedAt *time.Time `json:"lastTimestampedAt,omitempty"`
-	PendingJobs       int64      `json:"pendingJobs"`
-	Restoring         bool       `json:"restoring"`
-	Segments          int64      `json:"segments"`
-}
-
-// StorageOutputBody is part of the axonpush API contract.
-type StorageOutputBody struct {
-	AsOf                    time.Time           `json:"asOf"`
-	Complete                bool                `json:"complete"`
-	Coverage                string              `json:"coverage"`
-	Currency                string              `json:"currency,omitempty"`
-	Estimated               bool                `json:"estimated"`
-	GigabyteBytes           int64               `json:"gigabyteBytes"`
-	GovernanceLiftAvailable bool                `json:"governanceLiftAvailable"`
-	NextCursor              string              `json:"nextCursor,omitempty"`
-	PriceSource             string              `json:"priceSource,omitempty"`
-	PricesAsOf              *time.Time          `json:"pricesAsOf,omitempty"`
-	PricingAvailable        bool                `json:"pricingAvailable"`
-	Region                  string              `json:"region"`
-	Scanned                 int64               `json:"scanned"`
-	Source                  string              `json:"source"`
-	Tiers                   []LedgerStorageTier `json:"tiers,omitempty"`
 }
 
 // VerifyResult is part of the axonpush API contract.
@@ -688,236 +432,6 @@ type VerifyResult struct {
 	Count       int64  `json:"count"`
 	Expected    string `json:"expected,omitempty"`
 	OK          bool   `json:"ok"`
-}
-
-// AccessLogOutputBody is part of the axonpush API contract.
-type AccessLogOutputBody struct {
-	Items      []map[string]any `json:"items,omitempty"`
-	NextCursor string           `json:"nextCursor,omitempty"`
-}
-
-// PolicyOutputBody is part of the axonpush API contract.
-type PolicyOutputBody struct {
-	AgentID   string            `json:"agentId"`
-	Grants    []ComplianceGrant `json:"grants,omitempty"`
-	Mode      string            `json:"mode"`
-	OptOut    bool              `json:"optOut"`
-	Suspended bool              `json:"suspended"`
-	Version   int64             `json:"version"`
-}
-
-// PolicyCheckInputBody is part of the axonpush API contract.
-type PolicyCheckInputBody struct {
-	SubjectRef string `json:"subjectRef"`
-}
-
-// ChangesOutputBody is part of the axonpush API contract.
-type ChangesOutputBody struct {
-	BaseRevision string           `json:"baseRevision"`
-	Changes      []ActivityChange `json:"changes,omitempty"`
-	Issues       []ActivityIssue  `json:"issues,omitempty"`
-	Version      int64            `json:"version"`
-}
-
-// WriteInputBody is part of the axonpush API contract.
-type WriteInputBody struct {
-	Data  map[string]any `json:"data"`
-	ID    string         `json:"id,omitempty"`
-	State string         `json:"state,omitempty"`
-}
-
-// WriteOutputBody is part of the axonpush API contract.
-type WriteOutputBody struct {
-	AccessToken string         `json:"accessToken,omitempty"`
-	CreatedAt   time.Time      `json:"createdAt"`
-	Data        map[string]any `json:"data"`
-	ID          string         `json:"id"`
-	Kind        string         `json:"kind"`
-	State       string         `json:"state"`
-	UpdatedAt   time.Time      `json:"updatedAt"`
-	Version     int64          `json:"version"`
-}
-
-// ComplianceRecord is part of the axonpush API contract.
-type ComplianceRecord struct {
-	CreatedAt time.Time      `json:"createdAt"`
-	Data      map[string]any `json:"data"`
-	ID        string         `json:"id"`
-	Kind      string         `json:"kind"`
-	State     string         `json:"state"`
-	UpdatedAt time.Time      `json:"updatedAt"`
-	Version   int64          `json:"version"`
-}
-
-// ListOutputBody4 is part of the axonpush API contract.
-type ListOutputBody4 struct {
-	Items      []ComplianceRecord `json:"items,omitempty"`
-	NextCursor string             `json:"nextCursor,omitempty"`
-}
-
-// ComplianceActionBody is part of the axonpush API contract.
-type ComplianceActionBody struct {
-	IdentityVerified *bool  `json:"identityVerified,omitempty"`
-	Reason           string `json:"reason,omitempty"`
-	Reply            string `json:"reply,omitempty"`
-	Report           string `json:"report,omitempty"`
-	ReportKind       string `json:"reportKind,omitempty"`
-	Version          int64  `json:"version"`
-}
-
-// PatchInputBody is part of the axonpush API contract.
-type PatchInputBody struct {
-	Data    map[string]any `json:"data"`
-	State   *string        `json:"state,omitempty"`
-	Version int64          `json:"version"`
-}
-
-// ListOutputBody is part of the axonpush API contract.
-type ListOutputBody struct {
-	Prices   []Price      `json:"prices,omitempty"`
-	Registry RegistryInfo `json:"registry"`
-	Total    int64        `json:"total"`
-}
-
-// ObligationsOutputBody is part of the axonpush API contract.
-type ObligationsOutputBody struct {
-	CatalogueVersion string                 `json:"catalogueVersion"`
-	Items            []ComplianceObligation `json:"items,omitempty"`
-}
-
-// TasksOutputBody is part of the axonpush API contract.
-type TasksOutputBody struct {
-	Items      []map[string]any `json:"items,omitempty"`
-	NextCursor string           `json:"nextCursor,omitempty"`
-}
-
-// ComplianceOverview is part of the axonpush API contract.
-type ComplianceOverview struct {
-	Attention          []map[string]any  `json:"attention,omitempty"`
-	Counts             map[string]int64  `json:"counts"`
-	EvidenceDisclaimer string            `json:"evidenceDisclaimer"`
-	Integrity          map[string]any    `json:"integrity"`
-	Metrics            ComplianceMetrics `json:"metrics"`
-}
-
-// UnregisteredOutputBody is part of the axonpush API contract.
-type UnregisteredOutputBody struct {
-	Items []map[string]any `json:"items,omitempty"`
-}
-
-// PublicInputBody is part of the axonpush API contract.
-type PublicInputBody struct {
-	AgentID string `json:"agentId,omitempty"`
-	Email   string `json:"email"`
-	Kind    string `json:"kind"`
-	Message string `json:"message"`
-	Name    string `json:"name"`
-}
-
-// PublicWriteOutputBody is part of the axonpush API contract.
-type PublicWriteOutputBody struct {
-	ID    string `json:"id"`
-	State string `json:"state"`
-}
-
-// TrustOutputBody is part of the axonpush API contract.
-type TrustOutputBody struct {
-	Description    string              `json:"description"`
-	Disclaimer     string              `json:"disclaimer"`
-	GatedDocuments []map[string]string `json:"gatedDocuments,omitempty"`
-	Sections       map[string]any      `json:"sections"`
-	Slug           string              `json:"slug"`
-	Title          string              `json:"title"`
-}
-
-// ReferenceOutputBody is part of the axonpush API contract.
-type ReferenceOutputBody struct {
-	Defaults     ComplianceReferenceDefaults `json:"defaults"`
-	Items        []ComplianceReference       `json:"items,omitempty"`
-	NextCursor   string                      `json:"nextCursor,omitempty"`
-	SearchWindow string                      `json:"searchWindow,omitempty"`
-}
-
-// ShareOutputBody is part of the axonpush API contract.
-type ShareOutputBody struct {
-	Grant    map[string]any   `json:"grant"`
-	Packs    []map[string]any `json:"packs,omitempty"`
-	ReadOnly bool             `json:"readOnly"`
-}
-
-// NdaInputBody is part of the axonpush API contract.
-type NdaInputBody struct {
-	Accepted  bool   `json:"accepted"`
-	TermsHash string `json:"termsHash"`
-}
-
-// ImportInputBody1 is part of the axonpush API contract.
-type ImportInputBody1 struct {
-	CSV string `json:"csv"`
-}
-
-// ImportOutputBody is part of the axonpush API contract.
-type ImportOutputBody struct {
-	Duplicates int64 `json:"duplicates"`
-	Imported   int64 `json:"imported"`
-}
-
-// TrustWriteInputBody is part of the axonpush API contract.
-type TrustWriteInputBody struct {
-	Data    map[string]any `json:"data"`
-	Version int64          `json:"version"`
-}
-
-// GetOutputBody is part of the axonpush API contract.
-type GetOutputBody struct {
-	Decisions []DecisionDTO `json:"decisions,omitempty"`
-}
-
-// LogoStatusOutputBody is part of the axonpush API contract.
-type LogoStatusOutputBody struct {
-	HasLogo     bool   `json:"hasLogo"`
-	LogoVersion string `json:"logoVersion,omitempty"`
-}
-
-// AppBrandingInputBody is part of the axonpush API contract.
-type AppBrandingInputBody struct {
-	// Empty clears it.
-	ClientName *string `json:"clientName,omitempty"`
-}
-
-// AppBrandingDTO is part of the axonpush API contract.
-type AppBrandingDTO struct {
-	AppID   string `json:"appId"`
-	AppName string `json:"appName"`
-	// Client-facing name; the app name when unset.
-	ClientName  string `json:"clientName,omitempty"`
-	HasLogo     bool   `json:"hasLogo"`
-	LogoVersion string `json:"logoVersion,omitempty"`
-}
-
-// BrandingDTO is part of the axonpush API contract.
-type BrandingDTO struct {
-	// #rrggbb.
-	AccentColor string `json:"accentColor,omitempty"`
-	// Client-facing names of the applications the caller may see.
-	Apps []AppBrandingDTO `json:"apps,omitempty"`
-	// Studio name shown to clients; the organisation name when unset.
-	DisplayName string `json:"displayName"`
-	HasLogo     bool   `json:"hasLogo"`
-	// Changes whenever the logo changes; append to the logo URL to bust caches.
-	LogoVersion string `json:"logoVersion,omitempty"`
-	// IANA zone that report months follow; UTC when unset.
-	Timezone string `json:"timezone"`
-}
-
-// UpdateBrandingInputBody is part of the axonpush API contract.
-type UpdateBrandingInputBody struct {
-	// #rrggbb; empty clears it.
-	AccentColor *string `json:"accentColor,omitempty"`
-	// Empty clears it.
-	DisplayName *string `json:"displayName,omitempty"`
-	// IANA zone such as Europe/London; empty means UTC.
-	Timezone *string `json:"timezone,omitempty"`
 }
 
 // CapabilitiesOutputBody is part of the axonpush API contract.
@@ -959,40 +473,6 @@ type ListChannelsOutputBody struct {
 // UpdateChannelInputBody is part of the axonpush API contract.
 type UpdateChannelInputBody struct {
 	Name string `json:"name"`
-}
-
-// CreateCommentInputBody is part of the axonpush API contract.
-type CreateCommentInputBody struct {
-	Anchor    *CommentAnchor `json:"anchor,omitempty"`
-	Body      string         `json:"body"`
-	SessionID string         `json:"sessionId,omitempty"`
-	SpanID    string         `json:"spanId,omitempty"`
-	TraceID   string         `json:"traceId,omitempty"`
-}
-
-// CommentDTO is part of the axonpush API contract.
-type CommentDTO struct {
-	Anchor    *CommentAnchor `json:"anchor,omitempty"`
-	AuthorID  string         `json:"authorId"`
-	Body      string         `json:"body"`
-	CreatedAt string         `json:"createdAt"`
-	ID        string         `json:"id"`
-	Resolved  bool           `json:"resolved"`
-	SessionID string         `json:"sessionId,omitempty"`
-	SpanID    string         `json:"spanId,omitempty"`
-	TraceID   string         `json:"traceId,omitempty"`
-	UpdatedAt string         `json:"updatedAt"`
-}
-
-// CommentsOutputBody is part of the axonpush API contract.
-type CommentsOutputBody struct {
-	Comments []CommentDTO `json:"comments,omitempty"`
-}
-
-// UpdateCommentInputBody is part of the axonpush API contract.
-type UpdateCommentInputBody struct {
-	Body     *string `json:"body,omitempty"`
-	Resolved *bool   `json:"resolved,omitempty"`
 }
 
 // ConversationDetailDTO is part of the axonpush API contract.
@@ -1330,106 +810,6 @@ type ExportRunsOutputBody struct {
 	Runs []DatasetExportRunDTO `json:"runs,omitempty"`
 }
 
-// FromSpansInputBody is part of the axonpush API contract.
-type FromSpansInputBody struct {
-	ExpectedFromOutput *bool     `json:"expectedFromOutput,omitempty"`
-	Note               string    `json:"note,omitempty"`
-	Spans              []SpanRef `json:"spans,omitempty"`
-	UseCorrections     *bool     `json:"useCorrections,omitempty"`
-}
-
-// ChangeOutputBody is part of the axonpush API contract.
-type ChangeOutputBody struct {
-	Added   int64  `json:"added"`
-	Skipped *int64 `json:"skipped,omitempty"`
-	Version int64  `json:"version"`
-}
-
-// AddDatasetItemsInputBody is part of the axonpush API contract.
-type AddDatasetItemsInputBody struct {
-	Items []NewItem `json:"items,omitempty"`
-	Note  string    `json:"note,omitempty"`
-}
-
-// DatasetBody is part of the axonpush API contract.
-type DatasetBody struct {
-	Description string         `json:"description,omitempty"`
-	Metadata    map[string]any `json:"metadata,omitempty"`
-	Name        string         `json:"name"`
-}
-
-// DatasetDTO is part of the axonpush API contract.
-type DatasetDTO struct {
-	CreatedAt   string         `json:"createdAt"`
-	Description string         `json:"description"`
-	ID          string         `json:"id"`
-	ItemCount   int64          `json:"itemCount"`
-	Metadata    map[string]any `json:"metadata"`
-	Name        string         `json:"name"`
-	UpdatedAt   string         `json:"updatedAt"`
-	Version     int64          `json:"version"`
-}
-
-// ImportInputBody is part of the axonpush API contract.
-type ImportInputBody struct {
-	Content string `json:"content"`
-	// Column or key holding the expected output; default expected_output, then expected.
-	ExpectedColumn string `json:"expectedColumn,omitempty"`
-	// One of: csv, json, jsonl.
-	Format string `json:"format"`
-	// Column or key holding the input; default input. Empty with columns set takes the whole row.
-	InputColumn     string   `json:"inputColumn,omitempty"`
-	MetadataColumns []string `json:"metadataColumns,omitempty"`
-	Note            string   `json:"note,omitempty"`
-}
-
-// DatasetItemsOutputBody is part of the axonpush API contract.
-type DatasetItemsOutputBody struct {
-	Items   []DatasetItemDTO `json:"items,omitempty"`
-	Total   int64            `json:"total"`
-	Version int64            `json:"version"`
-}
-
-// DatasetsOutputBody is part of the axonpush API contract.
-type DatasetsOutputBody struct {
-	Datasets []DatasetDTO `json:"datasets,omitempty"`
-}
-
-// UpdateDatasetInputBody is part of the axonpush API contract.
-type UpdateDatasetInputBody struct {
-	Description *string        `json:"description,omitempty"`
-	Metadata    map[string]any `json:"metadata,omitempty"`
-	Name        *string        `json:"name,omitempty"`
-}
-
-// NewItem is part of the axonpush API contract.
-type NewItem struct {
-	ExpectedOutput any `json:"expectedOutput,omitempty"`
-	// Any JSON value: text, an object of variables or chat messages.
-	Input         any            `json:"input"`
-	Metadata      map[string]any `json:"metadata,omitempty"`
-	SourceSpanID  string         `json:"sourceSpanId,omitempty"`
-	SourceTraceID string         `json:"sourceTraceId,omitempty"`
-}
-
-// DatasetItemDTO is part of the axonpush API contract.
-type DatasetItemDTO struct {
-	CreatedAt      string         `json:"createdAt"`
-	ExpectedOutput any            `json:"expectedOutput,omitempty"`
-	ID             string         `json:"id"`
-	Input          any            `json:"input"`
-	Metadata       map[string]any `json:"metadata"`
-	SourceSpanID   string         `json:"sourceSpanId,omitempty"`
-	SourceTraceID  string         `json:"sourceTraceId,omitempty"`
-	// Dataset version this revision of the item first appeared in.
-	Version int64 `json:"version"`
-}
-
-// VersionsOutputBody is part of the axonpush API contract.
-type VersionsOutputBody struct {
-	Versions []DatasetVersionDTO `json:"versions,omitempty"`
-}
-
 // DirectoryDetail is part of the axonpush API contract.
 type DirectoryDetail struct {
 	Attributes map[string]any     `json:"attributes"`
@@ -1632,91 +1012,6 @@ type IssueTriageDTO struct {
 	Status            string `json:"status"`
 }
 
-// EvaluatorBody is part of the axonpush API contract.
-type EvaluatorBody struct {
-	Code        *CodeConfig      `json:"code,omitempty"`
-	Description string           `json:"description,omitempty"`
-	Enabled     bool             `json:"enabled"`
-	Filters     EvaluatorFilters `json:"filters"`
-	Judge       *JudgeConfig     `json:"judge,omitempty"`
-	// One of: llm_judge, code.
-	Kind string `json:"kind"`
-	// What one evaluation looks at. One of: span, trace, conversation.
-	Level           string `json:"level"`
-	LookbackMinutes *int64 `json:"lookbackMinutes,omitempty"`
-	Name            string `json:"name"`
-	// Share of matching targets to evaluate.
-	SamplingRate float64 `json:"samplingRate"`
-	// Cron expression for schedule triggers, e.g. 0 * * * *.
-	Schedule      string `json:"schedule,omitempty"`
-	ScoreConfigID string `json:"scoreConfigId,omitempty"`
-	ScoreName     string `json:"scoreName"`
-	// ingest evaluates new targets as they arrive; schedule sweeps a lookback window on a cron schedule. One of: ingest, schedule.
-	Trigger string `json:"trigger"`
-}
-
-// EvaluatorDTO is part of the axonpush API contract.
-type EvaluatorDTO struct {
-	Code        *CodeConfig      `json:"code,omitempty"`
-	CreatedAt   string           `json:"createdAt"`
-	Description string           `json:"description,omitempty"`
-	Enabled     bool             `json:"enabled"`
-	Filters     EvaluatorFilters `json:"filters"`
-	ID          string           `json:"id"`
-	Judge       *JudgeConfig     `json:"judge,omitempty"`
-	// One of: llm_judge, code.
-	Kind      string `json:"kind"`
-	LastError string `json:"lastError,omitempty"`
-	LastRunAt string `json:"lastRunAt,omitempty"`
-	// What one evaluation looks at. One of: span, trace, conversation.
-	Level           string `json:"level"`
-	LookbackMinutes *int64 `json:"lookbackMinutes,omitempty"`
-	Name            string `json:"name"`
-	NextRunAt       string `json:"nextRunAt,omitempty"`
-	RunsFailed      int64  `json:"runsFailed"`
-	RunsOK          int64  `json:"runsOk"`
-	// Share of matching targets to evaluate.
-	SamplingRate float64 `json:"samplingRate"`
-	// Cron expression for schedule triggers, e.g. 0 * * * *.
-	Schedule      string `json:"schedule,omitempty"`
-	ScoreConfigID string `json:"scoreConfigId,omitempty"`
-	ScoreName     string `json:"scoreName"`
-	// ingest evaluates new targets as they arrive; schedule sweeps a lookback window on a cron schedule. One of: ingest, schedule.
-	Trigger   string `json:"trigger"`
-	UpdatedAt string `json:"updatedAt"`
-}
-
-// EvaluatorsOutputBody is part of the axonpush API contract.
-type EvaluatorsOutputBody struct {
-	Evaluators []EvaluatorDTO `json:"evaluators,omitempty"`
-}
-
-// RunsOutputBody is part of the axonpush API contract.
-type RunsOutputBody struct {
-	Runs []EvaluatorRunDTO `json:"runs,omitempty"`
-}
-
-// TemplatesOutputBody is part of the axonpush API contract.
-type TemplatesOutputBody struct {
-	Templates []JudgeTemplate `json:"templates,omitempty"`
-}
-
-// TestEvaluatorInputBody is part of the axonpush API contract.
-type TestEvaluatorInputBody struct {
-	Evaluator EvaluatorBody  `json:"evaluator"`
-	SessionID string         `json:"sessionId,omitempty"`
-	SpanID    string         `json:"spanId,omitempty"`
-	TraceID   string         `json:"traceId,omitempty"`
-	Variables map[string]any `json:"variables,omitempty"`
-}
-
-// TestEvaluatorOutputBody is part of the axonpush API contract.
-type TestEvaluatorOutputBody struct {
-	Error  string           `json:"error,omitempty"`
-	Fields map[string]any   `json:"fields"`
-	Result EvaluationResult `json:"result"`
-}
-
 // EventFieldsOutputBody is part of the axonpush API contract.
 type EventFieldsOutputBody struct {
 	Fields []EventFieldDTO `json:"fields,omitempty"`
@@ -1769,125 +1064,6 @@ type SearchEventsOutputBody struct {
 	Events []EventDTO `json:"events,omitempty"`
 }
 
-// ExperimentDTO is part of the axonpush API contract.
-type ExperimentDTO struct {
-	BaselineID     string `json:"baselineId,omitempty"`
-	CreatedAt      string `json:"createdAt"`
-	CreatedBy      string `json:"createdBy,omitempty"`
-	DatasetID      string `json:"datasetId"`
-	DatasetVersion int64  `json:"datasetVersion"`
-	Description    string `json:"description"`
-	// Items finished, failed ones included.
-	Done         int64    `json:"done"`
-	Error        string   `json:"error,omitempty"`
-	EvaluatorIDs []string `json:"evaluatorIds,omitempty"`
-	// Items that failed; counted in done too.
-	Failed     int64  `json:"failed"`
-	FinishedAt string `json:"finishedAt,omitempty"`
-	ID         string `json:"id"`
-	Name       string `json:"name"`
-	StartedAt  string `json:"startedAt,omitempty"`
-	// One of: queued, running, completed, failed, cancelled.
-	Status  string            `json:"status"`
-	Summary ExperimentSummary `json:"summary"`
-	Target  ExperimentTarget  `json:"target"`
-	Total   int64             `json:"total"`
-}
-
-// CompareOutputBody is part of the axonpush API contract.
-type CompareOutputBody struct {
-	Deltas      map[string]map[string]float64 `json:"deltas"`
-	Experiments []ExperimentDTO               `json:"experiments,omitempty"`
-	Rows        []CompareRow                  `json:"rows,omitempty"`
-	ScoreNames  []string                      `json:"scoreNames,omitempty"`
-}
-
-// ExperimentBody is part of the axonpush API contract.
-type ExperimentBody struct {
-	// An earlier experiment to compare against.
-	BaselineID string `json:"baselineId,omitempty"`
-	DatasetID  string `json:"datasetId"`
-	// 0 runs the latest version.
-	DatasetVersion *int64           `json:"datasetVersion,omitempty"`
-	Description    string           `json:"description,omitempty"`
-	EvaluatorIDs   []string         `json:"evaluatorIds,omitempty"`
-	Name           string           `json:"name"`
-	Target         ExperimentTarget `json:"target"`
-}
-
-// ExperimentsOutputBody is part of the axonpush API contract.
-type ExperimentsOutputBody struct {
-	Experiments []ExperimentDTO `json:"experiments,omitempty"`
-}
-
-// ResultsOutputBody is part of the axonpush API contract.
-type ResultsOutputBody struct {
-	Results []ExperimentResultDTO `json:"results,omitempty"`
-	Total   int64                 `json:"total"`
-}
-
-// CreateInputBody3 is part of the axonpush API contract.
-type CreateInputBody3 struct {
-	EndpointURL     string   `json:"endpointUrl"`
-	EnvSlug         string   `json:"envSlug"`
-	EventTypeFilter []string `json:"eventTypeFilter,omitempty"`
-	// Header name -> value map. Stored server-side, never returned.
-	Headers     map[string]string `json:"headers,omitempty"`
-	Name        string            `json:"name"`
-	ServiceName string            `json:"serviceName,omitempty"`
-	// OTLP signals: logs and/or traces.
-	Signals []string `json:"signals,omitempty"`
-}
-
-// DestinationDTO is part of the axonpush API contract.
-type DestinationDTO struct {
-	Active          bool     `json:"active"`
-	CreatedAt       string   `json:"createdAt"`
-	DestinationID   string   `json:"destinationId"`
-	EndpointURL     string   `json:"endpointUrl"`
-	EnvSlug         string   `json:"envSlug"`
-	EventTypeFilter []string `json:"eventTypeFilter,omitempty"`
-	HeaderKeys      []string `json:"headerKeys,omitempty"`
-	Name            string   `json:"name"`
-	OrgID           string   `json:"orgId"`
-	ServiceName     string   `json:"serviceName,omitempty"`
-	Signals         []string `json:"signals,omitempty"`
-	UpdatedAt       string   `json:"updatedAt,omitempty"`
-}
-
-// MessageOutputBody is part of the axonpush API contract.
-type MessageOutputBody struct {
-	Message string `json:"message"`
-}
-
-// ListOutputBody2 is part of the axonpush API contract.
-type ListOutputBody2 struct {
-	Data []DestinationDTO `json:"data,omitempty"`
-}
-
-// ListDeliveriesOutputBody1 is part of the axonpush API contract.
-type ListDeliveriesOutputBody1 struct {
-	Deliveries []ExportDeliveryDTO `json:"deliveries,omitempty"`
-}
-
-// TestOutputBody is part of the axonpush API contract.
-type TestOutputBody struct {
-	DeliveryID string `json:"deliveryId"`
-	Signal     string `json:"signal"`
-}
-
-// UpdateInputBody2 is part of the axonpush API contract.
-type UpdateInputBody2 struct {
-	Active          *bool    `json:"active,omitempty"`
-	EndpointURL     *string  `json:"endpointUrl,omitempty"`
-	EventTypeFilter []string `json:"eventTypeFilter,omitempty"`
-	// Replaces the stored header map. Never returned.
-	Headers     map[string]string `json:"headers,omitempty"`
-	Name        *string           `json:"name,omitempty"`
-	ServiceName *string           `json:"serviceName,omitempty"`
-	Signals     []string          `json:"signals,omitempty"`
-}
-
 // ListOutcomesOutputBody is part of the axonpush API contract.
 type ListOutcomesOutputBody struct {
 	Outcomes []IngestOutcomeDTO       `json:"outcomes,omitempty"`
@@ -1914,51 +1090,10 @@ type AgentsDTO struct {
 	BucketMs int64           `json:"bucketMs"`
 }
 
-// InsightDTO is part of the axonpush API contract.
-type InsightDTO struct {
-	BaselineValue   float64        `json:"baselineValue"`
-	CurrentValue    float64        `json:"currentValue"`
-	EnvironmentID   string         `json:"environmentId"`
-	Evidence        map[string]any `json:"evidence"`
-	Filter          TraceFilterDTO `json:"filter"`
-	FirstDetectedAt time.Time      `json:"firstDetectedAt"`
-	ImpactTokens    int64          `json:"impactTokens"`
-	ImpactUSD       float64        `json:"impactUsd"`
-	InsightID       string         `json:"insightId"`
-	// One of: tool_failures, refusals, cost_regression, latency_regression, retry_loop, wasted_spend.
-	Kind           string     `json:"kind"`
-	LastDetectedAt time.Time  `json:"lastDetectedAt"`
-	OpenedAt       time.Time  `json:"openedAt"`
-	ReopenCount    int32      `json:"reopenCount"`
-	ResolvedAt     *time.Time `json:"resolvedAt,omitempty"`
-	// One of: warning, critical.
-	Severity string `json:"severity"`
-	// One of: open, acknowledged, ignored, resolved.
-	Status  string `json:"status"`
-	Subject string `json:"subject"`
-	// tool, model, agent or runs.
-	SubjectType string   `json:"subjectType"`
-	Summary     string   `json:"summary"`
-	Title       string   `json:"title"`
-	TraceIDs    []string `json:"traceIds,omitempty"`
-	// ratio, usd, tokens, ms or count.
-	Unit        string    `json:"unit"`
-	WindowEnd   time.Time `json:"windowEnd"`
-	WindowStart time.Time `json:"windowStart"`
-}
-
 // HandoffsOutputBody is part of the axonpush API contract.
 type HandoffsOutputBody struct {
 	Edges []HandoffEdgeDTO `json:"edges,omitempty"`
 	Nodes []HandoffNodeDTO `json:"nodes,omitempty"`
-}
-
-// ListInsightsOutputBody is part of the axonpush API contract.
-type ListInsightsOutputBody struct {
-	// When insights were last checked.
-	CheckedAt *time.Time       `json:"checkedAt,omitempty"`
-	Counts    InsightCountsDTO `json:"counts"`
-	Data      []InsightDTO     `json:"data,omitempty"`
 }
 
 // ModelsDTO is part of the axonpush API contract.
@@ -1983,13 +1118,6 @@ type RefusalsOutputBody struct {
 	Total   int64              `json:"total"`
 }
 
-// RunResult is part of the axonpush API contract.
-type RunResult struct {
-	CheckedAt time.Time `json:"checkedAt"`
-	Detected  int64     `json:"detected"`
-	Resolved  int64     `json:"resolved"`
-}
-
 // RunsDTO is part of the axonpush API contract.
 type RunsDTO struct {
 	BucketMs int64          `json:"bucketMs"`
@@ -2001,72 +1129,6 @@ type RunsDTO struct {
 type ToolsDTO struct {
 	BucketMs int64          `json:"bucketMs"`
 	Tools    []ToolStatsDTO `json:"tools,omitempty"`
-}
-
-// UpdateInsightInputBody is part of the axonpush API contract.
-type UpdateInsightInputBody struct {
-	// One of: open, acknowledged, ignored, resolved.
-	Status string `json:"status"`
-}
-
-// CreateCredentialInputBody is part of the axonpush API contract.
-type CreateCredentialInputBody struct {
-	// Stored encrypted and never returned. May be empty for keyless OpenAI-compatible servers.
-	APIKey string `json:"apiKey"`
-	// Required for openai_compatible; optional proxy for the others.
-	BaseURL      string `json:"baseUrl,omitempty"`
-	DefaultModel string `json:"defaultModel,omitempty"`
-	// Set to use this key for topic clustering; OpenAI and OpenAI-compatible only.
-	EmbeddingModel string `json:"embeddingModel,omitempty"`
-	Name           string `json:"name"`
-	// One of: openai, anthropic, openai_compatible.
-	Provider string `json:"provider"`
-}
-
-// LLMCredentialDTO is part of the axonpush API contract.
-type LLMCredentialDTO struct {
-	BaseURL      string `json:"baseUrl,omitempty"`
-	CreatedAt    string `json:"createdAt"`
-	DefaultModel string `json:"defaultModel,omitempty"`
-	// Used for topic clustering; empty means this key is not used for embeddings.
-	EmbeddingModel string `json:"embeddingModel,omitempty"`
-	ID             string `json:"id"`
-	// Last four characters of the key.
-	KeyHint    string `json:"keyHint"`
-	LastUsedAt string `json:"lastUsedAt,omitempty"`
-	Name       string `json:"name"`
-	// One of: openai, anthropic, openai_compatible.
-	Provider  string `json:"provider"`
-	UpdatedAt string `json:"updatedAt"`
-}
-
-// CredentialsOutputBody is part of the axonpush API contract.
-type CredentialsOutputBody struct {
-	Available   bool               `json:"available"`
-	Credentials []LLMCredentialDTO `json:"credentials,omitempty"`
-}
-
-// TestCredentialInputBody is part of the axonpush API contract.
-type TestCredentialInputBody struct {
-	// Defaults to the credential's default model.
-	Model string `json:"model,omitempty"`
-}
-
-// TestCredentialOutputBody is part of the axonpush API contract.
-type TestCredentialOutputBody struct {
-	Error     string  `json:"error,omitempty"`
-	LatencyMs float64 `json:"latencyMs"`
-	Model     string  `json:"model"`
-	OK        bool    `json:"ok"`
-}
-
-// UpdateCredentialInputBody is part of the axonpush API contract.
-type UpdateCredentialInputBody struct {
-	APIKey         *string `json:"apiKey,omitempty"`
-	BaseURL        *string `json:"baseUrl,omitempty"`
-	DefaultModel   *string `json:"defaultModel,omitempty"`
-	EmbeddingModel *string `json:"embeddingModel,omitempty"`
-	Name           *string `json:"name,omitempty"`
 }
 
 // LicenseOutputBody is part of the axonpush API contract.
@@ -2126,6 +1188,13 @@ type BackfillResult struct {
 	Updated  int64 `json:"updated"`
 }
 
+// ListOutputBody is part of the axonpush API contract.
+type ListOutputBody struct {
+	Prices   []Price      `json:"prices,omitempty"`
+	Registry RegistryInfo `json:"registry"`
+	Total    int64        `json:"total"`
+}
+
 // OverrideBody is part of the axonpush API contract.
 type OverrideBody struct {
 	// USD per million cache read tokens; defaults to the input price.
@@ -2179,54 +1248,6 @@ type Resolution struct {
 	// One of: override, registry, unknown.
 	Source  string `json:"source"`
 	Version string `json:"version,omitempty"`
-}
-
-// ListMonitorCheckInsOutputBody is part of the axonpush API contract.
-type ListMonitorCheckInsOutputBody struct {
-	CheckIns []MonitorCheckInDTO `json:"checkIns,omitempty"`
-	// Pass as before to load the next (older) page.
-	NextBefore string `json:"nextBefore,omitempty"`
-}
-
-// DeleteMonitorOutputBody is part of the axonpush API contract.
-type DeleteMonitorOutputBody struct {
-	Deleted bool `json:"deleted"`
-}
-
-// MonitorDTO is part of the axonpush API contract.
-type MonitorDTO struct {
-	AppID               string `json:"appId,omitempty"`
-	ChannelID           string `json:"channelId,omitempty"`
-	CheckinMarginMin    int32  `json:"checkinMarginMin"`
-	ConsecutiveFailures int32  `json:"consecutiveFailures"`
-	CreatedAt           string `json:"createdAt"`
-	EnvironmentID       string `json:"environmentId,omitempty"`
-	FailureThreshold    int32  `json:"failureThreshold"`
-	LastCheckInAt       string `json:"lastCheckInAt,omitempty"`
-	LastStatus          string `json:"lastStatus,omitempty"`
-	MaxRuntimeMin       int32  `json:"maxRuntimeMin"`
-	MonitorID           string `json:"monitorId"`
-	Muted               bool   `json:"muted"`
-	NextDueAt           string `json:"nextDueAt,omitempty"`
-	// Up to the 30 newest check-ins, newest first.
-	RecentCheckIns    []MonitorCheckInSummaryDTO `json:"recentCheckIns,omitempty"`
-	RecoveryThreshold int32                      `json:"recoveryThreshold"`
-	Schedule          MonitorScheduleDTO         `json:"schedule"`
-	Slug              string                     `json:"slug"`
-	// One of: active, ok, error, missed, timeout.
-	Status    string `json:"status"`
-	UpdatedAt string `json:"updatedAt"`
-}
-
-// ListMonitorsOutputBody is part of the axonpush API contract.
-type ListMonitorsOutputBody struct {
-	Monitors []MonitorDTO `json:"monitors,omitempty"`
-}
-
-// UpdateMonitorInputBody is part of the axonpush API contract.
-type UpdateMonitorInputBody struct {
-	// Mute stops missed-run tracking and monitor_failed alerts.
-	Muted *bool `json:"muted,omitempty"`
 }
 
 // WorkspaceIngestInputBody is part of the axonpush API contract.
@@ -2413,43 +1434,6 @@ type UpdateMemberRoleInputBody struct {
 	Role string `json:"role"`
 }
 
-// PlaygroundSeed is part of the axonpush API contract.
-type PlaygroundSeed struct {
-	LatencyMs *float64      `json:"latencyMs,omitempty"`
-	Messages  []ChatMessage `json:"messages,omitempty"`
-	Model     string        `json:"model,omitempty"`
-	// What the span answered, to compare re-runs against.
-	Output string      `json:"output,omitempty"`
-	Params ModelParams `json:"params"`
-	// The registry prompt the span recorded, if any.
-	Prompt   *PromptRef `json:"prompt,omitempty"`
-	Provider string     `json:"provider,omitempty"`
-	SpanID   string     `json:"spanId"`
-	Tools    []ChatTool `json:"tools,omitempty"`
-	TraceID  string     `json:"traceId"`
-}
-
-// PlaygroundRequest is part of the axonpush API contract.
-type PlaygroundRequest struct {
-	CredentialID string `json:"credentialId"`
-	// Ask for a JSON object where the provider supports it.
-	JSONMode *bool         `json:"jsonMode,omitempty"`
-	Messages []ChatMessage `json:"messages,omitempty"`
-	// Defaults to the credential's model.
-	Model  string       `json:"model,omitempty"`
-	Params *ModelParams `json:"params,omitempty"`
-	Tools  []ChatTool   `json:"tools,omitempty"`
-	// Values for {{variables}} in the messages.
-	Variables map[string]any `json:"variables,omitempty"`
-}
-
-// PlaygroundRunOutputBody is part of the axonpush API contract.
-type PlaygroundRunOutputBody struct {
-	// The messages sent, with variables filled.
-	Messages []ChatMessage `json:"messages,omitempty"`
-	Response ModelResponse `json:"response"`
-}
-
 // PolicyBody is part of the axonpush API contract.
 type PolicyBody struct {
 	// Admins read personal data unmasked; the owner always does.
@@ -2481,101 +1465,6 @@ type PreviewInputBody struct {
 type PreviewOutputBody struct {
 	Detectors map[string]int64 `json:"detectors"`
 	Masked    string           `json:"masked"`
-}
-
-// CreatePromptInputBody is part of the axonpush API contract.
-type CreatePromptInputBody struct {
-	Description string `json:"description,omitempty"`
-	// Labels to point at the first version.
-	Labels []string `json:"labels,omitempty"`
-	// Letters, digits, dot, underscore, hyphen and slash.
-	Name    string            `json:"name"`
-	Tags    []string          `json:"tags,omitempty"`
-	Version PromptVersionBody `json:"version"`
-}
-
-// PromptDTO is part of the axonpush API contract.
-type PromptDTO struct {
-	CreatedAt     string           `json:"createdAt"`
-	Description   string           `json:"description"`
-	ID            string           `json:"id"`
-	Labels        map[string]int64 `json:"labels"`
-	LatestVersion int64            `json:"latestVersion"`
-	Name          string           `json:"name"`
-	Tags          []string         `json:"tags,omitempty"`
-	UpdatedAt     string           `json:"updatedAt"`
-}
-
-// CreateVersionInputBody is part of the axonpush API contract.
-type CreateVersionInputBody struct {
-	CommitMessage string `json:"commitMessage,omitempty"`
-	// Anything else the application reads, e.g. tools or a response format.
-	Config map[string]any `json:"config,omitempty"`
-	// The model credential the playground and experiments use.
-	CredentialID string `json:"credentialId,omitempty"`
-	// Labels to move to the new version.
-	Labels   []string      `json:"labels,omitempty"`
-	Messages []ChatMessage `json:"messages,omitempty"`
-	Model    string        `json:"model,omitempty"`
-	Params   *ModelParams  `json:"params,omitempty"`
-	Text     string        `json:"text,omitempty"`
-	// chat is a list of messages; text is a single template. One of: chat, text.
-	Type string `json:"type"`
-}
-
-// PromptVersionDTO is part of the axonpush API contract.
-type PromptVersionDTO struct {
-	CommitMessage string `json:"commitMessage,omitempty"`
-	// Anything else the application reads, e.g. tools or a response format.
-	Config    map[string]any `json:"config,omitempty"`
-	CreatedAt string         `json:"createdAt"`
-	CreatedBy string         `json:"createdBy,omitempty"`
-	// The model credential the playground and experiments use.
-	CredentialID string        `json:"credentialId,omitempty"`
-	Labels       []string      `json:"labels,omitempty"`
-	Messages     []ChatMessage `json:"messages,omitempty"`
-	Model        string        `json:"model,omitempty"`
-	Name         string        `json:"name"`
-	Params       *ModelParams  `json:"params,omitempty"`
-	PromptID     string        `json:"promptId"`
-	Text         string        `json:"text,omitempty"`
-	// chat is a list of messages; text is a single template. One of: chat, text.
-	Type      string   `json:"type"`
-	Variables []string `json:"variables,omitempty"`
-	Version   int64    `json:"version"`
-}
-
-// PromptDetailOutputBody is part of the axonpush API contract.
-type PromptDetailOutputBody struct {
-	Prompt   PromptDTO          `json:"prompt"`
-	Versions []PromptVersionDTO `json:"versions,omitempty"`
-}
-
-// PromptsOutputBody is part of the axonpush API contract.
-type PromptsOutputBody struct {
-	Prompts []PromptDTO `json:"prompts,omitempty"`
-}
-
-// LabelInputBody is part of the axonpush API contract.
-type LabelInputBody struct {
-	Version int64 `json:"version"`
-}
-
-// PromptSpansOutputBody is part of the axonpush API contract.
-type PromptSpansOutputBody struct {
-	Spans []PromptSpan `json:"spans,omitempty"`
-}
-
-// UpdatePromptInputBody is part of the axonpush API contract.
-type UpdatePromptInputBody struct {
-	Description *string  `json:"description,omitempty"`
-	Tags        []string `json:"tags,omitempty"`
-}
-
-// UsageOutputBody is part of the axonpush API contract.
-type UsageOutputBody struct {
-	Since    string        `json:"since"`
-	Versions []PromptUsage `json:"versions,omitempty"`
 }
 
 // ReleaseAgentsOutputBody is part of the axonpush API contract.
@@ -2619,201 +1508,6 @@ type ListReleasesOutputBody struct {
 	Releases []ReleaseDTO `json:"releases,omitempty"`
 }
 
-// CreateReplayInputBody is part of the axonpush API contract.
-type CreateReplayInputBody struct {
-	// Defaults to the credential matching the step's provider, else the first configured.
-	CredentialID string `json:"credentialId,omitempty"`
-	// Replaces the step's input messages.
-	Messages []ReplayMessage `json:"messages,omitempty"`
-	// Defaults to the step's model.
-	Model  string        `json:"model,omitempty"`
-	Params *ReplayParams `json:"params,omitempty"`
-	// Replaces the step's system instructions.
-	System string `json:"system,omitempty"`
-	// Replaces the tools offered.
-	Tools []ReplayTool `json:"tools,omitempty"`
-}
-
-// ReplayDTO is part of the axonpush API contract.
-type ReplayDTO struct {
-	Comparison    *ReplayComparison `json:"comparison,omitempty"`
-	CreatedAt     string            `json:"createdAt"`
-	CreatedBy     string            `json:"createdBy"`
-	CredentialID  string            `json:"credentialId"`
-	Error         string            `json:"error,omitempty"`
-	ID            string            `json:"id"`
-	Model         string            `json:"model"`
-	Original      RecordedOutput    `json:"original"`
-	Provider      string            `json:"provider"`
-	Request       ReplayRequest     `json:"request"`
-	Result        *ReplayCompletion `json:"result,omitempty"`
-	SourceEventID string            `json:"sourceEventId"`
-	SpanID        string            `json:"spanId"`
-	// One of: ok, error.
-	Status  string `json:"status"`
-	TraceID string `json:"traceId"`
-}
-
-// ListReplaysOutputBody is part of the axonpush API contract.
-type ListReplaysOutputBody struct {
-	Replays []ReplayDTO `json:"replays,omitempty"`
-}
-
-// ReplaySource is part of the axonpush API contract.
-type ReplaySource struct {
-	EventID  string         `json:"eventId"`
-	Original RecordedOutput `json:"original"`
-	// The provider the span recorded, such as anthropic or openai.
-	Provider string `json:"provider,omitempty"`
-	// Why the step cannot be replayed, when replayable is false.
-	Reason     string        `json:"reason,omitempty"`
-	Replayable bool          `json:"replayable"`
-	Request    ReplayRequest `json:"request"`
-	SpanID     string        `json:"spanId"`
-	TraceID    string        `json:"traceId"`
-}
-
-// GenerateInputBody is part of the axonpush API contract.
-type GenerateInputBody struct {
-	// Month, YYYY-MM; defaults to the previous month in the studio timezone.
-	Period string `json:"period,omitempty"`
-}
-
-// ReportDTO is part of the axonpush API contract.
-type ReportDTO struct {
-	AppID       string      `json:"appId"`
-	Data        *ReportData `json:"data,omitempty"`
-	GeneratedAt time.Time   `json:"generatedAt"`
-	Headlines   []string    `json:"headlines,omitempty"`
-	// Most recent email delivery; not shown to client members.
-	LastSend *SendDTO `json:"lastSend,omitempty"`
-	// Studio note, markdown; render it sanitized.
-	Note string `json:"note"`
-	// Month, YYYY-MM.
-	Period      string     `json:"period"`
-	PeriodEnd   time.Time  `json:"periodEnd"`
-	PeriodStart time.Time  `json:"periodStart"`
-	ReportID    string     `json:"reportId"`
-	SentAt      *time.Time `json:"sentAt,omitempty"`
-	// One of: draft, sent.
-	Status   string `json:"status"`
-	Timezone string `json:"timezone"`
-}
-
-// ListReportsOutputBody is part of the axonpush API contract.
-type ListReportsOutputBody struct {
-	Reports []ReportDTO `json:"reports,omitempty"`
-}
-
-// PublicReportDTO is part of the axonpush API contract.
-type PublicReportDTO struct {
-	Branding PublicBrandingDTO `json:"branding"`
-	Data     ReportData        `json:"data"`
-	// Studio note, markdown; render it sanitized.
-	Note        string     `json:"note"`
-	Period      string     `json:"period"`
-	PeriodEnd   time.Time  `json:"periodEnd"`
-	PeriodStart time.Time  `json:"periodStart"`
-	SentAt      *time.Time `json:"sentAt,omitempty"`
-	Timezone    string     `json:"timezone"`
-}
-
-// SendOutputBody is part of the axonpush API contract.
-type SendOutputBody struct {
-	Delivered int64     `json:"delivered"`
-	Failed    int64     `json:"failed"`
-	Report    ReportDTO `json:"report"`
-}
-
-// SettingsDTO is part of the axonpush API contract.
-type SettingsDTO struct {
-	AppID string `json:"appId"`
-	// Email the report as soon as it is generated; otherwise it waits for review.
-	AutoSend bool `json:"autoSend"`
-	// Generate a draft on the 1st of each month.
-	Enabled    bool       `json:"enabled"`
-	Recipients []string   `json:"recipients,omitempty"`
-	Sections   Sections   `json:"sections"`
-	UpdatedAt  *time.Time `json:"updatedAt,omitempty"`
-}
-
-// UpdateSettingsInputBody is part of the axonpush API contract.
-type UpdateSettingsInputBody struct {
-	AutoSend   bool     `json:"autoSend"`
-	Enabled    bool     `json:"enabled"`
-	Recipients []string `json:"recipients,omitempty"`
-	// reliability, failures, latency, spend, outcomes, changes; an omitted section stays on.
-	Sections map[string]bool `json:"sections,omitempty"`
-}
-
-// CreateShareInputBody is part of the axonpush API contract.
-type CreateShareInputBody struct {
-	// RFC3339; omitted means the link lasts until revoked.
-	ExpiresAt *time.Time `json:"expiresAt,omitempty"`
-}
-
-// CreateShareOutputBody is part of the axonpush API contract.
-type CreateShareOutputBody struct {
-	Share ShareDTO `json:"share"`
-	// Shown once; only its hash is stored.
-	Token string `json:"token"`
-	URL   string `json:"url,omitempty"`
-}
-
-// ListSharesOutputBody is part of the axonpush API contract.
-type ListSharesOutputBody struct {
-	Shares []ShareDTO `json:"shares,omitempty"`
-}
-
-// UpdateReportInputBody is part of the axonpush API contract.
-type UpdateReportInputBody struct {
-	// Markdown, at most 5000 characters.
-	Note *string `json:"note,omitempty"`
-	// sent marks the report delivered without email, for share links and in-app reading. One of: sent.
-	Status *string `json:"status,omitempty"`
-}
-
-// CreateSavedQueryInputBody is part of the axonpush API contract.
-type CreateSavedQueryInputBody struct {
-	Description string `json:"description,omitempty"`
-	Name        string `json:"name"`
-	Shared      *bool  `json:"shared,omitempty"`
-	SQL         string `json:"sql"`
-}
-
-// SavedQueryDTO is part of the axonpush API contract.
-type SavedQueryDTO struct {
-	CreatedAt   string `json:"createdAt"`
-	CreatedBy   string `json:"createdBy"`
-	Description string `json:"description"`
-	ID          string `json:"id"`
-	// The caller wrote it and may change or delete it.
-	Mine bool   `json:"mine"`
-	Name string `json:"name"`
-	// Visible to everyone in the organisation.
-	Shared    bool   `json:"shared"`
-	SQL       string `json:"sql"`
-	UpdatedAt string `json:"updatedAt"`
-}
-
-// DeleteSavedQueryOutputBody is part of the axonpush API contract.
-type DeleteSavedQueryOutputBody struct {
-	Deleted bool `json:"deleted"`
-}
-
-// SavedQueriesOutputBody is part of the axonpush API contract.
-type SavedQueriesOutputBody struct {
-	Queries []SavedQueryDTO `json:"queries,omitempty"`
-}
-
-// UpdateSavedQueryInputBody is part of the axonpush API contract.
-type UpdateSavedQueryInputBody struct {
-	Description *string `json:"description,omitempty"`
-	Name        *string `json:"name,omitempty"`
-	Shared      *bool   `json:"shared,omitempty"`
-	SQL         *string `json:"sql,omitempty"`
-}
-
 // CreateSavedViewInputBody is part of the axonpush API contract.
 type CreateSavedViewInputBody struct {
 	Name  string `json:"name"`
@@ -2849,43 +1543,6 @@ type UpdateSavedViewInputBody struct {
 	Name   *string `json:"name,omitempty"`
 	Query  *string `json:"query,omitempty"`
 	Shared *bool   `json:"shared,omitempty"`
-}
-
-// ScoreConfigBody is part of the axonpush API contract.
-type ScoreConfigBody struct {
-	Categories []ScoreCategory `json:"categories,omitempty"`
-	// One of: numeric, categorical, boolean, text.
-	DataType    string   `json:"dataType"`
-	Description string   `json:"description,omitempty"`
-	MaxValue    *float64 `json:"maxValue,omitempty"`
-	MinValue    *float64 `json:"minValue,omitempty"`
-	Name        string   `json:"name"`
-}
-
-// ScoreConfigDTO is part of the axonpush API contract.
-type ScoreConfigDTO struct {
-	Archived   bool            `json:"archived"`
-	Categories []ScoreCategory `json:"categories,omitempty"`
-	CreatedAt  string          `json:"createdAt"`
-	// One of: numeric, categorical, boolean, text.
-	DataType    string   `json:"dataType"`
-	Description string   `json:"description"`
-	ID          string   `json:"id"`
-	MaxValue    *float64 `json:"maxValue,omitempty"`
-	MinValue    *float64 `json:"minValue,omitempty"`
-	Name        string   `json:"name"`
-	UpdatedAt   string   `json:"updatedAt"`
-}
-
-// ConfigsOutputBody is part of the axonpush API contract.
-type ConfigsOutputBody struct {
-	Configs []ScoreConfigDTO `json:"configs,omitempty"`
-}
-
-// UpdateConfigInputBody is part of the axonpush API contract.
-type UpdateConfigInputBody struct {
-	Archived    *bool   `json:"archived,omitempty"`
-	Description *string `json:"description,omitempty"`
 }
 
 // CreateScoreInputBody is part of the axonpush API contract.
@@ -3094,30 +1751,6 @@ type ListTokensOutputBody struct {
 	Tokens []PublicIngestTokenDTO `json:"tokens,omitempty"`
 }
 
-// TopicsOutputBody is part of the axonpush API contract.
-type TopicsOutputBody struct {
-	// Labels drawn from what people asked are hidden from callers who cannot read content.
-	ContentRestricted bool        `json:"contentRestricted"`
-	Run               TopicRunDTO `json:"run"`
-	Topics            []TopicDTO  `json:"topics,omitempty"`
-}
-
-// RunTopicsInputBody is part of the axonpush API contract.
-type RunTopicsInputBody struct {
-	// One of: asks, failures.
-	Source string `json:"source"`
-}
-
-// ArchiveFetchOutputBody is part of the axonpush API contract.
-type ArchiveFetchOutputBody struct {
-	// Poll GET /archive-fetches/{jobId}.
-	JobID string `json:"jobId"`
-	// Archive parts the trace spans.
-	Segments int64 `json:"segments"`
-	// One of: queued, running, ready, failed, gone.
-	State string `json:"state"`
-}
-
 // TraceCategoryCountsBody is part of the axonpush API contract.
 type TraceCategoryCountsBody struct {
 	Agent       int64 `json:"agent"`
@@ -3220,6 +1853,11 @@ type CreateEndpointOutputBody struct {
 	RawSecret string `json:"rawSecret"`
 	UpdatedAt string `json:"updatedAt,omitempty"`
 	URL       string `json:"url"`
+}
+
+// MessageOutputBody is part of the axonpush API contract.
+type MessageOutputBody struct {
+	Message string `json:"message"`
 }
 
 // ListDeliveriesOutputBody is part of the axonpush API contract.
@@ -3665,6 +2303,14 @@ type ActivityDescription struct {
 	Workspace ActivityWorkspace `json:"workspace"`
 }
 
+// ChangesOutputBody is part of the axonpush API contract.
+type ChangesOutputBody struct {
+	BaseRevision string           `json:"baseRevision"`
+	Changes      []ActivityChange `json:"changes,omitempty"`
+	Issues       []ActivityIssue  `json:"issues,omitempty"`
+	Version      int64            `json:"version"`
+}
+
 // WorkspaceListOutputBody is part of the axonpush API contract.
 type WorkspaceListOutputBody struct {
 	Workspaces []ActivityWorkspace `json:"workspaces,omitempty"`
@@ -4016,48 +2662,6 @@ type TimeseriesPointDTO struct {
 	TraceCount       int64   `json:"traceCount"`
 }
 
-// QueueTarget is part of the axonpush API contract.
-type QueueTarget struct {
-	SessionID string `json:"sessionId,omitempty"`
-	SpanID    string `json:"spanId,omitempty"`
-	TraceID   string `json:"traceId,omitempty"`
-}
-
-// QueueProgress is part of the axonpush API contract.
-type QueueProgress struct {
-	Completed     int64 `json:"completed"`
-	MineRemaining int64 `json:"mineRemaining"`
-	MineReviewed  int64 `json:"mineReviewed"`
-	Pending       int64 `json:"pending"`
-	Total         int64 `json:"total"`
-}
-
-// QueueItemDTO is part of the axonpush API contract.
-type QueueItemDTO struct {
-	AssigneeID  string `json:"assigneeId,omitempty"`
-	CompletedAt string `json:"completedAt,omitempty"`
-	CreatedAt   string `json:"createdAt"`
-	ID          string `json:"id"`
-	LockedBy    string `json:"lockedBy,omitempty"`
-	// One of: trace, span, session.
-	ObjectType  string `json:"objectType"`
-	QueueID     string `json:"queueId"`
-	ReviewCount int64  `json:"reviewCount"`
-	SessionID   string `json:"sessionId,omitempty"`
-	SpanID      string `json:"spanId,omitempty"`
-	// One of: pending, completed.
-	Status  string `json:"status"`
-	TraceID string `json:"traceId,omitempty"`
-}
-
-// ReviewScore is part of the axonpush API contract.
-type ReviewScore struct {
-	Comment  string `json:"comment,omitempty"`
-	ConfigID string `json:"configId"`
-	// A number, boolean or string fitting the configuration.
-	Value any `json:"value"`
-}
-
 // AttachmentDTO is part of the axonpush API contract.
 type AttachmentDTO struct {
 	// event.attachment | event.minidump | event.view_hierarchy | ...
@@ -4090,193 +2694,6 @@ type LogDTO struct {
 	ResourceType   string `json:"resourceType"`
 	Seq            *int64 `json:"seq,omitempty"`
 	Source         string `json:"source,omitempty"`
-}
-
-// Manifest is part of the axonpush API contract.
-type Manifest struct {
-	AuditHead    string `json:"auditHead,omitempty"`
-	AuditSeq     *int64 `json:"auditSeq,omitempty"`
-	Compression  string `json:"compression,omitempty"`
-	Content      Object `json:"content"`
-	Format       *int64 `json:"format,omitempty"`
-	LockMode     string `json:"lockMode"`
-	LockedUntil  string `json:"lockedUntil"`
-	Meta         Object `json:"meta"`
-	OrgID        string `json:"orgId"`
-	Period       string `json:"period"`
-	PreviousHash string `json:"previousHash"`
-	Region       string `json:"region"`
-	Root         string `json:"root"`
-	Rows         int64  `json:"rows"`
-	Schema       string `json:"schema"`
-	SealHash     string `json:"sealHash"`
-	SealedAt     string `json:"sealedAt"`
-	Sequence     int64  `json:"sequence"`
-}
-
-// Inclusion is part of the axonpush API contract.
-type Inclusion struct {
-	Meta   Meta     `json:"meta"`
-	Path   []string `json:"path,omitempty"`
-	Root   string   `json:"root"`
-	Schema string   `json:"schema"`
-	Size   int64    `json:"size"`
-}
-
-// LedgerSegment is part of the axonpush API contract.
-type LedgerSegment struct {
-	BytesRaw    int64     `json:"bytesRaw"`
-	BytesStored int64     `json:"bytesStored"`
-	Events      int32     `json:"events"`
-	LockedUntil time.Time `json:"lockedUntil"`
-	PeriodStart time.Time `json:"periodStart"`
-	Root        string    `json:"root"`
-	SealedAt    time.Time `json:"sealedAt"`
-	SegmentID   string    `json:"segmentId"`
-	State       string    `json:"state"`
-	VerifiedAt  time.Time `json:"verifiedAt"`
-}
-
-// LedgerStorageTier is part of the axonpush API contract.
-type LedgerStorageTier struct {
-	BytesStored          int64    `json:"bytesStored"`
-	EstimatedMonthlyCost *float64 `json:"estimatedMonthlyCost,omitempty"`
-	Objects              int64    `json:"objects"`
-	PricePerGbMonth      *float64 `json:"pricePerGBMonth,omitempty"`
-	StorageClass         string   `json:"storageClass"`
-}
-
-// ComplianceGrant is part of the axonpush API contract.
-type ComplianceGrant struct {
-	AgentID     string `json:"agentId"`
-	Enforcement string `json:"enforcement"`
-	Mode        string `json:"mode"`
-	Rule        string `json:"rule"`
-	System      string `json:"system"`
-	Tool        string `json:"tool"`
-}
-
-// ActivityChange is part of the axonpush API contract.
-type ActivityChange struct {
-	// One of: workspace, attribute, entity, field, profile, event, funnel, view, alert.
-	Kind string `json:"kind"`
-	Text string `json:"text"`
-}
-
-// ActivityIssue is part of the axonpush API contract.
-type ActivityIssue struct {
-	Message string `json:"message"`
-	Path    string `json:"path"`
-	// One of: error, warning.
-	Severity string `json:"severity"`
-}
-
-// Price is part of the axonpush API contract.
-type Price struct {
-	CacheReadPerMTok  *float64 `json:"cacheReadPerMTok,omitempty"`
-	CacheWritePerMTok *float64 `json:"cacheWritePerMTok,omitempty"`
-	InputPerMTok      *float64 `json:"inputPerMTok,omitempty"`
-	Mode              string   `json:"mode,omitempty"`
-	Model             string   `json:"model"`
-	OutputPerMTok     *float64 `json:"outputPerMTok,omitempty"`
-	Provider          string   `json:"provider,omitempty"`
-	Tiers             []Tier   `json:"tiers,omitempty"`
-}
-
-// RegistryInfo is part of the axonpush API contract.
-type RegistryInfo struct {
-	AttemptedAt string `json:"attemptedAt,omitempty"`
-	// The last sync failure, when the latest attempt failed.
-	LastError  string `json:"lastError,omitempty"`
-	ModelCount int64  `json:"modelCount"`
-	Source     string `json:"source"`
-	// When the registry was last synced; empty while the vendored snapshot is served.
-	SyncedAt string `json:"syncedAt,omitempty"`
-	Version  string `json:"version"`
-}
-
-// ComplianceObligation is part of the axonpush API contract.
-type ComplianceObligation struct {
-	AgentID            string                   `json:"agentId"`
-	Applies            ComplianceApplicability  `json:"applies"`
-	Clause             string                   `json:"clause"`
-	Confidence         string                   `json:"confidence"`
-	Controls           []ComplianceControl      `json:"controls,omitempty"`
-	Duty               string                   `json:"duty"`
-	EffectiveAt        string                   `json:"effectiveAt"`
-	Evidence           ObligationEvidenceStruct `json:"evidence"`
-	EvidenceCount      int64                    `json:"evidenceCount"`
-	EvidenceDisclaimer string                   `json:"evidenceDisclaimer"`
-	ID                 string                   `json:"id"`
-	Law                string                   `json:"law"`
-	Notes              string                   `json:"notes"`
-	ReviewStatus       string                   `json:"reviewStatus"`
-	SourceURL          string                   `json:"sourceUrl"`
-	Sources            []ComplianceSource       `json:"sources,omitempty"`
-	Status             string                   `json:"status"`
-	VerifiedAt         string                   `json:"verifiedAt"`
-	Watch              bool                     `json:"watch"`
-}
-
-// ComplianceMetrics is part of the axonpush API contract.
-type ComplianceMetrics struct {
-	Decisions        int64   `json:"decisions"`
-	Denials          int64   `json:"denials"`
-	Events           int64   `json:"events"`
-	Invalid          int64   `json:"invalid"`
-	MedianDecisionMs float64 `json:"medianDecisionMs"`
-	NoDeclaredTask   int64   `json:"noDeclaredTask"`
-	Notices          int64   `json:"notices"`
-	OffGoal          int64   `json:"offGoal"`
-	OverrideRate     float64 `json:"overrideRate"`
-	Provenance       string  `json:"provenance"`
-	ReviewRate       float64 `json:"reviewRate"`
-	Tasks            int64   `json:"tasks"`
-}
-
-// ComplianceReferenceDefaults is part of the axonpush API contract.
-type ComplianceReferenceDefaults struct {
-	AppID         string `json:"appId,omitempty"`
-	EnvironmentID string `json:"environmentId,omitempty"`
-	OwnerUserID   string `json:"ownerUserId,omitempty"`
-}
-
-// ComplianceReference is part of the axonpush API contract.
-type ComplianceReference struct {
-	AppID         string `json:"appId,omitempty"`
-	Available     bool   `json:"available"`
-	Description   string `json:"description"`
-	Email         string `json:"email,omitempty"`
-	EnvironmentID string `json:"environmentId,omitempty"`
-	ID            string `json:"id"`
-	IsDefault     *bool  `json:"isDefault,omitempty"`
-	Kind          string `json:"kind"`
-	Label         string `json:"label"`
-	Name          string `json:"name,omitempty"`
-	Role          string `json:"role,omitempty"`
-	State         string `json:"state"`
-}
-
-// DecisionDTO is part of the axonpush API contract.
-type DecisionDTO struct {
-	AppID             string  `json:"appId,omitempty"`
-	BudgetApproaching string  `json:"budgetApproaching,omitempty"`
-	CostUSD           float64 `json:"costUsd"`
-	EnforcementAction string  `json:"enforcementAction,omitempty"`
-	EventID           string  `json:"eventId,omitempty"`
-	EventType         string  `json:"eventType"`
-	Model             string  `json:"model,omitempty"`
-	OccurredAt        string  `json:"occurredAt"`
-	OperationName     string  `json:"operationName,omitempty"`
-	ParentSpanID      string  `json:"parentSpanId,omitempty"`
-	Provider          string  `json:"provider,omitempty"`
-	SemanticKind      string  `json:"semanticKind,omitempty"`
-	Source            string  `json:"source,omitempty"`
-	SpanID            string  `json:"spanId,omitempty"`
-	Status            string  `json:"status,omitempty"`
-	TaskID            string  `json:"taskId,omitempty"`
-	ToolName          string  `json:"toolName,omitempty"`
-	TraceID           string  `json:"traceId,omitempty"`
 }
 
 // ApiKeyScope is part of the axonpush API contract.
@@ -4316,16 +2733,6 @@ type OperationCapability struct {
 	Availability string `json:"availability"`
 	OperationID  string `json:"operationId"`
 	Reason       string `json:"reason,omitempty"`
-}
-
-// CommentAnchor is part of the axonpush API contract.
-type CommentAnchor struct {
-	End int64 `json:"end"`
-	// Which text: input, output or an attribute key.
-	Field string `json:"field"`
-	// The selected text, so the anchor can be found again or marked detached.
-	Quote string `json:"quote"`
-	Start int64  `json:"start"`
 }
 
 // TraceSummaryDTO is part of the axonpush API contract.
@@ -4694,21 +3101,6 @@ type ExportLineage struct {
 	TraceID string `json:"traceId,omitempty"`
 }
 
-// SpanRef is part of the axonpush API contract.
-type SpanRef struct {
-	SpanID  string `json:"spanId,omitempty"`
-	TraceID string `json:"traceId"`
-}
-
-// DatasetVersionDTO is part of the axonpush API contract.
-type DatasetVersionDTO struct {
-	CreatedAt string `json:"createdAt"`
-	CreatedBy string `json:"createdBy,omitempty"`
-	ItemCount int64  `json:"itemCount"`
-	Note      string `json:"note"`
-	Version   int64  `json:"version"`
-}
-
 // DirectoryRelated is part of the axonpush API contract.
 type DirectoryRelated struct {
 	ID   string `json:"id"`
@@ -4802,80 +3194,6 @@ type TagDistributionDTO struct {
 	Values []TagValueCountDTO `json:"values,omitempty"`
 }
 
-// CodeConfig is part of the axonpush API contract.
-type CodeConfig struct {
-	Expression string `json:"expression"`
-}
-
-// EvaluatorFilters is part of the axonpush API contract.
-type EvaluatorFilters struct {
-	Agents []string `json:"agents,omitempty"`
-	// Environment ids.
-	Environments []string `json:"environments,omitempty"`
-	ErrorsOnly   *bool    `json:"errorsOnly,omitempty"`
-	// Semantic kinds, e.g. llm, tool, agent.
-	Kinds  []string `json:"kinds,omitempty"`
-	Models []string `json:"models,omitempty"`
-	// Span operation names.
-	Names    []string `json:"names,omitempty"`
-	Services []string `json:"services,omitempty"`
-	Where    string   `json:"where,omitempty"`
-}
-
-// JudgeConfig is part of the axonpush API contract.
-type JudgeConfig struct {
-	CredentialID string        `json:"credentialId"`
-	Messages     []ChatMessage `json:"messages,omitempty"`
-	Model        string        `json:"model,omitempty"`
-	Output       JudgeOutput   `json:"output"`
-	Params       *ModelParams  `json:"params,omitempty"`
-	// Template variable to expression, e.g. {"answer": "output"}. Unmapped variables read the field of the same name.
-	Variables map[string]string `json:"variables,omitempty"`
-}
-
-// EvaluatorRunDTO is part of the axonpush API contract.
-type EvaluatorRunDTO struct {
-	CreatedAt    string  `json:"createdAt"`
-	Error        string  `json:"error,omitempty"`
-	InputTokens  int64   `json:"inputTokens"`
-	Label        string  `json:"label,omitempty"`
-	LatencyMs    float64 `json:"latencyMs"`
-	OutputTokens int64   `json:"outputTokens"`
-	Reasoning    string  `json:"reasoning,omitempty"`
-	ScoreID      string  `json:"scoreId,omitempty"`
-	SessionID    string  `json:"sessionId,omitempty"`
-	SpanID       string  `json:"spanId,omitempty"`
-	// One of: ok, failed, skipped.
-	Status    string   `json:"status"`
-	TargetKey string   `json:"targetKey"`
-	TraceID   string   `json:"traceId,omitempty"`
-	Value     *float64 `json:"value,omitempty"`
-}
-
-// JudgeTemplate is part of the axonpush API contract.
-type JudgeTemplate struct {
-	Description string        `json:"description"`
-	ID          string        `json:"id"`
-	Level       string        `json:"level"`
-	Messages    []ChatMessage `json:"messages,omitempty"`
-	Name        string        `json:"name"`
-	Output      JudgeOutput   `json:"output"`
-	ScoreName   string        `json:"scoreName"`
-}
-
-// EvaluationResult is part of the axonpush API contract.
-type EvaluationResult struct {
-	DataType     string        `json:"dataType,omitempty"`
-	InputTokens  int64         `json:"inputTokens"`
-	Label        string        `json:"label,omitempty"`
-	LatencyMs    float64       `json:"latencyMs"`
-	OutputTokens int64         `json:"outputTokens"`
-	Prompt       []ChatMessage `json:"prompt,omitempty"`
-	Reasoning    string        `json:"reasoning,omitempty"`
-	Skipped      bool          `json:"skipped"`
-	Value        *float64      `json:"value,omitempty"`
-}
-
 // EventFieldDTO is part of the axonpush API contract.
 type EventFieldDTO struct {
 	Name    string `json:"name"`
@@ -4921,67 +3239,6 @@ type QueryTableDTO struct {
 	Columns     []QueryColumnDTO `json:"columns,omitempty"`
 	Description string           `json:"description"`
 	Name        string           `json:"name"`
-}
-
-// ExperimentSummary is part of the axonpush API contract.
-type ExperimentSummary struct {
-	InputTokens  int64                   `json:"inputTokens"`
-	LatencyMs    LatencySummary          `json:"latencyMs"`
-	OutputTokens int64                   `json:"outputTokens"`
-	Scores       map[string]ScoreSummary `json:"scores"`
-}
-
-// ExperimentTarget is part of the axonpush API contract.
-type ExperimentTarget struct {
-	CredentialID string `json:"credentialId,omitempty"`
-	// Read-only.
-	HeaderNames []string `json:"headerNames,omitempty"`
-	// Write-only, e.g. an Authorization header.
-	Headers map[string]string `json:"headers,omitempty"`
-	// One of: prompt, webhook.
-	Kind          string        `json:"kind"`
-	Messages      []ChatMessage `json:"messages,omitempty"`
-	Model         string        `json:"model,omitempty"`
-	Params        *ModelParams  `json:"params,omitempty"`
-	PromptLabel   string        `json:"promptLabel,omitempty"`
-	PromptName    string        `json:"promptName,omitempty"`
-	PromptVersion *int64        `json:"promptVersion,omitempty"`
-	URL           string        `json:"url,omitempty"`
-}
-
-// CompareRow is part of the axonpush API contract.
-type CompareRow struct {
-	ExpectedOutput any                            `json:"expectedOutput,omitempty"`
-	Input          any                            `json:"input,omitempty"`
-	ItemID         string                         `json:"itemId"`
-	Results        map[string]ExperimentResultDTO `json:"results"`
-}
-
-// ExperimentResultDTO is part of the axonpush API contract.
-type ExperimentResultDTO struct {
-	Error          string        `json:"error,omitempty"`
-	ExpectedOutput any           `json:"expectedOutput,omitempty"`
-	Input          any           `json:"input,omitempty"`
-	InputTokens    int64         `json:"inputTokens"`
-	ItemID         string        `json:"itemId"`
-	LatencyMs      float64       `json:"latencyMs"`
-	Output         any           `json:"output,omitempty"`
-	OutputTokens   int64         `json:"outputTokens"`
-	Scores         []ResultScore `json:"scores,omitempty"`
-	// One of: ok, failed.
-	Status string `json:"status"`
-}
-
-// ExportDeliveryDTO is part of the axonpush API contract.
-type ExportDeliveryDTO struct {
-	Attempts   int64  `json:"attempts"`
-	CreatedAt  string `json:"createdAt"`
-	DeliveryID string `json:"deliveryId"`
-	Error      string `json:"error,omitempty"`
-	EventID    string `json:"eventId"`
-	Signal     string `json:"signal"`
-	Status     string `json:"status"`
-	StatusCode *int32 `json:"statusCode,omitempty"`
 }
 
 // IngestOutcomeDTO is part of the axonpush API contract.
@@ -5068,15 +3325,6 @@ type AgentStatsDTO struct {
 	Tokens      int64   `json:"tokens"`
 }
 
-// TraceFilterDTO is part of the axonpush API contract.
-type TraceFilterDTO struct {
-	Environment string    `json:"environment,omitempty"`
-	From        time.Time `json:"from"`
-	// Trace list filter-bar expression.
-	Q  string    `json:"q"`
-	To time.Time `json:"to"`
-}
-
 // HandoffEdgeDTO is part of the axonpush API contract.
 type HandoffEdgeDTO struct {
 	Count int64 `json:"count"`
@@ -5091,14 +3339,6 @@ type HandoffEdgeDTO struct {
 type HandoffNodeDTO struct {
 	Agent string `json:"agent"`
 	Runs  int64  `json:"runs"`
-}
-
-// InsightCountsDTO is part of the axonpush API contract.
-type InsightCountsDTO struct {
-	Acknowledged int64 `json:"acknowledged"`
-	Ignored      int64 `json:"ignored"`
-	Open         int64 `json:"open"`
-	Resolved     int64 `json:"resolved"`
 }
 
 // ModelStatsDTO is part of the axonpush API contract.
@@ -5198,6 +3438,30 @@ type MetricSeriesDTO struct {
 	Points []MetricPointDTO `json:"points,omitempty"`
 }
 
+// Price is part of the axonpush API contract.
+type Price struct {
+	CacheReadPerMTok  *float64 `json:"cacheReadPerMTok,omitempty"`
+	CacheWritePerMTok *float64 `json:"cacheWritePerMTok,omitempty"`
+	InputPerMTok      *float64 `json:"inputPerMTok,omitempty"`
+	Mode              string   `json:"mode,omitempty"`
+	Model             string   `json:"model"`
+	OutputPerMTok     *float64 `json:"outputPerMTok,omitempty"`
+	Provider          string   `json:"provider,omitempty"`
+	Tiers             []Tier   `json:"tiers,omitempty"`
+}
+
+// RegistryInfo is part of the axonpush API contract.
+type RegistryInfo struct {
+	AttemptedAt string `json:"attemptedAt,omitempty"`
+	// The last sync failure, when the latest attempt failed.
+	LastError  string `json:"lastError,omitempty"`
+	ModelCount int64  `json:"modelCount"`
+	Source     string `json:"source"`
+	// When the registry was last synced; empty while the vendored snapshot is served.
+	SyncedAt string `json:"syncedAt,omitempty"`
+	Version  string `json:"version"`
+}
+
 // Tier is part of the axonpush API contract.
 type Tier struct {
 	AboveTokens       int64    `json:"aboveTokens"`
@@ -5205,41 +3469,6 @@ type Tier struct {
 	CacheWritePerMTok *float64 `json:"cacheWritePerMTok,omitempty"`
 	InputPerMTok      *float64 `json:"inputPerMTok,omitempty"`
 	OutputPerMTok     *float64 `json:"outputPerMTok,omitempty"`
-}
-
-// MonitorCheckInDTO is part of the axonpush API contract.
-type MonitorCheckInDTO struct {
-	// The SDK's check-in id (missed runs get a synthetic id).
-	CheckInID  string   `json:"checkInId"`
-	DurationMs *float64 `json:"durationMs,omitempty"`
-	// The environment name the SDK reported.
-	Environment string `json:"environment,omitempty"`
-	FinishedAt  string `json:"finishedAt,omitempty"`
-	ID          string `json:"id"`
-	Release     string `json:"release,omitempty"`
-	StartedAt   string `json:"startedAt"`
-	// One of: in_progress, ok, error, missed, timeout.
-	Status  string `json:"status"`
-	TraceID string `json:"traceId,omitempty"`
-}
-
-// MonitorCheckInSummaryDTO is part of the axonpush API contract.
-type MonitorCheckInSummaryDTO struct {
-	DurationMs *float64 `json:"durationMs,omitempty"`
-	StartedAt  string   `json:"startedAt"`
-	// One of: in_progress, ok, error, missed, timeout.
-	Status string `json:"status"`
-}
-
-// MonitorScheduleDTO is part of the axonpush API contract.
-type MonitorScheduleDTO struct {
-	Timezone string `json:"timezone,omitempty"`
-	// crontab, interval, or empty when the monitor has no schedule.
-	Type string `json:"type"`
-	// Interval unit: minute, hour, day, week, month, year.
-	Unit string `json:"unit,omitempty"`
-	// Crontab expression, or the interval count.
-	Value string `json:"value,omitempty"`
 }
 
 // ActivityObservation is part of the axonpush API contract.
@@ -5304,50 +3533,6 @@ type KeyDecision struct {
 	ToUserID string `json:"toUserId,omitempty"`
 }
 
-// ChatMessage is part of the axonpush API contract.
-type ChatMessage struct {
-	Content string `json:"content"`
-	// system, user, assistant or tool. One of: system, user, assistant, tool.
-	Role       string         `json:"role"`
-	ToolCallID string         `json:"toolCallId,omitempty"`
-	ToolCalls  []ChatToolCall `json:"toolCalls,omitempty"`
-}
-
-// ModelParams is part of the axonpush API contract.
-type ModelParams struct {
-	MaxTokens   *int64   `json:"maxTokens,omitempty"`
-	Stop        []string `json:"stop,omitempty"`
-	Temperature *float64 `json:"temperature,omitempty"`
-	TopP        *float64 `json:"topP,omitempty"`
-}
-
-// PromptRef is part of the axonpush API contract.
-type PromptRef struct {
-	Name    string `json:"name"`
-	Version string `json:"version,omitempty"`
-}
-
-// ChatTool is part of the axonpush API contract.
-type ChatTool struct {
-	Description string `json:"description,omitempty"`
-	Name        string `json:"name"`
-	// JSON schema of the arguments.
-	Parameters any `json:"parameters,omitempty"`
-}
-
-// ModelResponse is part of the axonpush API contract.
-type ModelResponse struct {
-	CacheReadTokens  *int64         `json:"cacheReadTokens,omitempty"`
-	CacheWriteTokens *int64         `json:"cacheWriteTokens,omitempty"`
-	Content          string         `json:"content"`
-	FinishReason     string         `json:"finishReason,omitempty"`
-	InputTokens      int64          `json:"inputTokens"`
-	LatencyMs        float64        `json:"latencyMs"`
-	Model            string         `json:"model"`
-	OutputTokens     int64          `json:"outputTokens"`
-	ToolCalls        []ChatToolCall `json:"toolCalls,omitempty"`
-}
-
 // DetectorSetting is part of the axonpush API contract.
 type DetectorSetting struct {
 	// One of: keep, mask_read, mask_write.
@@ -5356,46 +3541,6 @@ type DetectorSetting struct {
 	Example     string `json:"example"`
 	Label       string `json:"label"`
 	Name        string `json:"name"`
-}
-
-// PromptVersionBody is part of the axonpush API contract.
-type PromptVersionBody struct {
-	CommitMessage string `json:"commitMessage,omitempty"`
-	// Anything else the application reads, e.g. tools or a response format.
-	Config map[string]any `json:"config,omitempty"`
-	// The model credential the playground and experiments use.
-	CredentialID string        `json:"credentialId,omitempty"`
-	Messages     []ChatMessage `json:"messages,omitempty"`
-	Model        string        `json:"model,omitempty"`
-	Params       *ModelParams  `json:"params,omitempty"`
-	Text         string        `json:"text,omitempty"`
-	// chat is a list of messages; text is a single template. One of: chat, text.
-	Type string `json:"type"`
-}
-
-// PromptSpan is part of the axonpush API contract.
-type PromptSpan struct {
-	DurationMs *float64 `json:"durationMs,omitempty"`
-	Model      string   `json:"model"`
-	Name       string   `json:"name"`
-	OccurredAt string   `json:"occurredAt"`
-	SpanID     string   `json:"spanId"`
-	Status     string   `json:"status"`
-	TraceID    string   `json:"traceId"`
-	Version    string   `json:"version"`
-}
-
-// PromptUsage is part of the axonpush API contract.
-type PromptUsage struct {
-	AvgDurationMs float64 `json:"avgDurationMs"`
-	CostUSD       float64 `json:"costUsd"`
-	Errors        int64   `json:"errors"`
-	InputTokens   int64   `json:"inputTokens"`
-	LastSeenAt    string  `json:"lastSeenAt"`
-	OutputTokens  int64   `json:"outputTokens"`
-	Spans         int64   `json:"spans"`
-	// The span's gen_ai.prompt.version; empty when spans did not record one.
-	Version string `json:"version"`
 }
 
 // AgentReleaseDiff is part of the axonpush API contract.
@@ -5442,130 +3587,6 @@ type ReleaseDTO struct {
 	Release   string `json:"release"`
 	Sessions  int64  `json:"sessions"`
 	Users     int64  `json:"users"`
-}
-
-// ReplayMessage is part of the axonpush API contract.
-type ReplayMessage struct {
-	Content string `json:"content"`
-	// One of: user, assistant, tool.
-	Role       string           `json:"role"`
-	ToolCallID string           `json:"toolCallId,omitempty"`
-	ToolCalls  []ReplayToolCall `json:"toolCalls,omitempty"`
-}
-
-// ReplayParams is part of the axonpush API contract.
-type ReplayParams struct {
-	MaxTokens   *int64   `json:"maxTokens,omitempty"`
-	Temperature *float64 `json:"temperature,omitempty"`
-	TopP        *float64 `json:"topP,omitempty"`
-}
-
-// ReplayTool is part of the axonpush API contract.
-type ReplayTool struct {
-	Description string `json:"description,omitempty"`
-	Name        string `json:"name"`
-	Parameters  any    `json:"parameters,omitempty"`
-}
-
-// ReplayComparison is part of the axonpush API contract.
-type ReplayComparison struct {
-	FinishChanged    bool    `json:"finishChanged"`
-	InputTokenDelta  int64   `json:"inputTokenDelta"`
-	LatencyDeltaMs   float64 `json:"latencyDeltaMs"`
-	OutputTokenDelta int64   `json:"outputTokenDelta"`
-	TextChanged      bool    `json:"textChanged"`
-	ToolCallsChanged bool    `json:"toolCallsChanged"`
-}
-
-// RecordedOutput is part of the axonpush API contract.
-type RecordedOutput struct {
-	DurationMs   *float64       `json:"durationMs,omitempty"`
-	FinishReason string         `json:"finishReason,omitempty"`
-	InputTokens  *int64         `json:"inputTokens,omitempty"`
-	Message      *ReplayMessage `json:"message,omitempty"`
-	Model        string         `json:"model,omitempty"`
-	OutputTokens *int64         `json:"outputTokens,omitempty"`
-}
-
-// ReplayRequest is part of the axonpush API contract.
-type ReplayRequest struct {
-	Messages []ReplayMessage `json:"messages,omitempty"`
-	Model    string          `json:"model"`
-	Params   ReplayParams    `json:"params"`
-	System   string          `json:"system,omitempty"`
-	Tools    []ReplayTool    `json:"tools,omitempty"`
-}
-
-// ReplayCompletion is part of the axonpush API contract.
-type ReplayCompletion struct {
-	FinishReason string        `json:"finishReason,omitempty"`
-	LatencyMs    float64       `json:"latencyMs"`
-	Message      ReplayMessage `json:"message"`
-	Model        string        `json:"model,omitempty"`
-	Usage        ReplayUsage   `json:"usage"`
-}
-
-// ReportData is part of the axonpush API contract.
-type ReportData struct {
-	AppName      string          `json:"appName"`
-	Changes      Changes         `json:"changes"`
-	ClientName   string          `json:"clientName"`
-	Deltas       Deltas          `json:"deltas"`
-	Headlines    []string        `json:"headlines,omitempty"`
-	Outcomes     Outcomes        `json:"outcomes"`
-	Period       string          `json:"period"`
-	PeriodEnd    time.Time       `json:"periodEnd"`
-	PeriodStart  time.Time       `json:"periodStart"`
-	Previous     *Totals         `json:"previous,omitempty"`
-	Sections     Sections        `json:"sections"`
-	SpendByModel []ModelSpend    `json:"spendByModel,omitempty"`
-	Timezone     string          `json:"timezone"`
-	TopFailures  []FailureReason `json:"topFailures,omitempty"`
-	Totals       Totals          `json:"totals"`
-}
-
-// SendDTO is part of the axonpush API contract.
-type SendDTO struct {
-	At         time.Time `json:"at"`
-	Delivered  int64     `json:"delivered"`
-	Failed     int64     `json:"failed"`
-	Recipients int64     `json:"recipients"`
-}
-
-// PublicBrandingDTO is part of the axonpush API contract.
-type PublicBrandingDTO struct {
-	AccentColor   string `json:"accentColor,omitempty"`
-	ClientName    string `json:"clientName"`
-	DisplayName   string `json:"displayName"`
-	HasClientLogo bool   `json:"hasClientLogo"`
-	HasLogo       bool   `json:"hasLogo"`
-}
-
-// Sections is part of the axonpush API contract.
-type Sections struct {
-	Changes     bool `json:"changes"`
-	Failures    bool `json:"failures"`
-	Latency     bool `json:"latency"`
-	Outcomes    bool `json:"outcomes"`
-	Reliability bool `json:"reliability"`
-	Spend       bool `json:"spend"`
-}
-
-// ShareDTO is part of the axonpush API contract.
-type ShareDTO struct {
-	Active    bool       `json:"active"`
-	CreatedAt time.Time  `json:"createdAt"`
-	ExpiresAt *time.Time `json:"expiresAt,omitempty"`
-	ReportID  string     `json:"reportId"`
-	RevokedAt *time.Time `json:"revokedAt,omitempty"`
-	ShareID   string     `json:"shareId"`
-}
-
-// ScoreCategory is part of the axonpush API contract.
-type ScoreCategory struct {
-	Label string `json:"label"`
-	// Numeric value recorded with the label, for averaging.
-	Value float64 `json:"value"`
 }
 
 // ContentMatch is part of the axonpush API contract.
@@ -5695,40 +3716,6 @@ type PublicIngestTokenDTO struct {
 	OrgID         string `json:"orgId"`
 	Prefix        string `json:"prefix"`
 	TokenID       string `json:"tokenId"`
-}
-
-// TopicRunDTO is part of the axonpush API contract.
-type TopicRunDTO struct {
-	CreatedAt time.Time `json:"createdAt"`
-	DocCount  int32     `json:"docCount"`
-	// Why embeddings were configured but not used.
-	FallbackReason string `json:"fallbackReason,omitempty"`
-	// One of: ngram, embedding.
-	Method string `json:"method"`
-	Model  string `json:"model,omitempty"`
-	RunID  string `json:"runId"`
-	// One of: asks, failures.
-	Source      string    `json:"source"`
-	WindowEnd   time.Time `json:"windowEnd"`
-	WindowStart time.Time `json:"windowStart"`
-}
-
-// TopicDTO is part of the axonpush API contract.
-type TopicDTO struct {
-	CostUSD       float64  `json:"costUsd"`
-	FailedCount   int32    `json:"failedCount"`
-	IsNew         bool     `json:"isNew"`
-	IsOutlier     bool     `json:"isOutlier"`
-	Keywords      []string `json:"keywords,omitempty"`
-	Label         string   `json:"label"`
-	P50DurationMs float64  `json:"p50DurationMs"`
-	RefusedCount  int32    `json:"refusedCount"`
-	// Share of the run's asks or failures (0-1).
-	Share    float64  `json:"share"`
-	Size     int32    `json:"size"`
-	Tokens   int64    `json:"tokens"`
-	TopicID  string   `json:"topicId"`
-	TraceIDs []string `json:"traceIds,omitempty"`
 }
 
 // AgentEdge is part of the axonpush API contract.
@@ -5986,6 +3973,14 @@ type ActivityDraft struct {
 	WorkspaceID string `json:"workspaceId"`
 }
 
+// ActivityIssue is part of the axonpush API contract.
+type ActivityIssue struct {
+	Message string `json:"message"`
+	Path    string `json:"path"`
+	// One of: error, warning.
+	Severity string `json:"severity"`
+}
+
 // ActivityCatalogEvent is part of the axonpush API contract.
 type ActivityCatalogEvent struct {
 	Attributes []ActivityCatalogAttribute `json:"attributes,omitempty"`
@@ -6045,6 +4040,13 @@ type ActivityOpDoc struct {
 type ActivityRoleDoc struct {
 	Meaning string `json:"meaning"`
 	Role    string `json:"role"`
+}
+
+// ActivityChange is part of the axonpush API contract.
+type ActivityChange struct {
+	// One of: workspace, attribute, entity, field, profile, event, funnel, view, alert.
+	Kind string `json:"kind"`
+	Text string `json:"text"`
 }
 
 // ActivityAlert is part of the axonpush API contract.
@@ -6336,52 +4338,6 @@ type DiffValueDTO struct {
 	Value             string  `json:"value"`
 }
 
-// Object is part of the axonpush API contract.
-type Object struct {
-	Bytes   int64  `json:"bytes"`
-	Key     string `json:"key"`
-	Sha256  string `json:"sha256"`
-	Version string `json:"version"`
-}
-
-// Meta is part of the axonpush API contract.
-type Meta struct {
-	CipherHash string `json:"cipherHash"`
-	IngestedAt string `json:"ingestedAt"`
-	KeyID      string `json:"keyId"`
-	Ordinal    int64  `json:"ordinal"`
-	Region     string `json:"region"`
-}
-
-// ComplianceApplicability is part of the axonpush API contract.
-type ComplianceApplicability struct {
-	Audience         []string `json:"audience,omitempty"`
-	Audiences        []string `json:"audiences,omitempty"`
-	DecidesOrAssists []string `json:"decidesOrAssists,omitempty"`
-	Purposes         []string `json:"purposes,omitempty"`
-	Regions          []string `json:"regions,omitempty"`
-	RiskTiers        []string `json:"riskTiers,omitempty"`
-	Roles            []string `json:"roles,omitempty"`
-}
-
-// ComplianceControl is part of the axonpush API contract.
-type ComplianceControl struct {
-	Control   string `json:"control"`
-	Framework string `json:"framework"`
-}
-
-// ObligationEvidenceStruct is part of the axonpush API contract.
-type ObligationEvidenceStruct struct {
-	Metric   string `json:"metric"`
-	MinCount int64  `json:"minCount"`
-}
-
-// ComplianceSource is part of the axonpush API contract.
-type ComplianceSource struct {
-	Label string `json:"label"`
-	URL   string `json:"url"`
-}
-
 // AnalyticsCapability is part of the axonpush API contract.
 type AnalyticsCapability struct {
 	BreakdownDimensions []string `json:"breakdownDimensions,omitempty"`
@@ -6477,43 +4433,11 @@ type TagValueCountDTO struct {
 	Value string `json:"value"`
 }
 
-// JudgeOutput is part of the axonpush API contract.
-type JudgeOutput struct {
-	Categories []string `json:"categories,omitempty"`
-	// One of: numeric, boolean, categorical.
-	DataType string   `json:"dataType"`
-	Max      *float64 `json:"max,omitempty"`
-	Min      *float64 `json:"min,omitempty"`
-}
-
 // QueryColumnDTO is part of the axonpush API contract.
 type QueryColumnDTO struct {
 	Description string `json:"description"`
 	Name        string `json:"name"`
 	Type        string `json:"type"`
-}
-
-// LatencySummary is part of the axonpush API contract.
-type LatencySummary struct {
-	Mean float64 `json:"mean"`
-	P50  float64 `json:"p50"`
-	P95  float64 `json:"p95"`
-}
-
-// ScoreSummary is part of the axonpush API contract.
-type ScoreSummary struct {
-	Count  int64            `json:"count"`
-	Labels map[string]int64 `json:"labels,omitempty"`
-	Mean   float64          `json:"mean"`
-}
-
-// ResultScore is part of the axonpush API contract.
-type ResultScore struct {
-	Comment     string   `json:"comment,omitempty"`
-	EvaluatorID string   `json:"evaluatorId"`
-	Label       string   `json:"label,omitempty"`
-	Name        string   `json:"name"`
-	Value       *float64 `json:"value,omitempty"`
 }
 
 // LatencyPointDTO is part of the axonpush API contract.
@@ -6551,13 +4475,6 @@ type ActivitySource struct {
 	Revision *int64 `json:"revision,omitempty"`
 }
 
-// ChatToolCall is part of the axonpush API contract.
-type ChatToolCall struct {
-	Arguments string `json:"arguments"`
-	ID        string `json:"id,omitempty"`
-	Name      string `json:"name"`
-}
-
 // AgentReleaseProfile is part of the axonpush API contract.
 type AgentReleaseProfile struct {
 	// Omitted when no run carried a cost.
@@ -6583,88 +4500,6 @@ type ComponentChange struct {
 	// One of: version, model, provider, prompt, tool.
 	Kind    string   `json:"kind"`
 	Removed []string `json:"removed,omitempty"`
-}
-
-// ReplayToolCall is part of the axonpush API contract.
-type ReplayToolCall struct {
-	Arguments any    `json:"arguments,omitempty"`
-	ID        string `json:"id,omitempty"`
-	Name      string `json:"name"`
-}
-
-// ReplayUsage is part of the axonpush API contract.
-type ReplayUsage struct {
-	CacheReadTokens  *int64 `json:"cacheReadTokens,omitempty"`
-	CacheWriteTokens *int64 `json:"cacheWriteTokens,omitempty"`
-	InputTokens      int64  `json:"inputTokens"`
-	OutputTokens     int64  `json:"outputTokens"`
-}
-
-// Changes is part of the axonpush API contract.
-type Changes struct {
-	ModelsAdded    []string        `json:"modelsAdded,omitempty"`
-	ModelsDropped  []string        `json:"modelsDropped,omitempty"`
-	NewErrorGroups []FailureReason `json:"newErrorGroups,omitempty"`
-	PromptVersions []PromptVersion `json:"promptVersions,omitempty"`
-	Releases       []Release       `json:"releases,omitempty"`
-}
-
-// Deltas is part of the axonpush API contract.
-type Deltas struct {
-	Conversations Delta `json:"conversations"`
-	FailureRate   Delta `json:"failureRate"`
-	P50Ms         Delta `json:"p50Ms"`
-	P95Ms         Delta `json:"p95Ms"`
-	Runs          Delta `json:"runs"`
-	SpendUSD      Delta `json:"spendUsd"`
-	SuccessRate   Delta `json:"successRate"`
-	Tokens        Delta `json:"tokens"`
-}
-
-// Outcomes is part of the axonpush API contract.
-type Outcomes struct {
-	Counts    OutcomeCounts      `json:"counts"`
-	Workflows []WorkflowOutcomes `json:"workflows,omitempty"`
-}
-
-// Totals is part of the axonpush API contract.
-type Totals struct {
-	Conversations int64 `json:"conversations"`
-	Failed        int64 `json:"failed"`
-	// failed / runs, 0..1.
-	FailureRate  float64 `json:"failureRate"`
-	InputTokens  int64   `json:"inputTokens"`
-	OutputTokens int64   `json:"outputTokens"`
-	P50Ms        float64 `json:"p50Ms"`
-	P95Ms        float64 `json:"p95Ms"`
-	Rejected     int64   `json:"rejected"`
-	Runs         int64   `json:"runs"`
-	// Null when no call reported or priced a cost.
-	SpendUSD  *float64 `json:"spendUsd,omitempty"`
-	Succeeded int64    `json:"succeeded"`
-	// succeeded / runs, 0..1.
-	SuccessRate float64 `json:"successRate"`
-	Tokens      int64   `json:"tokens"`
-}
-
-// ModelSpend is part of the axonpush API contract.
-type ModelSpend struct {
-	Calls        int64   `json:"calls"`
-	CostUSD      float64 `json:"costUsd"`
-	InputTokens  int64   `json:"inputTokens"`
-	Model        string  `json:"model"`
-	OutputTokens int64   `json:"outputTokens"`
-	Provider     string  `json:"provider,omitempty"`
-}
-
-// FailureReason is part of the axonpush API contract.
-type FailureReason struct {
-	Count       int64  `json:"count"`
-	Fingerprint string `json:"fingerprint"`
-	// First seen during this period.
-	New           bool   `json:"new"`
-	SampleTraceID string `json:"sampleTraceId,omitempty"`
-	Title         string `json:"title"`
 }
 
 // SpanFieldChange is part of the axonpush API contract.
@@ -6843,45 +4678,6 @@ type PanelThreshold struct {
 type ComponentUse struct {
 	Uses  int64  `json:"uses"`
 	Value string `json:"value"`
-}
-
-// PromptVersion is part of the axonpush API contract.
-type PromptVersion struct {
-	FirstSeen time.Time `json:"firstSeen"`
-	Name      string    `json:"name"`
-	Version   string    `json:"version"`
-}
-
-// Release is part of the axonpush API contract.
-type Release struct {
-	FirstSeen time.Time `json:"firstSeen"`
-	Release   string    `json:"release"`
-}
-
-// Delta is part of the axonpush API contract.
-type Delta struct {
-	// current - previous; percentage points for rates.
-	Change *float64 `json:"change,omitempty"`
-	// Relative change in percent; null when the previous value is zero.
-	ChangePct *float64 `json:"changePct,omitempty"`
-	Current   float64  `json:"current"`
-	Previous  *float64 `json:"previous,omitempty"`
-}
-
-// OutcomeCounts is part of the axonpush API contract.
-type OutcomeCounts struct {
-	Confirmed           int64 `json:"confirmed"`
-	CouldNotBeConfirmed int64 `json:"couldNotBeConfirmed"`
-	NoResult            int64 `json:"noResult"`
-	NotCompleted        int64 `json:"notCompleted"`
-	Pending             int64 `json:"pending"`
-	Total               int64 `json:"total"`
-}
-
-// WorkflowOutcomes is part of the axonpush API contract.
-type WorkflowOutcomes struct {
-	Counts   OutcomeCounts `json:"counts"`
-	Workflow string        `json:"workflow"`
 }
 
 // Stage is part of the axonpush API contract.
