@@ -1,8 +1,10 @@
-import { describe, expect, it } from "vitest";
-import type { AxonPush } from "../../client.js";
+import { describe, expect, it, vi } from "vitest";
+import { AxonPush } from "../../client.js";
+import { APIConnectionError } from "../../errors.js";
 import { BullMQPublisher } from "../../integrations/_bullmq_publisher.js";
 import * as bullmqEntry from "../../integrations/bullmq.js";
-import type { PublishParams } from "../../resources/events.js";
+import { logger } from "../../logger.js";
+import { type PublishParams, publishEvent } from "../../resources/events.js";
 
 function makeParams(id: string): PublishParams {
   return {
@@ -114,6 +116,56 @@ describe("BullMQPublisher", () => {
     });
 
     await publisher.close();
+  });
+
+  it("bounds the wait for a Redis that never answers and counts the losses", async () => {
+    const warn = vi.spyOn(logger, "warn").mockImplementation(() => {});
+    const never = () => new Promise<void>(() => {});
+    const publisher = new BullMQPublisher(fakeClient, {
+      connection: {},
+      queueSize: 2,
+      shutdownTimeoutMs: 30,
+    });
+    (publisher as unknown as { queue: unknown }).queue = { add: never, close: never };
+
+    for (const id of ["e1", "e2", "e3"]) publisher.submit(makeParams(id));
+    expect(publisher.droppedCount).toBe(1);
+    expect(await publisher.flush(10)).toBe(false);
+    const start = performance.now();
+    await publisher.close();
+    expect(performance.now() - start).toBeLessThan(1000);
+    expect([publisher.droppedCount, publisher.failedCount]).toEqual([3, 0]);
+    expect(warn.mock.calls.at(-1)?.[0]).toContain("3 dropped");
+    warn.mockRestore();
+  });
+
+  it("counts enqueues Redis refuses", async () => {
+    const warn = vi.spyOn(logger, "warn").mockImplementation(() => {});
+    const publisher = new BullMQPublisher(fakeClient, { connection: {} });
+    (publisher as unknown as { queue: unknown }).queue = {
+      add: () => Promise.reject(new Error("READONLY")),
+      close: async () => {},
+    };
+    publisher.submit(makeParams("e1"));
+    await publisher.flush();
+    expect(publisher.failedCount).toBe(1);
+    await publisher.close();
+    warn.mockRestore();
+  });
+});
+
+describe("publishEvent in a worker", () => {
+  it("fails closed so the job is retried, even on a fail-open client", async () => {
+    const client = new AxonPush({
+      apiKey: "k",
+      tenantId: "t",
+      baseUrl: "http://127.0.0.1:1",
+      failOpen: true,
+      maxRetries: 0,
+    });
+    await expect(
+      publishEvent(client, makeParams("job"), { failOpen: false }),
+    ).rejects.toBeInstanceOf(APIConnectionError);
   });
 });
 

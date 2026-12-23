@@ -11,7 +11,7 @@ import { AxonPushCallbackHandler } from "./langchain.js";
  * traversal of a `StateGraph`. The callback uses LangChain's run-tree
  * `runId`/`parentRunId` for trace stitching.
  *
- * Node events share the handler's trace, so one graph run is one trace.
+ * Node events share their root run's trace, so one graph run is one trace.
  * Tested against `@langchain/langgraph` 1.8.
  */
 export class AxonPushLangGraphHandler extends AxonPushCallbackHandler {
@@ -61,7 +61,7 @@ export class AxonPushLangGraphHandler extends AxonPushCallbackHandler {
         {
           agentId: this._agentId,
           agentName: this._agentId,
-          trace: this.trace,
+          trace: this.traceFor(runId, parentRunId),
           metadata: {
             framework: "langgraph",
             node: nodeName,
@@ -78,6 +78,7 @@ export class AxonPushLangGraphHandler extends AxonPushCallbackHandler {
     runId?: string,
     parentRunId?: string,
   ): void {
+    const trace = this.traceFor(runId, parentRunId);
     super.handleChainEnd(outputs, runId, parentRunId);
 
     void safePublish(
@@ -89,7 +90,7 @@ export class AxonPushLangGraphHandler extends AxonPushCallbackHandler {
       {
         agentId: this._agentId,
         agentName: this._agentId,
-        trace: this.trace,
+        trace,
         metadata: {
           framework: "langgraph",
           ...(runId ? { langchain_run_id: runId } : {}),

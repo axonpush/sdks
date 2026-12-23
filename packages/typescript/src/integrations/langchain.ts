@@ -18,7 +18,8 @@ import {
   parseArguments,
   toolResult,
 } from "./_genai.js";
-import { type DeclaredTaskGoal, FrameworkTaskLifecycle } from "./_task_lifecycle.js";
+
+const MAX_TRACKED_RUNS = 10_000;
 
 /**
  * LangChain.js callback handler.
@@ -40,17 +41,40 @@ export class AxonPushCallbackHandler {
   private client: AxonPush;
   private channelId: string;
   private agentId: string;
-  protected trace: TraceContext;
+  private readonly trace: TraceContext;
+  private readonly pinned: boolean;
+  private readonly runTraces = new Map<string, TraceContext>();
   private baseMeta: Record<string, unknown>;
-  private tasks: FrameworkTaskLifecycle;
 
-  constructor(config: IntegrationConfig & { taskGoal?: DeclaredTaskGoal }) {
+  constructor(config: IntegrationConfig) {
     this.client = config.client;
     this.channelId = coerceChannelId(config.channelId);
     this.agentId = config.agentId ?? "langchain";
     this.trace = initTrace(config.traceId);
+    this.pinned = config.traceId !== undefined;
     this.baseMeta = { framework: "langchain" };
-    this.tasks = new FrameworkTaskLifecycle(config.taskGoal, "langchain");
+  }
+
+  /**
+   * One trace per root run, shared by its descendants, so a handler kept for
+   * the life of a process does not merge unrelated runs. An explicit
+   * `traceId`, or a callback without a run id, uses the handler's own trace.
+   */
+  protected traceFor(runId?: string, parentRunId?: string): TraceContext {
+    if (this.pinned || !runId) return this.trace;
+    const known = this.runTraces.get(runId);
+    if (known) return known;
+    const trace = (parentRunId && this.runTraces.get(parentRunId)) || initTrace();
+    if (this.runTraces.size >= MAX_TRACKED_RUNS) {
+      const oldest = this.runTraces.keys().next().value;
+      if (oldest !== undefined) this.runTraces.delete(oldest);
+    }
+    this.runTraces.set(runId, trace);
+    return trace;
+  }
+
+  private endRun(runId?: string): void {
+    if (runId) this.runTraces.delete(runId);
   }
 
   private emit(
@@ -65,12 +89,11 @@ export class AxonPushCallbackHandler {
     if (runId) meta.langchain_run_id = runId;
     if (parentRunId) meta.langchain_parent_run_id = parentRunId;
     if (extraMeta) Object.assign(meta, extraMeta);
-    Object.assign(meta, this.tasks.metadata(runId, parentRunId));
 
     void safePublish(this.client, this.channelId, identifier, eventType, payload, {
       agentId: this.agentId,
       agentName: this.agentId,
-      trace: this.trace,
+      trace: this.traceFor(runId, parentRunId),
       metadata: meta,
     });
   }
@@ -85,12 +108,6 @@ export class AxonPushCallbackHandler {
     runType?: string,
     runName?: string,
   ): void {
-    const task = this.tasks.start(runId, parentRunId, {
-      name: deriveRunnableName(serialized, runName, metadata),
-      input: inputs,
-      metadata,
-    });
-    if (task) this.emit(task.identifier, "custom", task.payload, runId, parentRunId, task.metadata);
     this.emit(
       "chain.start",
       "agent.start",
@@ -106,14 +123,12 @@ export class AxonPushCallbackHandler {
 
   handleChainEnd(outputs: Record<string, unknown>, runId?: string, parentRunId?: string): void {
     this.emit("chain.end", "agent.end", { outputs: jsonSafe(outputs) }, runId, parentRunId);
-    const task = this.tasks.finish(runId, "succeeded");
-    if (task) this.emit(task.identifier, "custom", task.payload, runId, parentRunId, task.metadata);
+    this.endRun(runId);
   }
 
   handleChainError(err: Error, runId?: string, parentRunId?: string): void {
     this.emit("chain.error", "agent.error", exceptionPayload(err), runId, parentRunId);
-    const task = this.tasks.finish(runId, "failed");
-    if (task) this.emit(task.identifier, "custom", task.payload, runId, parentRunId, task.metadata);
+    this.endRun(runId);
   }
 
   handleLLMStart(
@@ -175,6 +190,7 @@ export class AxonPushCallbackHandler {
 
   handleLLMEnd(output: { generations?: any[] }, runId?: string, parentRunId?: string): void {
     this.emit("llm.end", "agent.end", langchainOutput(output), runId, parentRunId);
+    this.endRun(runId);
   }
 
   handleLLMNewToken(token: string, _idx?: any, runId?: string, parentRunId?: string): void {
@@ -203,14 +219,17 @@ export class AxonPushCallbackHandler {
 
   handleToolEnd(output: unknown, runId?: string, parentRunId?: string): void {
     this.emit("tool.end", "agent.tool_call.end", toolResult(output), runId, parentRunId);
+    this.endRun(runId);
   }
 
   handleToolError(err: Error, runId?: string, parentRunId?: string): void {
     this.emit("tool.error", "agent.error", exceptionPayload(err), runId, parentRunId);
+    this.endRun(runId);
   }
 
   handleLLMError(err: Error, runId?: string, parentRunId?: string): void {
     this.emit("llm.error", "agent.error", exceptionPayload(err), runId, parentRunId);
+    this.endRun(runId);
   }
 }
 

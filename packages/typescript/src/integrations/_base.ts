@@ -11,6 +11,7 @@ import {
   type OverflowPolicy,
   BackgroundPublisher as Publisher,
   type PublisherMode,
+  runInPublisherScope,
 } from "./_publisher.js";
 
 export { inPublisherScope, runInPublisherScope } from "./_publisher.js";
@@ -46,6 +47,8 @@ export interface IntegrationConfig {
   overflowPolicy?: OverflowPolicy;
   shutdownTimeoutMs?: number;
   concurrency?: number;
+  /** How long an event may wait for others to share its request. Default: 200. */
+  flushIntervalMs?: number;
   bullmqOptions?: BullMQPublisherOptions;
 }
 
@@ -166,17 +169,24 @@ export async function safePublish(
       eventType,
       metadata: opts.metadata,
     });
-  } catch {
-    logger.warn(`failed to emit event "${identifier}", suppressing.`);
+  } catch (error) {
+    warnSuppressed(identifier, error);
   }
 }
 
 export async function safePublishParams(client: AxonPush, params: PublishParams): Promise<void> {
   try {
     await client.events.publish(params);
-  } catch {
-    logger.warn(`failed to emit event "${params.identifier}", suppressing.`);
+  } catch (error) {
+    warnSuppressed(params.identifier, error);
   }
+}
+
+function warnSuppressed(identifier: string, error: unknown): void {
+  const reason = (error as Error)?.message ?? error;
+  runInPublisherScope(() =>
+    logger.warn(`failed to emit event "${identifier}", suppressing: ${reason}`),
+  );
 }
 
 export function initTrace(traceId?: string): TraceContext {
@@ -185,6 +195,18 @@ export function initTrace(traceId?: string): TraceContext {
 
 export interface PublisherHolder {
   publisher: BackgroundPublisher | BullMQPublisher | null;
+}
+
+/** Events an integration lost since it was created. Always zero in `sync` mode. */
+export interface DeliveryStats {
+  /** Never sent: the queue was full, or the publisher closed first. */
+  dropped: number;
+  /** Refused, or axonpush could not be reached. */
+  failed: number;
+}
+
+export function deliveryStats({ publisher }: PublisherHolder): DeliveryStats {
+  return { dropped: publisher?.droppedCount ?? 0, failed: publisher?.failedCount ?? 0 };
 }
 
 export function makePublisher(
@@ -212,6 +234,7 @@ export function makePublisher(
   if (config.overflowPolicy !== undefined) opts.overflowPolicy = config.overflowPolicy;
   if (config.shutdownTimeoutMs !== undefined) opts.shutdownTimeoutMs = config.shutdownTimeoutMs;
   if (config.concurrency !== undefined) opts.concurrency = config.concurrency;
+  if (config.flushIntervalMs !== undefined) opts.flushIntervalMs = config.flushIntervalMs;
 
   const publisher = new Publisher(client, opts);
 

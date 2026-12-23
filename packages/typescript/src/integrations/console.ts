@@ -5,6 +5,8 @@ import type { PublishParams } from "../resources/events.js";
 import {
   type ChannelIdInput,
   coerceChannelId,
+  type DeliveryStats,
+  deliveryStats,
   dispatchPublish,
   type IntegrationConfig,
   initTrace,
@@ -62,6 +64,7 @@ export interface ConsoleCaptureHandle {
   unpatch(): void;
   flush(timeoutMs?: number): Promise<void>;
   close(): Promise<void>;
+  stats(): DeliveryStats;
 }
 
 export function setupConsoleCapture(config: ConsoleCaptureConfig): ConsoleCaptureHandle {
@@ -129,6 +132,7 @@ export function setupConsoleCapture(config: ConsoleCaptureConfig): ConsoleCaptur
       lifecycle.dispose();
       if (holder.publisher) await holder.publisher.close();
     },
+    stats: () => deliveryStats(holder),
   };
 }
 

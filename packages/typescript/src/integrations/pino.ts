@@ -6,6 +6,8 @@ import { logTraceIds } from "../tracing.js";
 import {
   type ChannelIdInput,
   coerceChannelId,
+  type DeliveryStats,
+  deliveryStats,
   dispatchPublish,
   type IntegrationConfig,
   inPublisherScope,
@@ -71,6 +73,7 @@ export interface AxonPushPinoStream {
   write(chunk: string): void;
   flush(timeoutMs?: number): Promise<void>;
   close(): Promise<void>;
+  stats(): DeliveryStats;
 }
 
 export function createAxonPushPinoStream(config: PinoStreamConfig): AxonPushPinoStream {
@@ -134,6 +137,7 @@ export function createAxonPushPinoStream(config: PinoStreamConfig): AxonPushPino
     async close(): Promise<void> {
       if (holder.publisher) await holder.publisher.close();
     },
+    stats: () => deliveryStats(holder),
   };
 }
 

@@ -1,10 +1,10 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import PQueue from "p-queue";
 import type { AxonPush } from "../client.js";
-import { captureTask, withoutEvidenceTask } from "../evidence-context.js";
 import { logger as sdkLogger } from "../logger.js";
 import { captureContextEvent, withoutRequestContext } from "../request-context.js";
-import type { PublishParams } from "../resources/events.js";
+import { buildEventBody, type PublishParams } from "../resources/events.js";
+import { MAX_BATCH_EVENTS, type PreparedEvent, sendEvents } from "./_batch.js";
 
 const publisherScope = new AsyncLocalStorage<true>();
 
@@ -28,11 +28,15 @@ export function inPublisherScope(): boolean {
  * Shared non-blocking publisher used by the logging integrations
  * (pino, winston, console capture, OpenTelemetry span exporter).
  *
- * `submit()` never touches the network on the caller's path — it pushes
- * the publish args onto a bounded in-memory queue and returns immediately.
- * A single async drain loop dequeues entries and awaits
- * `client.events.publish(...)` in the background, so logging from an
- * async request handler stays O(microseconds) on the event loop.
+ * `submit()` never touches the network on the caller's path: it binds the
+ * event to the caller's trace, pushes it onto a bounded in-memory queue and
+ * returns. A background drain loop sends up to 50 events per request to
+ * `POST /events/batch`, waiting at most `flushIntervalMs` for a batch to fill.
+ *
+ * Losses are counted: {@link BackgroundPublisher.droppedCount} for events that
+ * were never sent, {@link BackgroundPublisher.failedCount} for events axonpush
+ * refused or could not be reached for. Both are reported through the SDK
+ * logger at most once per `dropWarningIntervalMs`.
  *
  * The drain path is wrapped with `runInPublisherScope` so that any
  * downstream `console.warn` / `logger.warn` produced while publishing
@@ -48,6 +52,8 @@ export function inPublisherScope(): boolean {
 
 export const DEFAULT_QUEUE_SIZE = 1000;
 export const DEFAULT_SHUTDOWN_TIMEOUT_MS = 2000;
+export const DEFAULT_FLUSH_TIMEOUT_MS = 5000;
+export const DEFAULT_FLUSH_INTERVAL_MS = 200;
 export const DEFAULT_DROP_WARNING_INTERVAL_MS = 10_000;
 export const DEFAULT_CONCURRENCY = 1;
 
@@ -73,7 +79,10 @@ export interface BackgroundPublisherOptions {
   overflowPolicy?: OverflowPolicy;
   shutdownTimeoutMs?: number;
   dropWarningIntervalMs?: number;
+  /** Batches in flight at once. Default: 1. */
   concurrency?: number;
+  /** How long an event may wait for others to share its request. Default: 200. */
+  flushIntervalMs?: number;
 }
 
 export class BackgroundPublisher {
@@ -83,21 +92,23 @@ export class BackgroundPublisher {
   private readonly shutdownTimeoutMs: number;
   private readonly dropWarningIntervalMs: number;
   private readonly concurrency: number;
-  private readonly queue: PublishParams[] = [];
+  private readonly flushIntervalMs: number;
+  private readonly queue: PreparedEvent[] = [];
   private readonly executor: PQueue;
   private readonly stop = new AbortController();
   private readonly waiters: {
-    params: PublishParams;
+    event: PreparedEvent;
     resolve: (accepted: boolean) => void;
     reject: (error: unknown) => void;
     signal?: AbortSignal;
     abort?: () => void;
   }[] = [];
-  private get draining(): number {
-    return this.executor.pending;
-  }
+  private inFlight = 0;
+  private flushing = 0;
+  private linger: ReturnType<typeof setTimeout> | undefined;
   private drops = 0;
-  private lastDropWarn = 0;
+  private failures = 0;
+  private lastLossWarn = Number.NEGATIVE_INFINITY;
   private closed = false;
 
   constructor(client: AxonPush, opts: BackgroundPublisherOptions = {}) {
@@ -113,33 +124,47 @@ export class BackgroundPublisher {
       !Number.isInteger(this.concurrency)
     )
       throw new RangeError("Publisher capacity and concurrency must be positive integers");
+    this.flushIntervalMs = opts.flushIntervalMs ?? DEFAULT_FLUSH_INTERVAL_MS;
     this.executor = new PQueue({ concurrency: this.concurrency });
     registerPublisher(this);
   }
 
-  /** Total records dropped since construction (any overflow policy). */
+  /** Events never sent: the queue was full, or the publisher closed first. */
   get droppedCount(): number {
     return this.drops;
   }
 
+  /** Events lost because axonpush refused them or could not be reached. */
+  get failedCount(): number {
+    return this.failures;
+  }
+
   submit(params: PublishParams): void {
-    params = captureContextEvent(this.client, captureTask(params));
-    if (this.closed) return;
-    if (this.queue.length >= this.queueSize) {
-      this.handleOverflow(params);
+    if (this.closed) {
+      this.recordDrop();
       return;
     }
-    this.queue.push(params);
+    const event = this.prepare(params);
+    if (!event) return;
+    if (this.queue.length >= this.queueSize) {
+      this.handleOverflow(event);
+      return;
+    }
+    this.queue.push(event);
     this.ensureDraining();
   }
 
   /** Await bounded admission. False means closed or admission waiters are full. */
   async submitAsync(params: PublishParams, opts: { signal?: AbortSignal } = {}): Promise<boolean> {
-    params = captureContextEvent(this.client, captureTask(params));
     opts.signal?.throwIfAborted();
-    if (this.closed) return false;
+    if (this.closed) {
+      this.recordDrop();
+      return false;
+    }
+    const event = this.prepare(params);
+    if (!event) return false;
     if (this.queue.length < this.queueSize) {
-      this.queue.push(params);
+      this.queue.push(event);
       this.ensureDraining();
       return true;
     }
@@ -149,7 +174,7 @@ export class BackgroundPublisher {
     }
     return new Promise<boolean>((resolve, reject) => {
       const waiter = {
-        params,
+        event,
         resolve,
         reject,
         signal: opts.signal,
@@ -165,24 +190,51 @@ export class BackgroundPublisher {
     });
   }
 
+  private prepare(params: PublishParams): PreparedEvent | undefined {
+    const bound = captureContextEvent(this.client, params);
+    try {
+      const body = buildEventBody(this.client, bound);
+      const sourceTime = bound.payload.startTimeUnixNano ?? bound.payload.timeUnixNano;
+      if (!body.occurredAt && sourceTime === undefined) body.occurredAt = new Date().toISOString();
+      return { body, environment: bound.environment, signal: bound.signal };
+    } catch (error) {
+      this.recordFailures(1, error);
+      return undefined;
+    }
+  }
+
   private admitWaiters(): void {
     while (this.waiters.length && this.queue.length < this.queueSize) {
       const waiter = this.waiters.shift();
       if (!waiter) break;
       if (waiter.abort) waiter.signal?.removeEventListener("abort", waiter.abort);
-      this.queue.push(waiter.params);
+      this.queue.push(waiter.event);
       waiter.resolve(true);
     }
   }
 
-  async flush(timeoutMs?: number): Promise<void> {
-    const deadline = timeoutMs !== undefined ? Date.now() + timeoutMs : Number.POSITIVE_INFINITY;
-    while (this.queue.length > 0 || this.draining > 0 || this.waiters.length > 0) {
-      if (Date.now() >= deadline) return;
-      await sleep(IDLE_POLL_INTERVAL_MS);
+  /**
+   * Send what is queued without waiting for batches to fill.
+   *
+   * @param timeoutMs Upper bound on the wait. Default: 5000.
+   * @returns False when events were still pending at the deadline; they stay queued.
+   */
+  async flush(timeoutMs: number = DEFAULT_FLUSH_TIMEOUT_MS): Promise<boolean> {
+    const deadline = Date.now() + timeoutMs;
+    this.flushing++;
+    try {
+      while (this.queue.length > 0 || this.inFlight > 0 || this.waiters.length > 0) {
+        this.ensureDraining();
+        if (Date.now() >= deadline) return false;
+        await sleep(IDLE_POLL_INTERVAL_MS);
+      }
+      return true;
+    } finally {
+      this.flushing--;
     }
   }
 
+  /** Flush within the shutdown timeout, then abandon and count what is left. */
   async close(timeoutMs?: number): Promise<void> {
     if (this.closed) {
       unregisterPublisher(this);
@@ -190,23 +242,16 @@ export class BackgroundPublisher {
     }
     this.closed = true;
     await this.flush(timeoutMs ?? this.shutdownTimeoutMs);
-    for (let i = 0; i < this.draining; i++) this.recordDrop();
+    clearTimeout(this.linger);
+    const abandoned = this.inFlight + this.queue.length + this.waiters.length;
     this.stop.abort(new DOMException("Publisher closed", "AbortError"));
-    while (this.queue.length) {
-      this.queue.shift();
-      this.recordDrop();
-    }
+    this.queue.length = 0;
     for (const waiter of this.waiters.splice(0)) {
       if (waiter.abort) waiter.signal?.removeEventListener("abort", waiter.abort);
-      this.recordDrop();
       waiter.resolve(false);
     }
-    if (this.drops > 0) {
-      sdkLogger.warn(
-        `axonpush publisher closed with ${this.drops} dropped records ` +
-          `(queueSize=${this.queueSize}, policy=${this.overflowPolicy})`,
-      );
-    }
+    this.drops += abandoned;
+    if (this.drops > 0 || this.failures > 0) this.warnLosses("publisher closed");
     unregisterPublisher(this);
   }
 
@@ -214,69 +259,72 @@ export class BackgroundPublisher {
     await this.close();
   }
 
-  private handleOverflow(params: PublishParams): void {
-    switch (this.overflowPolicy) {
-      case "drop-newest":
-        this.recordDrop();
-        return;
-      case "drop-oldest":
-        this.queue.shift();
-        this.recordDrop();
-        this.queue.push(params);
-        this.ensureDraining();
-        return;
-      case "block":
-        // Synchronous blocking is deprecated: use submitAsync for backpressure.
-        this.recordDrop();
-        return;
+  private handleOverflow(event: PreparedEvent): void {
+    if (this.overflowPolicy === "drop-oldest") {
+      this.queue.shift();
+      this.queue.push(event);
+      this.ensureDraining();
     }
+    this.recordDrop();
   }
 
   private ensureDraining(): void {
+    const full = Math.min(MAX_BATCH_EVENTS, this.queueSize);
     while (this.executor.pending < this.concurrency && this.queue.length > 0) {
-      const params = this.queue.shift();
-      if (!params) break;
-      this.admitWaiters();
-      void this.executor
-        .add(async () => {
-          try {
-            await runInPublisherScope(() =>
-              withoutEvidenceTask(() =>
-                withoutRequestContext(() =>
-                  this.client.events.publish({
-                    ...params,
-                    signal: params.signal
-                      ? AbortSignal.any([this.stop.signal, params.signal])
-                      : this.stop.signal,
-                  }),
-                ),
-              ),
-            );
-          } catch (err) {
-            if (this.stop.signal.aborted) return;
-            runInPublisherScope(() =>
-              sdkLogger.warn(`axonpush publish failed: ${(err as Error).message ?? err}`),
-            );
-          }
-        })
-        .finally(() => {
-          if (!this.stop.signal.aborted) this.ensureDraining();
-        });
+      if (this.queue.length < full && this.flushing === 0) {
+        this.linger ??= setTimeout(() => {
+          this.linger = undefined;
+          this.drainBatch();
+        }, this.flushIntervalMs);
+        return;
+      }
+      this.drainBatch();
     }
+  }
+
+  private drainBatch(): void {
+    clearTimeout(this.linger);
+    this.linger = undefined;
+    if (this.executor.pending >= this.concurrency) return;
+    const batch = this.queue.splice(0, MAX_BATCH_EVENTS);
+    if (batch.length === 0) return;
+    this.inFlight += batch.length;
+    this.admitWaiters();
+    void this.executor
+      .add(async () => {
+        const { lost, error } = await runInPublisherScope(() =>
+          withoutRequestContext(() => sendEvents(this.client, batch, this.stop.signal)),
+        ).catch((error: unknown) => ({ lost: batch.length, error }));
+        if (lost > 0 && !this.stop.signal.aborted) this.recordFailures(lost, error);
+      })
+      .finally(() => {
+        this.inFlight -= batch.length;
+        if (!this.stop.signal.aborted) this.ensureDraining();
+      });
   }
 
   private recordDrop(): void {
     this.drops++;
-    const now = Date.now();
-    if (now - this.lastDropWarn < this.dropWarningIntervalMs) return;
-    this.lastDropWarn = now;
-    runInPublisherScope(() => {
+    this.warnLosses(
+      this.closed ? "publisher is closed" : "publisher queue full; consider a larger queueSize",
+      true,
+    );
+  }
+
+  private recordFailures(count: number, error: unknown): void {
+    this.failures += count;
+    this.warnLosses(`publish failed: ${(error as Error)?.message ?? error}`, true);
+  }
+
+  private warnLosses(reason: string, rateLimited = false): void {
+    const now = performance.now();
+    if (rateLimited && now - this.lastLossWarn < this.dropWarningIntervalMs) return;
+    this.lastLossWarn = now;
+    runInPublisherScope(() =>
       sdkLogger.warn(
-        `axonpush publisher queue full; ${this.drops} records dropped so far ` +
-          `(queueSize=${this.queueSize}, policy=${this.overflowPolicy}) — consider ` +
-          "increasing queueSize or switching overflowPolicy",
-      );
-    });
+        `axonpush ${reason} (${this.failures} events failed, ${this.drops} dropped so far)`,
+      ),
+    );
   }
 }
 

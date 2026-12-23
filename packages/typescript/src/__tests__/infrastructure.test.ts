@@ -5,6 +5,7 @@ import { resolveSettings } from "../config.js";
 import { APIConnectionError, ServerError } from "../errors.js";
 import { BackgroundPublisher } from "../integrations/_publisher.js";
 import { configureTelemetry } from "../telemetry/index.js";
+import { makeFakeClient } from "./helpers/fake-client.js";
 
 const settings = () =>
   resolveSettings({
@@ -90,10 +91,8 @@ describe("infrastructure regression guards", () => {
     expect(bodies[0]).toEqual(bodies[1]);
   });
   it("bounds admission waiters and resolves them on close", async () => {
-    const pub = new BackgroundPublisher(
-      { events: { publish: () => new Promise(() => {}) } } as any,
-      { queueSize: 1, overflowPolicy: "block" },
-    );
+    const { client } = makeFakeClient(() => new Promise(() => {}));
+    const pub = new BackgroundPublisher(client, { queueSize: 1, overflowPolicy: "block" });
     const params = { identifier: "test", channelId: "test", payload: {} };
     pub.submit(params);
     pub.submit(params);

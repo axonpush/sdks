@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { AxonPush } from "../../client.js";
+import { APIConnectionError, ValidationError } from "../../errors.js";
 import { runInPublisherScope } from "../../integrations/_base.js";
 import {
   BackgroundPublisher,
@@ -8,100 +8,249 @@ import {
   flushAfterInvocation,
   inPublisherScope,
 } from "../../integrations/_publisher.js";
+import { logger } from "../../logger.js";
 import type { PublishParams } from "../../resources/events.js";
+import { getOrCreateTrace, withTrace } from "../../tracing.js";
+import { makeFakeClient } from "../helpers/fake-client.js";
 
-function makeParams(id: string): PublishParams {
+function makeParams(id: string, extra: Partial<PublishParams> = {}): PublishParams {
   return {
     identifier: id,
     payload: { body: id } as unknown as Record<string, never>,
     channelId: "ch-1",
     eventType: "app.log",
+    ...extra,
   };
 }
 
-class FakeEventsResource {
-  public published: PublishParams[] = [];
-  public failures = 0;
-  public latencyMs = 0;
-  public shouldThrow = false;
-  public observedScopeFlag: boolean | undefined;
+const ids = (events: { identifier?: unknown }[]) => events.map((event) => event.identifier);
+const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const hang = (_batch: unknown, _attempt: number, signal: AbortSignal) =>
+  new Promise((_, reject) => {
+    signal.addEventListener("abort", () => reject(signal.reason), { once: true });
+  });
 
-  async publish(params: PublishParams): Promise<undefined> {
-    this.observedScopeFlag = inPublisherScope();
-    if (this.latencyMs > 0) {
-      await new Promise((r) => setTimeout(r, this.latencyMs));
-    }
-    if (this.shouldThrow) {
-      this.failures++;
-      throw new Error("simulated publish failure");
-    }
-    this.published.push(params);
-    return undefined;
-  }
-}
+let warn: ReturnType<typeof vi.spyOn>;
+beforeEach(() => {
+  warn = vi.spyOn(logger, "warn").mockImplementation(() => {});
+});
+afterEach(() => {
+  warn.mockRestore();
+});
 
-function makeFakeClient(events = new FakeEventsResource()): {
-  client: AxonPush;
-  events: FakeEventsResource;
-} {
-  const client = { events } as unknown as AxonPush;
-  return { client, events };
-}
-
-describe("BackgroundPublisher basics", () => {
-  it("submits drain on the background queue", async () => {
-    const { client, events } = makeFakeClient();
+describe("BackgroundPublisher batching", () => {
+  it("sends a burst through /events/batch, 50 per request, in order", async () => {
+    const { client, published, batches } = makeFakeClient();
     const pub = new BackgroundPublisher(client);
-    for (let i = 0; i < 5; i++) pub.submit(makeParams(`r_${i}`));
-    await pub.flush(2000);
-    expect(events.published).toHaveLength(5);
-    expect(events.published[0]?.identifier).toBe("r_0");
+    for (let i = 0; i < 120; i++) pub.submit(makeParams(`r_${i}`));
+    expect(await pub.flush(2000)).toBe(true);
+    expect(batches.map((batch) => batch.events.length)).toEqual([50, 50, 20]);
+    expect(ids(published)).toEqual(Array.from({ length: 120 }, (_, i) => `r_${i}`));
+    expect(new Set(batches.flatMap((b) => b.events.map((e) => e.dedupKey))).size).toBe(120);
+    expect(batches[0]?.events[0]).toMatchObject({
+      channel_id: "ch-1",
+      eventType: "app.log",
+      occurredAt: expect.any(String),
+    });
     await pub.close();
+    expect([pub.droppedCount, pub.failedCount]).toEqual([0, 0]);
+    expect(warn).not.toHaveBeenCalled();
   });
 
-  it("publish runs inside publisherScope", async () => {
-    const { client, events } = makeFakeClient();
-    const pub = new BackgroundPublisher(client);
-    pub.submit(makeParams("scoped"));
-    await pub.flush(2000);
-    expect(events.observedScopeFlag).toBe(true);
-    await pub.close();
-  });
-
-  it("inPublisherScope is false outside the publisher", () => {
-    expect(inPublisherScope()).toBe(false);
-  });
-
-  it("flush blocks until drained", async () => {
-    const { client, events } = makeFakeClient();
-    events.latencyMs = 20;
-    const pub = new BackgroundPublisher(client);
+  it("sends a partial batch after the flush interval without a flush call", async () => {
+    const { client, batches } = makeFakeClient();
+    const pub = new BackgroundPublisher(client, { flushIntervalMs: 20 });
     pub.submit(makeParams("a"));
     pub.submit(makeParams("b"));
-    pub.submit(makeParams("c"));
-    await pub.flush(2000);
-    expect(events.published).toHaveLength(3);
+    expect(batches).toHaveLength(0);
+    await vi.waitFor(() => expect(batches).toHaveLength(1));
+    expect(ids(batches[0]!.events)).toEqual(["a", "b"]);
     await pub.close();
   });
 
-  it("flush respects timeout", async () => {
-    const { client, events } = makeFakeClient();
-    events.latencyMs = 200;
+  it("leaves the time of records that carry their own to the server", async () => {
+    const { client, batches } = makeFakeClient();
+    const pub = new BackgroundPublisher(client);
+    pub.submit(makeParams("timed", { payload: { timeUnixNano: "1" } as never }));
+    await pub.flush();
+    expect(batches[0]?.events[0]).not.toHaveProperty("occurredAt");
+    await pub.close();
+  });
+
+  it("binds the trace of the caller, not of the drain loop", async () => {
+    const { client, batches } = makeFakeClient();
+    client.getOrCreateTrace = (seed?: string) => getOrCreateTrace(seed);
+    const pub = new BackgroundPublisher(client);
+    withTrace("a".repeat(32), () => pub.submit(makeParams("one")));
+    withTrace("b".repeat(32), () => pub.submit(makeParams("two")));
+    await pub.flush();
+    expect(batches[0]?.events.map((event) => event.traceId)).toEqual([
+      "a".repeat(32),
+      "b".repeat(32),
+    ]);
+    await pub.close();
+  });
+
+  it("splits by environment and by size", async () => {
+    const { client, batches } = makeFakeClient();
+    const pub = new BackgroundPublisher(client);
+    pub.submit(makeParams("p1", { environment: "production" }));
+    pub.submit(makeParams("p2", { environment: "production" }));
+    pub.submit(makeParams("s1", { environment: "staging" }));
+    await pub.flush();
+    expect(batches.map((b) => [b.environment, b.events.length])).toEqual([
+      ["production", 2],
+      ["staging", 1],
+    ]);
+
+    batches.length = 0;
+    const payload = { body: "x".repeat(300 * 1024) } as never;
+    for (let i = 0; i < 5; i++) pub.submit(makeParams(`big_${i}`, { payload }));
+    await pub.flush();
+    expect(batches.map((b) => b.events.length)).toEqual([3, 2]);
+    for (const batch of batches) expect(batch.bytes).toBeLessThan(1024 * 1024);
+    await pub.close();
+  });
+
+  it("retries only the events the server marks retryable", async () => {
+    const { client, batches } = makeFakeClient((batch, attempt) => ({
+      results: batch.events.map((_, index) => ({
+        index,
+        status: attempt > 1 || index === 0 ? "accepted" : index === 1 ? "retryable" : "rejected",
+        ...(index === 2 ? { errorCode: "channel_not_found" } : {}),
+      })),
+    }));
+    const pub = new BackgroundPublisher(client);
+    for (const id of ["ok", "again", "bad"]) pub.submit(makeParams(id));
+    await pub.flush();
+    expect(batches.map((b) => ids(b.events))).toEqual([["ok", "again", "bad"], ["again"]]);
+    expect(batches[1]?.events[0]?.dedupKey).toBe(batches[0]?.events[1]?.dedupKey);
+    expect(pub.failedCount).toBe(1);
+    expect(warn.mock.calls[0]?.[0]).toContain("channel_not_found");
+    await pub.close();
+  });
+
+  it("isolates the event that makes the server refuse the whole batch", async () => {
+    const accepted: unknown[] = [];
+    const { client } = makeFakeClient((batch) => {
+      if (ids(batch.events).includes("bad")) throw new ValidationError("bad event");
+      accepted.push(...ids(batch.events));
+      return { results: [] };
+    });
+    const pub = new BackgroundPublisher(client);
+    for (const id of ["a", "b", "bad", "c", "d"]) pub.submit(makeParams(id));
+    await pub.flush();
+    expect(accepted).toEqual(["a", "b", "c", "d"]);
+    expect(pub.failedCount).toBe(1);
+    await pub.close();
+  });
+
+  it("skips an event whose own signal aborted, and only that one", async () => {
+    const { client, batches } = makeFakeClient();
+    const controller = new AbortController();
+    const pub = new BackgroundPublisher(client);
+    pub.submit(makeParams("cancelled", { signal: controller.signal }));
+    pub.submit(makeParams("kept"));
+    controller.abort();
+    await pub.flush();
+    expect(ids(batches[0]!.events)).toEqual(["kept"]);
+    expect(pub.failedCount).toBe(1);
+    await pub.close();
+  });
+
+  it("counts an event that cannot be serialized and delivers the rest", async () => {
+    const { client, batches } = makeFakeClient();
+    const pub = new BackgroundPublisher(client);
+    pub.submit(makeParams("bigint", { payload: { n: 1n } as never }));
+    pub.submit(makeParams("fine"));
+    await pub.flush();
+    expect(ids(batches[0]!.events)).toEqual(["fine"]);
+    expect(pub.failedCount).toBe(1);
+    await pub.close();
+  });
+});
+
+describe("BackgroundPublisher losses and shutdown", () => {
+  it("counts an outage and reports it once per interval", async () => {
+    const { client } = makeFakeClient(() => {
+      throw new APIConnectionError("connect ECONNREFUSED");
+    });
+    const pub = new BackgroundPublisher(client);
+    for (let i = 0; i < 120; i++) pub.submit(makeParams(`r_${i}`));
+    await pub.flush();
+    expect([pub.droppedCount, pub.failedCount]).toEqual([0, 120]);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls[0]?.[0]).toContain("connect ECONNREFUSED");
+    await pub.close();
+    expect(warn.mock.calls[1]?.[0]).toContain("120 events failed, 0 dropped");
+  });
+
+  it("keeps draining after a failure", async () => {
+    let down = true;
+    const { client, published } = makeFakeClient(() => {
+      if (down) throw new APIConnectionError("down");
+      return { results: [] };
+    });
+    const pub = new BackgroundPublisher(client);
+    pub.submit(makeParams("will_fail"));
+    await pub.flush();
+    down = false;
+    pub.submit(makeParams("should_succeed"));
+    await pub.flush();
+    expect(ids(published)).toEqual(["should_succeed"]);
+    await pub.close();
+  });
+
+  it("runs inside the publisher scope", async () => {
+    let scoped: boolean | undefined;
+    const { client } = makeFakeClient(() => {
+      scoped = inPublisherScope();
+      return { results: [] };
+    });
+    const pub = new BackgroundPublisher(client);
+    pub.submit(makeParams("scoped"));
+    await pub.flush();
+    expect(scoped).toBe(true);
+    expect(inPublisherScope()).toBe(false);
+    await pub.close();
+  });
+
+  it("flush returns false at its deadline and keeps the events", async () => {
+    const { client, published } = makeFakeClient(() => pause(150));
     const pub = new BackgroundPublisher(client);
     for (let i = 0; i < 10; i++) pub.submit(makeParams(`x_${i}`));
-    const start = Date.now();
-    await pub.flush(20);
-    const elapsed = Date.now() - start;
-    expect(elapsed).toBeLessThan(200);
+    const start = performance.now();
+    expect(await pub.flush(20)).toBe(false);
+    expect(performance.now() - start).toBeLessThan(120);
     await pub.close();
+    expect(published).toHaveLength(10);
+    expect(pub.droppedCount).toBe(0);
   });
 
-  it("close drains pending records before returning", async () => {
-    const { client, events } = makeFakeClient();
+  it("close drains pending records", async () => {
+    const { client, published } = makeFakeClient();
     const pub = new BackgroundPublisher(client);
     for (let i = 0; i < 5; i++) pub.submit(makeParams(`r_${i}`));
     await pub.close();
-    expect(events.published).toHaveLength(5);
+    expect(published).toHaveLength(5);
+  });
+
+  it("close is bounded by a server that never answers, and counts what it abandons", async () => {
+    let signal: AbortSignal | undefined;
+    const { client } = makeFakeClient((batch, attempt, s) => {
+      signal = s;
+      return hang(batch, attempt, s);
+    });
+    const pub = new BackgroundPublisher(client, { shutdownTimeoutMs: 50 });
+    for (let i = 0; i < 70; i++) pub.submit(makeParams(`x_${i}`));
+    const start = performance.now();
+    await pub.close();
+    expect(performance.now() - start).toBeLessThan(1000);
+    expect(signal?.aborted).toBe(true);
+    await pause(10);
+    expect([pub.droppedCount, pub.failedCount]).toEqual([70, 0]);
+    pub.submit(makeParams("late"));
+    expect(pub.droppedCount).toBe(71);
   });
 
   it("close is idempotent", async () => {
@@ -109,72 +258,27 @@ describe("BackgroundPublisher basics", () => {
     const pub = new BackgroundPublisher(client);
     await pub.close();
     await pub.close();
-    await pub.close();
-  });
-
-  it("submit after close is silently dropped", async () => {
-    const { client, events } = makeFakeClient();
-    const pub = new BackgroundPublisher(client);
-    await pub.close();
-    pub.submit(makeParams("after_close"));
-    expect(events.published).toHaveLength(0);
   });
 });
 
 describe("BackgroundPublisher overflow policies", () => {
-  it("default 'drop-oldest' evicts head when full", async () => {
-    const { client, events } = makeFakeClient();
-    events.latencyMs = 50;
+  it("'drop-oldest' evicts the head", async () => {
+    const { client, published } = makeFakeClient(() => pause(20));
     const pub = new BackgroundPublisher(client, { queueSize: 2 });
     for (let i = 0; i < 10; i++) pub.submit(makeParams(`x_${i}`));
-    await pub.flush(2000);
-    expect(pub.droppedCount).toBeGreaterThan(0);
-    expect(events.published.length).toBeLessThan(10);
+    await pub.flush();
+    expect(pub.droppedCount).toBe(6);
+    expect(ids(published)).toEqual(["x_0", "x_1", "x_8", "x_9"]);
     await pub.close();
   });
 
-  it("'drop-newest' refuses new submissions when full", async () => {
-    const { client, events } = makeFakeClient();
-    events.latencyMs = 50;
-    const pub = new BackgroundPublisher(client, {
-      queueSize: 2,
-      overflowPolicy: "drop-newest",
-    });
+  it.each(["drop-newest", "block"] as const)("'%s' refuses new submissions", async (policy) => {
+    const { client, published } = makeFakeClient(() => pause(20));
+    const pub = new BackgroundPublisher(client, { queueSize: 2, overflowPolicy: policy });
     for (let i = 0; i < 10; i++) pub.submit(makeParams(`x_${i}`));
-    await pub.flush(2000);
-    expect(pub.droppedCount).toBeGreaterThan(0);
-    const ids = events.published.map((p) => p.identifier);
-    expect(ids[0]).toBe("x_0");
-    await pub.close();
-  });
-
-  it("deprecated synchronous block mode drops rather than creating hidden waiters", async () => {
-    const { client, events } = makeFakeClient();
-    events.latencyMs = 5;
-    const pub = new BackgroundPublisher(client, {
-      queueSize: 2,
-      overflowPolicy: "block",
-    });
-    for (let i = 0; i < 8; i++) pub.submit(makeParams(`x_${i}`));
-    await pub.flush(5000);
-    expect(events.published.length).toBeLessThan(8);
-    expect(pub.droppedCount).toBeGreaterThan(0);
-    await pub.close();
-  });
-
-  it("publish failures do not kill the drain loop", async () => {
-    const { client, events } = makeFakeClient();
-    events.shouldThrow = true;
-    const pub = new BackgroundPublisher(client);
-    pub.submit(makeParams("will_fail"));
-    await pub.flush(2000);
-    expect(events.failures).toBe(1);
-
-    events.shouldThrow = false;
-    pub.submit(makeParams("should_succeed"));
-    await pub.flush(2000);
-    expect(events.published).toHaveLength(1);
-    expect(events.published[0]?.identifier).toBe("should_succeed");
+    await pub.flush();
+    expect(pub.droppedCount).toBe(6);
+    expect(ids(published)).toEqual(["x_0", "x_1", "x_2", "x_3"]);
     await pub.close();
   });
 });

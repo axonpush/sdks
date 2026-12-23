@@ -1,20 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import type { AxonPush } from "../../client.js";
 import { createAxonPushPinoStream } from "../../integrations/pino.js";
-import type { PublishParams } from "../../resources/events.js";
-
-function makeFakeClient() {
-  const published: PublishParams[] = [];
-  const client = {
-    events: {
-      async publish(p: PublishParams) {
-        published.push(p);
-        return undefined;
-      },
-    },
-  } as unknown as AxonPush;
-  return { client, published };
-}
+import { makeFakeClient } from "../helpers/fake-client.js";
 
 describe("pino stream", () => {
   it("promotes Pino's serialized err into standard exception attributes", async () => {

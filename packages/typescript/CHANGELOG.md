@@ -1,5 +1,15 @@
 # Changelog
 
+## [Unreleased]
+
+- Background publishing (pino, winston, console capture, the span exporter and `BackgroundPublisher`) sends events through `POST /events/batch`, up to 50 per request, instead of one request per event. A partial batch goes out after `flushIntervalMs` (default 200). Events the server marks retryable are sent again, and one bad event no longer costs the others in its batch. Events carry the time they were submitted.
+- Losses are counted. `BackgroundPublisher.failedCount` counts events axonpush refused or could not be reached for, which used to disappear while `failOpen` was on. `droppedCount` also counts events submitted after close. Both are available from `stats()` on the pino stream, console capture handle and span exporter, and `axonPushStats()` on the winston transport. The SDK logger reports them at most every 10 seconds.
+- `flush()` waits at most 5 seconds by default instead of forever, and resolves `false` when events are still pending. `close()` counts what it abandons.
+- `BullMQPublisher` is bounded: `queueSize` (default 1000) limits enqueues waiting for Redis, `close()` waits at most `shutdownTimeoutMs`, and `failedCount` counts enqueues Redis refused. The worker no longer fails open, so BullMQ retries a job during an outage instead of marking it done.
+- A call that fails open logs a warning, at most every 10 seconds.
+- The LangChain and LangGraph handlers start one trace per root run. A handler kept for the life of a process used to put every run in one trace. Pass `traceId` for the old behavior.
+- **Breaking:** remove action signing (`actionSigning`, the `AXONPUSH_SIGNING_KEY`, `AXONPUSH_AGENT_ID`, `AXONPUSH_AGENT_RUN_ID` and `AXONPUSH_SIGNING_LIFETIME` variables and the SAR helpers), `EvidenceRecorder`, `taskGoal` and the integrations' `task()` helpers, and `client.auditProduct`. `client.audit` keeps `list` and `verify`. The server is dropping these features.
+
 ## [0.0.15] - 2026-12-14
 
 - Add `client.dashboards`: `list`, `get`, `validate`, `create`, `update` and `delete` for saved dashboards. Writes need an API key with the `dashboards:manage` scope.
