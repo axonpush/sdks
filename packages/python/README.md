@@ -233,7 +233,7 @@ Nothing is lost silently. Every event that does not reach the server is counted 
 
 `flush()` waits up to 5 seconds and returns whether the queue was emptied. Exit waits up to 2 seconds in total (`shutdown_timeout=` on each integration), then drops and reports the rest. Call `flush()` first if you need every event delivered.
 
-The SDK keeps unsent telemetry in memory only, so an outage of more than a few seconds loses some. To keep OTLP traces and logs through hours, put an OpenTelemetry Collector with a disk queue next to your app: see [the guide](https://github.com/axonpush/sdks/blob/master/docs/outage-buffer/README.md).
+The SDK keeps unsent telemetry in memory only, so an outage of more than a few seconds loses some. To keep OTLP traces and logs through hours, put an OpenTelemetry Collector with a disk queue next to your app: see [the guide](https://github.com/axonpush/sdks/blob/master/docs/outage-buffer/README.md). Set the channel and environment in the Collector then, because it does not pass on the ones given to `configure_telemetry`.
 
 ### Which should I use
 

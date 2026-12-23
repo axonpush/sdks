@@ -1,10 +1,10 @@
 # Keep traces and logs through a long outage
 
-Exporters inside an app give up after seconds. To keep telemetry while axonpush, or the network to it, is down for hours, run an [OpenTelemetry Collector](https://opentelemetry.io/docs/collector/) next to the app. It stores traces and logs on disk and sends them when the connection is back. It works with any OpenTelemetry exporter and needs no axonpush SDK.
+Exporters inside an app give up after seconds. To keep telemetry while axonpush, or the network to it, is down for hours, run an [OpenTelemetry Collector](https://opentelemetry.io/docs/collector/) next to the app. It stores traces and logs on disk and sends them when the connection is back. It takes OTLP over HTTP or gRPC, so it works with any OpenTelemetry OTLP exporter and needs no axonpush SDK.
 
 ```
-app  ->  Collector (127.0.0.1:4318)  ->  Caddy (127.0.0.1:4319)  ->  axonpush
-         disk queue                      turns 520-530 into 503
+app  ->  Collector (127.0.0.1:4318 HTTP, 4317 gRPC)  ->  Caddy (127.0.0.1:4319)  ->  axonpush
+         disk queue                                      turns 520-530 into 503
 ```
 
 This covers OTLP traces and logs. Events sent with `client.events.publish` do not pass through the Collector.
@@ -22,8 +22,10 @@ You need the `contrib` build of the Collector (the core build has no `file_stora
 1. Create a folder on a disk that survives restarts, readable only by the user that runs the Collector. The Collector does not start if the folder is missing or not writable.
 
    ```sh
-   sudo install -d -m 700 -o otelcol -g otelcol /var/lib/axonpush-buffer
+   sudo install -d -m 700 -o otelcol-contrib -g otelcol-contrib /var/lib/axonpush-buffer
    ```
+
+   `otelcol-contrib` is the user that the Linux packages of the contrib build create. If your Collector runs as another user, name that one.
 
    In a container, mount a persistent volume there. A buffer inside the container is lost with it.
 
@@ -32,7 +34,9 @@ You need the `contrib` build of the Collector (the core build has no `file_stora
    | Variable | Used by | Value |
    |---|---|---|
    | `AXONPUSH_BASE_URL` | Caddy | Your axonpush API URL, without a path |
-   | `AXONPUSH_API_KEY` | Collector | An axonpush API key |
+   | `AXONPUSH_API_KEY` | Collector | An axonpush API key with the `events:publish` scope, not a `pt_` token |
+| `AXONPUSH_CHANNEL_ID` | Collector | Optional. The channel to send to, see [below](#choose-the-channel-and-environment) |
+| `AXONPUSH_ENVIRONMENT` | Collector | Optional. The environment to send to |
    | `AXONPUSH_BUFFER_DIR` | Collector | The folder from step 1 |
 
 3. Start both under your service manager so they restart on failure:
@@ -54,6 +58,28 @@ You need the `contrib` build of the Collector (the core build has no `file_stora
    ```
 
    The last three let the app wait while the Collector restarts. The timeout is in seconds for Python; some other languages use milliseconds. An endpoint set in code overrides the variable.
+
+   For an exporter that uses gRPC, set the endpoint to `http://127.0.0.1:4317`.
+
+   With the axonpush Python SDK, pass the address to `configure_telemetry` only. Leave `AXONPUSH_BASE_URL` as it is in the app, because the rest of the SDK does not go through the Collector:
+
+   ```python
+   configure_telemetry(
+       base_url="http://127.0.0.1:4318",
+       timeout=60,
+       max_queue_size=20000,
+   )
+   ```
+
+## Choose the channel and environment
+
+The Collector does **not** pass on the headers your app sends. The API key, `X-Axonpush-Channel` and `X-Axonpush-Environment` that reach axonpush are the ones in `collector.yaml`. `channel_id` in `configure_telemetry`, and headers in `OTEL_EXPORTER_OTLP_HEADERS`, have no effect behind it.
+
+- **Channel:** set `AXONPUSH_CHANNEL_ID` for the Collector. Without it, data goes to the `otlp-traces` and `otlp-logs` channels of the app the key belongs to, or of an app named `OTLP` if the key covers the whole organization.
+- **Environment:** set `AXONPUSH_ENVIRONMENT` for the Collector, or leave it empty and set the resource attribute in each app, for example `OTEL_RESOURCE_ATTRIBUTES=deployment.environment.name=staging`. The attribute counts only if the key is not bound to an environment and the variable is empty. `configure_telemetry(environment=...)` sets the attribute only when it creates the tracer provider, not on one your app already has.
+- A channel or environment that the key may not use is refused, and the Collector discards refused data. Check that data arrives before you rely on the buffer.
+
+One Collector with this file sends everything to one channel. Apps that need different channels each need their own Collector, with its own ports and folder.
 
 ## Size the disk
 
@@ -90,13 +116,14 @@ Collector 0.167.0 and Caddy 2.11.9, both built from source, with the two files i
 
 | Case | Lost |
 |---|---|
-| 530 for 30 s, Collector stopped and restarted midway | 0 of 4,218 spans, 0 of 4,218 logs |
-| The same, Collector killed with `SIGKILL` | 0 of 4,223 and 0 of 4,223 |
-| Server not listening for 30 s, Collector restarted | 0 of 4,242 and 0 of 4,242 |
-| Server accepts connections but never answers, Collector restarted | 0 of 4,976 and 0 of 4,976 |
-| 280 MB buffered, Collector restarted | 0 of 7,994 and 0 of 7,994 |
+| 530 for 30 s, Collector stopped and restarted midway | 0 of 3,926 spans, 0 of 3,926 logs |
+| The same, app sending over gRPC | 0 of 3,883 and 0 of 3,883 |
+| The same, Collector killed with `SIGKILL` | 0 of 4,118 and 0 of 4,118 |
+| Server not listening for 30 s, Collector restarted | 0 of 4,156 and 0 of 4,156 |
+| Server accepts connections but never answers, Collector restarted | 0 of 5,031 and 0 of 5,031 |
+| 530 for 30 s with 20 KB items, Collector restarted just before recovery with 263 MB of queue files | 0 of 8,236 and 0 of 8,236 |
 | 530 for 30 s **without Caddy** | 2,737 of 4,227 and 2,739 of 4,227 |
 
-None of these runs produced duplicates. When the server stored data but answered 504, it received some items more than once.
+None of these runs produced duplicates. When the server stored data but answered 504, it received some items more than once. The channel and environment headers set for the Collector reached the server on every request, and one 30 MB batch got through over both HTTP and gRPC.
 
 The outages lasted 30 to 40 seconds, not hours. Not tested: a real seven hour outage, a full 1 GB queue, the released binaries, power loss, Windows, and a real axonpush server or Cloudflare. Rehearse it once in your own setup: block the connection for an hour, then compare counts.
