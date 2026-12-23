@@ -66,9 +66,9 @@ Open the trace in the axonpush dashboard, or read it back with [`client.traces`]
 
 ### OpenTelemetry-native telemetry
 
-`axonpush.telemetry` ships GenAI spans as real OTLP over HTTP to `${base}/v1/traces`, routed by the `X-Axonpush-Channel` header and authenticated by `X-API-Key`. Spans follow the OpenTelemetry GenAI semantic conventions (`gen_ai.*`), so they are portable to any OTLP backend, not just axonpush. This is the recommended way to send traces. It needs the `otel` extra (`pip install axonpush[otel]`).
+`axonpush.telemetry` ships GenAI spans as real OTLP over HTTP to `${base}/v1/traces`, routed by the `X-Axonpush-Channel` header and authenticated by `X-API-Key` (`X-Public-Token` for a `pt_` token). Spans follow the OpenTelemetry GenAI semantic conventions (`gen_ai.*`), so they are portable to any OTLP backend, not just axonpush. This is the recommended way to send traces. It needs the `otel` extra (`pip install axonpush[otel]`).
 
-`configure_telemetry()` reuses the application's own `TracerProvider` when one is already set globally (it never replaces it) and only creates one when the app does not own OpenTelemetry. You can also pass `tracer_provider=` explicitly. `base_url` and `api_key` resolve from arguments, then `AXONPUSH_BASE_URL` / `AXONPUSH_API_KEY`; `channel_id` resolves from the argument, then `AXONPUSH_CHANNEL_ID`.
+`configure_telemetry()` reuses the application's own `TracerProvider` when one is already set globally (it never replaces it) and only creates one when the app does not own OpenTelemetry. You can also pass `tracer_provider=` explicitly. `base_url` and `api_key` resolve from arguments, then `AXONPUSH_BASE_URL` / `AXONPUSH_API_KEY`; `channel_id` resolves from the argument, then `AXONPUSH_CHANNEL_ID`. `environment` is sent with every export, so it also applies to a provider your app already set up. A second call for the same provider and destination returns a handle on the exporter that is already installed.
 
 ```python
 from axonpush.telemetry import (
@@ -109,6 +109,8 @@ with genai_span(tracer, operation="chat", request_model="gpt-4o", system="openai
 handle.flush()  # or handle.shutdown() on clean exit
 ```
 
+`handle.flush(timeout_ms=2000)` never waits longer than its timeout. It returns `False` when time ran out or the server did not accept the spans. `shutdown()` waits at most 5 seconds. Pass `timeout=` (seconds per export), `max_queue_size=`, `max_export_batch_size=` or `schedule_delay_millis=` to `configure_telemetry()` to change the OpenTelemetry defaults.
+
 `genai_span` also takes `agent_name=`, recorded as `gen_ai.agent.name`. `record_genai_response` records usage as `gen_ai.usage.input_tokens`, `gen_ai.usage.output_tokens`, `gen_ai.usage.reasoning.output_tokens`, `gen_ai.usage.cache_read.input_tokens` and `gen_ai.usage.cache_creation.input_tokens`. `record_genai_content` sets `gen_ai.input.messages`, `gen_ai.output.messages`, `gen_ai.system_instructions`, `gen_ai.tool.definitions`, `gen_ai.tool.call.arguments` and `gen_ai.tool.call.result` in full. Strings are kept as given and structured values are JSON-encoded.
 
 Telemetry is always sent in full: there is no capture mode and no length limit. Only credentials are masked, with the same rules as the server: secret-named keys (`authorization`, `cookie`, `password`, `api_key`, `access_token`, `private_key` and similar, including dotted forms such as `http.request.header.authorization`), Bearer tokens, JWTs, `ak_` keys, PEM private keys and the values of secret query parameters such as `token` or `signature` (other parameters stay visible). Pass `redact_keys=[...]` (or set `AXONPUSH_REDACT_KEYS`) to mask further keys.
@@ -147,7 +149,7 @@ with AxonPush() as client:
             print(ev.event_type, ev.operation_name)
 ```
 
-`agent_name` is sent as `gen_ai.agent.name`, so the event is grouped under that agent; `agent_id` is a separate optional id. `publish` also takes `trace_id`, `span_id`, `parent_span_id`, `dedup_key`, `metadata`, `occurred_at` and a per-event `environment`. It returns `None` instead of raising on a connection failure while `fail_open` is on (the default).
+`agent_name` is sent as `gen_ai.agent.name`, so the event is grouped under that agent; `agent_id` is a separate optional id. `publish` also takes `trace_id`, `span_id`, `parent_span_id`, `dedup_key`, `metadata`, `occurred_at` and a per-event `environment`. A failed publish is logged and returns `None` while `fail_open` is on (the default).
 
 ### Trace ids
 
@@ -196,7 +198,9 @@ logging.getLogger().addHandler(handler)
 
 `install_sentry(public_token=..., channel_id=...)` points the Sentry SDK at axonpush. It takes a `pt_` public ingest token (or `AXONPUSH_PUBLIC_TOKEN`); the server refuses API keys for Sentry ingest.
 
-See [declared framework task lifecycles](../../docs/framework-task-lifecycle.md) for opt-in root goals, failure boundaries and callback correlation.
+One LangChain, LangGraph or Deep Agents handler can serve every request: each root run gets its own trace. A run started inside an OpenTelemetry span or a `with_context(trace_id=...)` block joins that trace. Pass `trace_id=` to the handler only when all its runs belong to one trace.
+
+The log handlers, `print()` capture and `AxonPushSpanExporter` accept `AsyncAxonPush` too. They send from their own thread, so they do not need a running event loop. That thread opens its own connection from the client's settings, so it does not use a custom `http_client=`; give these integrations an `AxonPush` built with one if you need a proxy.
 
 #### Publishing modes
 
@@ -220,6 +224,12 @@ handler = AxonPushCallbackHandler(
 ```
 
 Then run `rq worker axonpush` somewhere.
+
+The background queue sends up to 50 events, or whatever arrived within 200 ms, in one request to `/events/batch`. If the server can take only some of them now, only those are sent again. When the queue is full the oldest events are dropped.
+
+Nothing is lost silently. Every event that does not reach the server is logged on the `axonpush.publisher` logger and counted: `publisher.dropped` is the total and `publisher.failed` is the part the server refused or that ran out of retries.
+
+`flush()` waits up to 5 seconds and returns whether the queue was emptied. Exit waits up to 2 seconds in total (`shutdown_timeout=` on each integration), then drops and reports the rest. Call `flush()` first if you need every event delivered.
 
 ### Which should I use
 
@@ -299,7 +309,7 @@ How it behaves:
 
 ### Local validation
 
-Install with `python -m pip install axonpush==0.0.22`. In an empty directory,
+Install with `python -m pip install axonpush==0.0.23`. In an empty directory,
 create a starter contract and generate typed Python hooks. On Windows, Linux and
 macOS (x64 or ARM64) the package includes the same native verifier used by the
 server. Local authoring requires no API key or Go installation.
@@ -348,8 +358,7 @@ client.group(workspace_id, "company", "c_1", {"name": "Acme"})
 `observe_many(workspace_id, [{"event": ...}, ...])` sends several in batches of
 100. Attribute keys the workspace has not declared are dropped by the server and
 listed in the report's `dropped`. `identify` merges traits; `None` deletes one.
-Both return `None` instead of raising on a connection failure while `fail_open`
-is on (the default). `AsyncAxonPush` has the same methods.
+Both log a failure and return `None` while `fail_open` is on (the default). `AsyncAxonPush` has the same methods.
 
 The lower-level `workspaces`, `templates`, `observations` and `activity`
 resources cover drafts, revisions and activity queries. See the
@@ -374,7 +383,11 @@ AxonPush(
 
 `AXONPUSH_CHANNEL_ID` is read by `configure_telemetry()`; `events.publish` and the integrations take the channel as an argument.
 
-`timeout` is the total invocation budget in seconds, including retries and response reading; `max_retries` counts additional attempts. Synchronous HTTP cancellation is cooperative at network/read checkpoints. `fail_open=True` returns `None` on connection failures; it does not suppress caller cancellation or authentication, validation, and other API errors. See [transport behavior](../../docs/infrastructure-libraries.md) for retry eligibility and deadline details.
+`timeout` is the total invocation budget in seconds, including retries and response reading; `max_retries` counts additional attempts. Synchronous HTTP cancellation is cooperative at network/read checkpoints. See [transport behavior](../../docs/infrastructure-libraries.md) for retry eligibility and deadline details.
+
+`fail_open=True` covers the calls that send telemetry: `events.publish`, `observations.accept`, `observe`, `observe_many`, `identify` and `group`. When one fails for any reason, including a rejected key, it is logged on the `axonpush.publisher` logger and returns `None`, so telemetry cannot break your app. Set `fail_open=False` to get the exception. Every other call, reads included, always raises. Caller cancellation is never suppressed, and contradictory arguments still raise `ValueError`.
+
+Pass `http_client=` to use your own `httpx.Client` (or `httpx.AsyncClient` for `AsyncAxonPush`), for example to share a connection pool or set a proxy. The SDK adds its base URL, credentials and timeouts to each request and leaves closing the client to you.
 
 ### Async
 
