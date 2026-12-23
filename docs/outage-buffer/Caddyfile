@@ -1,0 +1,15 @@
+{
+	admin off
+	auto_https off
+	persist_config off
+}
+
+http://127.0.0.1:4319 {
+	reverse_proxy {$AXONPUSH_BASE_URL} {
+		header_up Host {upstream_hostport}
+		@edge status 520 521 522 523 524 525 526 527 530
+		handle_response @edge {
+			respond 503
+		}
+	}
+}

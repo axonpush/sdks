@@ -52,6 +52,7 @@ except ImportError:
         "OTel exporter requires the 'otel' extra. Install it with: pip install axonpush[otel]"
     ) from None
 
+from axonpush._failures import _log_publish_failure
 from axonpush.integrations._otel_payload import _stringify_values, record_with_attributes
 from axonpush.integrations._publisher import (
     DEFAULT_QUEUE_SIZE,
@@ -117,13 +118,14 @@ class AxonPushSpanExporter(SpanExporter):
             )
 
     def export(self, spans: Sequence[ReadableSpan]) -> SpanExportResult:
-        try:
-            for span in spans:
+        result = SpanExportResult.SUCCESS
+        for span in spans:
+            try:
                 self._export_one(span)
-            return SpanExportResult.SUCCESS
-        except Exception as exc:
-            _internal_logger.warning("AxonPush OTel exporter failed: %s", exc)
-            return SpanExportResult.FAILURE
+            except Exception as exc:
+                _log_publish_failure(exc)
+                result = SpanExportResult.FAILURE
+        return result
 
     def flush(self, timeout: Optional[float] = None) -> bool:
         """Send queued spans, waiting at most ``timeout`` seconds (5 by default).
@@ -231,7 +233,4 @@ class AxonPushSpanExporter(SpanExporter):
             self._publisher.submit(publish_kwargs)
             return
 
-        try:
-            self._client.events.publish(**publish_kwargs)
-        except Exception as exc:
-            _internal_logger.warning("AxonPush OTel exporter publish failed: %s", exc)
+        self._client.events.publish(**publish_kwargs)

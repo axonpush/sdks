@@ -1,0 +1,44 @@
+extensions:
+  file_storage:
+    directory: ${env:AXONPUSH_BUFFER_DIR}
+    fsync: true
+    recreate: true
+
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 127.0.0.1:4318
+        max_request_body_size: 67108864
+      grpc:
+        endpoint: 127.0.0.1:4317
+        max_recv_msg_size_mib: 64
+
+exporters:
+  otlp_http/axonpush:
+    # Use the axonpush URL here if no proxy in front of it answers 520 to 530.
+    endpoint: http://127.0.0.1:4319
+    timeout: 10s
+    headers:
+      X-API-Key: ${env:AXONPUSH_API_KEY}
+      # These replace the headers your app sends. Empty means not set.
+      X-Axonpush-Channel: ${env:AXONPUSH_CHANNEL_ID}
+      X-Axonpush-Environment: ${env:AXONPUSH_ENVIRONMENT}
+    retry_on_failure:
+      max_interval: 30s
+      max_elapsed_time: 24h
+    sending_queue:
+      storage: file_storage
+      # Per signal: traces and logs each get this much.
+      sizer: bytes
+      queue_size: 1000000000
+
+service:
+  extensions: [file_storage]
+  pipelines:
+    traces:
+      receivers: [otlp]
+      exporters: [otlp_http/axonpush]
+    logs:
+      receivers: [otlp]
+      exporters: [otlp_http/axonpush]

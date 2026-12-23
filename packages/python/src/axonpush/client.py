@@ -74,6 +74,11 @@ _TELEMETRY_WRITES = frozenset(
 )
 
 
+def _record_count(body: Any) -> int:
+    observations = getattr(body, "observations", None)
+    return len(observations) if isinstance(observations, list) and observations else 1
+
+
 def _op_name(op: Any) -> str:
     return str(getattr(op, "__name__", "")).rsplit(".", 1)[-1]
 
@@ -266,7 +271,7 @@ class AxonPush:
             )
         except Exception as exc:
             if self._settings.fail_open and _op_name(op) in _TELEMETRY_WRITES:
-                _log_publish_failure(exc)
+                _log_publish_failure(exc, _record_count(kwargs.get("body")))
                 return None
             raise
         parsed = getattr(response, "parsed", response)
@@ -620,7 +625,7 @@ class AsyncAxonPush:
             )
         except Exception as exc:
             if self._settings.fail_open and _op_name(op) in _TELEMETRY_WRITES:
-                _log_publish_failure(exc)
+                _log_publish_failure(exc, _record_count(kwargs.get("body")))
                 return None
             raise
         parsed = getattr(response, "parsed", response)
