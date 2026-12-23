@@ -3,18 +3,22 @@ using System.Collections.Concurrent;
 using System.Globalization;
 using System.Threading.Channels;
 using AxonPush.Events;
+using AxonPush.Internal;
 using Microsoft.Extensions.Logging;
 
 namespace AxonPush.Logging;
 
 /// <summary>
 /// <see cref="ILoggerProvider"/> that publishes log records as <c>app.log</c> events. Records are
-/// bound to the caller's Activity and request context when logged, then sent by a background
-/// sender, so logging never waits on the network.
+/// bound to the caller's Activity and request context when logged, then sent in batches by a
+/// background sender, so logging never waits on the network. Lost records are counted.
 /// </summary>
 [ProviderAlias("AxonPush")]
 public sealed class AxonPushLoggerProvider : ILoggerProvider, ISupportExternalScope
 {
+    private const int ReportIntervalMs = 10_000;
+    private const int PollMs = 10;
+    private static readonly TimeSpan CancelGrace = TimeSpan.FromMilliseconds(250);
     private static readonly AsyncLocal<bool> Sending = new();
     private readonly AxonPushClient _client;
     private readonly bool _ownsClient;
@@ -22,7 +26,13 @@ public sealed class AxonPushLoggerProvider : ILoggerProvider, ISupportExternalSc
     private readonly Channel<PublishRequest> _queue;
     private readonly ConcurrentDictionary<string, AxonPushLogger> _loggers = new(StringComparer.Ordinal);
     private readonly Task _sender;
+    private readonly CancellationTokenSource _stop = new();
     private long _pending;
+    private long _dropped;
+    private long _failed;
+    private long _reportedAt = Environment.TickCount64 - ReportIntervalMs;
+    private long _reported;
+    private int _flushing;
     private int _disposed;
     private IExternalScopeProvider? _scopes;
 
@@ -39,7 +49,11 @@ public sealed class AxonPushLoggerProvider : ILoggerProvider, ISupportExternalSc
         _options = options ?? new AxonPushLoggerOptions();
         _queue = Channel.CreateBounded<PublishRequest>(
             new BoundedChannelOptions(Math.Max(1, _options.QueueCapacity)) { FullMode = BoundedChannelFullMode.DropOldest, SingleReader = true },
-            _ => Interlocked.Decrement(ref _pending));
+            _ =>
+            {
+                Interlocked.Decrement(ref _pending);
+                Interlocked.Increment(ref _dropped);
+            });
         _sender = Task.Run(SendLoopAsync);
     }
 
@@ -47,43 +61,90 @@ public sealed class AxonPushLoggerProvider : ILoggerProvider, ISupportExternalSc
 
     public void SetScopeProvider(IExternalScopeProvider scopeProvider) => _scopes = scopeProvider;
 
+    /// <summary>Records never sent: the queue was full, or the provider was disposed first.</summary>
+    public long DroppedCount => Interlocked.Read(ref _dropped);
+
+    /// <summary>Records lost because axonpush refused them or could not be reached.</summary>
+    public long FailedCount => Interlocked.Read(ref _failed);
+
     /// <summary>Waits until every buffered record has been sent or the timeout passes.</summary>
+    /// <returns>False when records were still pending at the deadline.</returns>
     public async Task<bool> FlushAsync(TimeSpan timeout)
     {
-        var deadline = DateTime.UtcNow + timeout;
-        while (Interlocked.Read(ref _pending) > 0)
+        var deadline = Environment.TickCount64 + (long)timeout.TotalMilliseconds;
+        Interlocked.Increment(ref _flushing);
+        try
         {
-            if (DateTime.UtcNow >= deadline) return false;
-            await Task.Delay(10).ConfigureAwait(false);
+            while (Interlocked.Read(ref _pending) > 0)
+            {
+                if (Environment.TickCount64 >= deadline) return false;
+                await Task.Delay(PollMs).ConfigureAwait(false);
+            }
+            return true;
         }
-        return true;
+        finally { Interlocked.Decrement(ref _flushing); }
     }
 
     public void Dispose()
     {
         if (Interlocked.Exchange(ref _disposed, 1) == 1) return;
         _queue.Writer.TryComplete();
-        try { _sender.Wait(_options.ShutdownTimeout); }
-        catch (AggregateException) { }
+        if (!_sender.Wait(_options.ShutdownTimeout))
+        {
+            _stop.Cancel();
+            Interlocked.Add(ref _dropped, Interlocked.Read(ref _pending));
+            _sender.Wait(CancelGrace);
+        }
+        if (DroppedCount > 0 || FailedCount > 0) _client.Events.ReportLosses(FailedCount, DroppedCount, "the logger provider was disposed");
         if (_ownsClient) _client.Dispose();
     }
 
     private async Task SendLoopAsync()
     {
         Sending.Value = true;
-        await foreach (var request in _queue.Reader.ReadAllAsync().ConfigureAwait(false))
+        var batch = new List<PublishRequest>(AxonPushTransport.MaxBatchEvents);
+        while (await _queue.Reader.WaitToReadAsync().ConfigureAwait(false))
         {
-            try { await _client.Events.SendPreparedAsync(request, CancellationToken.None).ConfigureAwait(false); }
-            catch (Exception) { /* Logging must never fail the application. */ }
-            finally { Interlocked.Decrement(ref _pending); }
+            await FillAsync(batch).ConfigureAwait(false);
+            var loss = await _client.Events.SendBatchAsync(batch, _stop.Token).ConfigureAwait(false);
+            Interlocked.Add(ref _pending, -batch.Count);
+            if (!_stop.IsCancellationRequested && loss.Count > 0) Interlocked.Add(ref _failed, loss.Count);
+            if (!_stop.IsCancellationRequested) ReportLosses(loss.Reason);
+            batch.Clear();
         }
+    }
+
+    private async Task FillAsync(List<PublishRequest> batch)
+    {
+        var deadline = Environment.TickCount64 + (long)_options.FlushInterval.TotalMilliseconds;
+        while (batch.Count < AxonPushTransport.MaxBatchEvents)
+        {
+            if (_queue.Reader.TryRead(out var request))
+            {
+                batch.Add(request);
+                continue;
+            }
+            var wait = deadline - Environment.TickCount64;
+            if (wait <= 0 || Volatile.Read(ref _flushing) > 0 || Volatile.Read(ref _disposed) == 1) return;
+            await Task.Delay((int)Math.Min(wait, PollMs)).ConfigureAwait(false);
+        }
+    }
+
+    private void ReportLosses(string? reason)
+    {
+        var losses = FailedCount + DroppedCount;
+        if (losses == _reported || Environment.TickCount64 - _reportedAt < ReportIntervalMs) return;
+        _reported = losses;
+        _reportedAt = Environment.TickCount64;
+        _client.Events.ReportLosses(FailedCount, DroppedCount, reason ?? "the queue is full");
     }
 
     private void Enqueue(PublishRequest request)
     {
-        if (Volatile.Read(ref _disposed) == 1) return;
         Interlocked.Increment(ref _pending);
-        if (!_queue.Writer.TryWrite(request)) Interlocked.Decrement(ref _pending);
+        if (Volatile.Read(ref _disposed) == 0 && _queue.Writer.TryWrite(request)) return;
+        Interlocked.Decrement(ref _pending);
+        Interlocked.Increment(ref _dropped);
     }
 
     private sealed class AxonPushLogger(string category, AxonPushLoggerProvider provider) : ILogger
@@ -138,7 +199,8 @@ public sealed class AxonPushLoggerProvider : ILoggerProvider, ISupportExternalSc
             }
             catch (Exception)
             {
-                // A record that cannot be bound (for example a conflicting request identity) is dropped.
+                // For example a conflicting request identity. Logging must never fail the application.
+                Interlocked.Increment(ref provider._failed);
             }
         }
 

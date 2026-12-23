@@ -178,7 +178,9 @@ Each run and tool call is the current `Activity` while it executes, so `ILogger`
 
 ### Logging (`ILogger`)
 
-`AddAxonPush()` on `ILoggingBuilder` sends `Microsoft.Extensions.Logging` records as `app.log` events. Each record carries its level (as OTel severity), formatted message, message template, structured state, scope values and exception (`exception.type`, `exception.message`, `exception.stacktrace`). Records logged inside an `Activity` or OpenTelemetry span take its trace and span ids, so they appear on that span in the trace view. Records are buffered and sent in the background; logging never waits on the network.
+`AddAxonPush()` on `ILoggingBuilder` sends `Microsoft.Extensions.Logging` records as `app.log` events. Each record carries its level (as OTel severity), formatted message, message template, structured state, scope values and exception (`exception.type`, `exception.message`, `exception.stacktrace`). Records logged inside an `Activity` or OpenTelemetry span take its trace and span ids, so they appear on that span in the trace view. Logging never waits on the network: records are buffered and sent in the background, up to 50 per request, at most `FlushInterval` (200 ms) after they were logged.
+
+`AxonPushLoggerProvider.DroppedCount` counts records that were never delivered because the queue was full or the provider was disposed first. `FailedCount` counts records axonpush refused or could not be reached for. Disposal waits at most `ShutdownTimeout` (5 s), then cancels the request in flight and counts the rest as dropped.
 
 ```csharp
 using AxonPush.Logging;
@@ -325,7 +327,7 @@ Polly handles eligible retries within the invocation deadline. Caller cancellati
 
 By default the client treats axonpush as a soft dependency. If a publish fails after retries, the exception is logged at warning level and the call returns a failed `PublishResult` without throwing. Set `AxonPushOptions.FailOpen = false` (or env `AXONPUSH_FAIL_OPEN=false`) to surface errors to the caller. Typed control-plane calls (`Traces`, `Errors`, `Workflows`, `Workspaces` and similar) never fail open and throw `AxonPushException`.
 
-The event-model span exporter never throws into user code: a span that could not be delivered is logged and the batch is reported to the OpenTelemetry SDK as failed.
+The event-model span exporter never throws into user code: spans go out up to 50 per request, spans that could not be delivered are logged and counted in `AxonPushSpanExporter.FailedCount`, and the export is reported to the OpenTelemetry SDK as failed.
 
 ### Customer identity and request context
 

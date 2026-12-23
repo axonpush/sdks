@@ -20,7 +20,10 @@ public sealed class AxonPushLoggerOptions
     /// <summary>Records buffered for the background sender. The oldest are dropped when full.</summary>
     public int QueueCapacity { get; set; } = 2048;
 
-    /// <summary>How long disposal waits for buffered records to be sent.</summary>
+    /// <summary>How long a record may wait for others to share its request.</summary>
+    public TimeSpan FlushInterval { get; set; } = TimeSpan.FromMilliseconds(200);
+
+    /// <summary>How long disposal waits for buffered records to be sent. What is left is dropped and counted.</summary>
     public TimeSpan ShutdownTimeout { get; set; } = TimeSpan.FromSeconds(5);
 
     /// <summary>Include values from <see cref="ILogger.BeginScope{TState}"/> scopes as attributes.</summary>
