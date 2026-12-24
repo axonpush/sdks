@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Any, BinaryIO, Generator, TextIO, TypeVar, cas
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..models.event_dto_outcome import EventDTOOutcome
 from ..models.event_dto_trace_category import EventDTOTraceCategory
 from ..types import UNSET, Unset
 
@@ -47,10 +48,14 @@ class EventDTO:
         error_type (str | Unset):
         finish_reason (str | Unset):
         input_tokens (int | Unset):
+        job_name (str | Unset): Job this event is an attempt of (axonpush.job.name)
+        job_run_id (str | Unset): Shared by every attempt of one run; set when the caller can read content
         message (str | Unset): Log body, up to 4096 bytes; set on search results for log events when the caller can read
             content
         metadata (Any | Unset):
         operation_name (str | Unset):
+        outcome (EventDTOOutcome | Unset): How the work ended, when the app reported it (axonpush.outcome)
+        outcome_reason (str | Unset): Short code, or free text when the caller can read content
         output_tokens (int | Unset):
         parent_span_id (str | Unset):
         payload (Any | Unset):
@@ -100,9 +105,13 @@ class EventDTO:
     error_type: str | Unset = UNSET
     finish_reason: str | Unset = UNSET
     input_tokens: int | Unset = UNSET
+    job_name: str | Unset = UNSET
+    job_run_id: str | Unset = UNSET
     message: str | Unset = UNSET
     metadata: Any | Unset = UNSET
     operation_name: str | Unset = UNSET
+    outcome: EventDTOOutcome | Unset = UNSET
+    outcome_reason: str | Unset = UNSET
     output_tokens: int | Unset = UNSET
     parent_span_id: str | Unset = UNSET
     payload: Any | Unset = UNSET
@@ -179,11 +188,21 @@ class EventDTO:
 
         input_tokens = self.input_tokens
 
+        job_name = self.job_name
+
+        job_run_id = self.job_run_id
+
         message = self.message
 
         metadata = self.metadata
 
         operation_name = self.operation_name
+
+        outcome: str | Unset = UNSET
+        if not isinstance(self.outcome, Unset):
+            outcome = self.outcome.value
+
+        outcome_reason = self.outcome_reason
 
         output_tokens = self.output_tokens
 
@@ -278,12 +297,20 @@ class EventDTO:
             field_dict["finishReason"] = finish_reason
         if input_tokens is not UNSET:
             field_dict["inputTokens"] = input_tokens
+        if job_name is not UNSET:
+            field_dict["jobName"] = job_name
+        if job_run_id is not UNSET:
+            field_dict["jobRunId"] = job_run_id
         if message is not UNSET:
             field_dict["message"] = message
         if metadata is not UNSET:
             field_dict["metadata"] = metadata
         if operation_name is not UNSET:
             field_dict["operationName"] = operation_name
+        if outcome is not UNSET:
+            field_dict["outcome"] = outcome
+        if outcome_reason is not UNSET:
+            field_dict["outcomeReason"] = outcome_reason
         if output_tokens is not UNSET:
             field_dict["outputTokens"] = output_tokens
         if parent_span_id is not UNSET:
@@ -384,11 +411,24 @@ class EventDTO:
 
         input_tokens = d.pop("inputTokens", UNSET)
 
+        job_name = d.pop("jobName", UNSET)
+
+        job_run_id = d.pop("jobRunId", UNSET)
+
         message = d.pop("message", UNSET)
 
         metadata = d.pop("metadata", UNSET)
 
         operation_name = d.pop("operationName", UNSET)
+
+        _outcome = d.pop("outcome", UNSET)
+        outcome: EventDTOOutcome | Unset
+        if isinstance(_outcome, Unset):
+            outcome = UNSET
+        else:
+            outcome = EventDTOOutcome(_outcome)
+
+        outcome_reason = d.pop("outcomeReason", UNSET)
 
         output_tokens = d.pop("outputTokens", UNSET)
 
@@ -467,9 +507,13 @@ class EventDTO:
             error_type=error_type,
             finish_reason=finish_reason,
             input_tokens=input_tokens,
+            job_name=job_name,
+            job_run_id=job_run_id,
             message=message,
             metadata=metadata,
             operation_name=operation_name,
+            outcome=outcome,
+            outcome_reason=outcome_reason,
             output_tokens=output_tokens,
             parent_span_id=parent_span_id,
             payload=payload,

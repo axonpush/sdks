@@ -36,7 +36,8 @@ class SpendDTO:
         series (list[SpendPointDTO] | None):
         since (datetime.datetime):
         tokens (int):
-        uncosted_calls (int): Model calls with no known price; their spend is missing from the totals
+        uncosted_calls (int): Model calls that used tokens but have no known price; their spend is missing from the
+            totals
         until (datetime.datetime):
         wasted_cost_usd (float):
         wasted_tokens (int):

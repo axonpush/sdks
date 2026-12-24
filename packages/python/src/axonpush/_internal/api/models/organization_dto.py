@@ -10,10 +10,6 @@ from ..models.organization_dto_account_type import OrganizationDTOAccountType
 from ..models.organization_dto_client_count_band import OrganizationDTOClientCountBand
 from ..types import UNSET, Unset
 
-if TYPE_CHECKING:
-    from ..models.features import Features
-
-
 T = TypeVar("T", bound="OrganizationDTO")
 
 
@@ -21,14 +17,13 @@ T = TypeVar("T", bound="OrganizationDTO")
 class OrganizationDTO:
     """
     Attributes:
-        archive_lock (str):
-        archive_retention_days (int):
         created_at (str):
-        features (Features):
         hot_retention_days (int):
         name (str):
         org_id (str):
         plan (str):
+        record_id_attributes (list[str] | None): Attribute names whose values identify your own records, such as
+            application_id. Find looks these values up
         slug (str):
         subscription_status (str):
         schema (str | Unset): A URL to the JSON Schema for this object.
@@ -41,14 +36,12 @@ class OrganizationDTO:
         updated_at (str | Unset):
     """
 
-    archive_lock: str
-    archive_retention_days: int
     created_at: str
-    features: Features
     hot_retention_days: int
     name: str
     org_id: str
     plan: str
+    record_id_attributes: list[str] | None
     slug: str
     subscription_status: str
     schema: str | Unset = UNSET
@@ -61,15 +54,7 @@ class OrganizationDTO:
     updated_at: str | Unset = UNSET
 
     def to_dict(self) -> dict[str, Any]:
-        from ..models.features import Features
-
-        archive_lock = self.archive_lock
-
-        archive_retention_days = self.archive_retention_days
-
         created_at = self.created_at
-
-        features = self.features.to_dict()
 
         hot_retention_days = self.hot_retention_days
 
@@ -78,6 +63,13 @@ class OrganizationDTO:
         org_id = self.org_id
 
         plan = self.plan
+
+        record_id_attributes: list[str] | None
+        if isinstance(self.record_id_attributes, list):
+            record_id_attributes = self.record_id_attributes
+
+        else:
+            record_id_attributes = self.record_id_attributes
 
         slug = self.slug
 
@@ -107,14 +99,12 @@ class OrganizationDTO:
 
         field_dict.update(
             {
-                "archiveLock": archive_lock,
-                "archiveRetentionDays": archive_retention_days,
                 "createdAt": created_at,
-                "features": features,
                 "hotRetentionDays": hot_retention_days,
                 "name": name,
                 "orgId": org_id,
                 "plan": plan,
+                "recordIdAttributes": record_id_attributes,
                 "slug": slug,
                 "subscriptionStatus": subscription_status,
             }
@@ -140,16 +130,8 @@ class OrganizationDTO:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.features import Features
-
         d = dict(src_dict)
-        archive_lock = d.pop("archiveLock")
-
-        archive_retention_days = d.pop("archiveRetentionDays")
-
         created_at = d.pop("createdAt")
-
-        features = Features.from_dict(d.pop("features"))
 
         hot_retention_days = d.pop("hotRetentionDays")
 
@@ -158,6 +140,21 @@ class OrganizationDTO:
         org_id = d.pop("orgId")
 
         plan = d.pop("plan")
+
+        def _parse_record_id_attributes(data: object) -> list[str] | None:
+            if data is None:
+                return data
+            try:
+                if not isinstance(data, list):
+                    raise TypeError()
+                record_id_attributes_type_0 = cast(list[str], data)
+
+                return record_id_attributes_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(list[str] | None, data)
+
+        record_id_attributes = _parse_record_id_attributes(d.pop("recordIdAttributes"))
 
         slug = d.pop("slug")
 
@@ -190,14 +187,12 @@ class OrganizationDTO:
         updated_at = d.pop("updatedAt", UNSET)
 
         organization_dto = cls(
-            archive_lock=archive_lock,
-            archive_retention_days=archive_retention_days,
             created_at=created_at,
-            features=features,
             hot_retention_days=hot_retention_days,
             name=name,
             org_id=org_id,
             plan=plan,
+            record_id_attributes=record_id_attributes,
             slug=slug,
             subscription_status=subscription_status,
             schema=schema,

@@ -147,8 +147,8 @@ def sync_detailed(
         until (str | Unset): Window end (RFC3339); defaults to now
         interval (InsightsRunsInterval | Unset): Bucket size for series (default auto: at most 120
             buckets)
-        category (InsightsRunsCategory | Unset): agent (default): agent traces, where an agent or
-            model did work; all: every trace
+        category (InsightsRunsCategory | Unset): agent (default): traces with an agent, model or
+            tool call; all: every trace
         app (list[str] | None | Unset): Keep spans from any of these application ids
         app_id (list[str] | None | Unset): Same as app
         environment (list[str] | None | Unset): Keep spans from any of these environments (slug or
@@ -206,8 +206,8 @@ def sync(
         until (str | Unset): Window end (RFC3339); defaults to now
         interval (InsightsRunsInterval | Unset): Bucket size for series (default auto: at most 120
             buckets)
-        category (InsightsRunsCategory | Unset): agent (default): agent traces, where an agent or
-            model did work; all: every trace
+        category (InsightsRunsCategory | Unset): agent (default): traces with an agent, model or
+            tool call; all: every trace
         app (list[str] | None | Unset): Keep spans from any of these application ids
         app_id (list[str] | None | Unset): Same as app
         environment (list[str] | None | Unset): Keep spans from any of these environments (slug or
@@ -260,8 +260,8 @@ async def asyncio_detailed(
         until (str | Unset): Window end (RFC3339); defaults to now
         interval (InsightsRunsInterval | Unset): Bucket size for series (default auto: at most 120
             buckets)
-        category (InsightsRunsCategory | Unset): agent (default): agent traces, where an agent or
-            model did work; all: every trace
+        category (InsightsRunsCategory | Unset): agent (default): traces with an agent, model or
+            tool call; all: every trace
         app (list[str] | None | Unset): Keep spans from any of these application ids
         app_id (list[str] | None | Unset): Same as app
         environment (list[str] | None | Unset): Keep spans from any of these environments (slug or
@@ -317,8 +317,8 @@ async def asyncio(
         until (str | Unset): Window end (RFC3339); defaults to now
         interval (InsightsRunsInterval | Unset): Bucket size for series (default auto: at most 120
             buckets)
-        category (InsightsRunsCategory | Unset): agent (default): agent traces, where an agent or
-            model did work; all: every trace
+        category (InsightsRunsCategory | Unset): agent (default): traces with an agent, model or
+            tool call; all: every trace
         app (list[str] | None | Unset): Keep spans from any of these application ids
         app_id (list[str] | None | Unset): Same as app
         environment (list[str] | None | Unset): Keep spans from any of these environments (slug or

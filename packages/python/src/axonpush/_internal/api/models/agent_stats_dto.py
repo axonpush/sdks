@@ -29,7 +29,7 @@ class AgentStatsDTO:
         p_95_ms (float):
         points (list[LatencyPointDTO] | None):
         refusal_rate (float): rejected / runs, 0..1
-        rejected (int):
+        rejected (int): Runs where an agent, model or tool refused; refused HTTP requests are not included
         runs (int):
         tokens (int):
     """

@@ -18,18 +18,22 @@ class CachePointDTO:
     """
     Attributes:
         cache_read_tokens (int):
+        calls (int):
         hit_ratio (float):
         input_tokens (int):
         start (datetime.datetime):
     """
 
     cache_read_tokens: int
+    calls: int
     hit_ratio: float
     input_tokens: int
     start: datetime.datetime
 
     def to_dict(self) -> dict[str, Any]:
         cache_read_tokens = self.cache_read_tokens
+
+        calls = self.calls
 
         hit_ratio = self.hit_ratio
 
@@ -42,6 +46,7 @@ class CachePointDTO:
         field_dict.update(
             {
                 "cacheReadTokens": cache_read_tokens,
+                "calls": calls,
                 "hitRatio": hit_ratio,
                 "inputTokens": input_tokens,
                 "start": start,
@@ -55,6 +60,8 @@ class CachePointDTO:
         d = dict(src_dict)
         cache_read_tokens = d.pop("cacheReadTokens")
 
+        calls = d.pop("calls")
+
         hit_ratio = d.pop("hitRatio")
 
         input_tokens = d.pop("inputTokens")
@@ -63,6 +70,7 @@ class CachePointDTO:
 
         cache_point_dto = cls(
             cache_read_tokens=cache_read_tokens,
+            calls=calls,
             hit_ratio=hit_ratio,
             input_tokens=input_tokens,
             start=start,

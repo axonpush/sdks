@@ -9,6 +9,7 @@ from attrs import field as _attrs_field
 from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
+    from ..models.no_data_dto import NoDataDTO
     from ..models.timeseries_point_dto import TimeseriesPointDTO
 
 
@@ -20,16 +21,30 @@ class OverviewTimeseriesDTO:
     """
     Attributes:
         bucket (str):
+        no_data (list[NoDataDTO] | None): Stretches of the window in which nothing arrived. Points inside them are
+            missing, not zero.
         points (list[TimeseriesPointDTO] | None):
     """
 
     bucket: str
+    no_data: list[NoDataDTO] | None
     points: list[TimeseriesPointDTO] | None
 
     def to_dict(self) -> dict[str, Any]:
+        from ..models.no_data_dto import NoDataDTO
         from ..models.timeseries_point_dto import TimeseriesPointDTO
 
         bucket = self.bucket
+
+        no_data: list[dict[str, Any]] | None
+        if isinstance(self.no_data, list):
+            no_data = []
+            for no_data_type_0_item_data in self.no_data:
+                no_data_type_0_item = no_data_type_0_item_data.to_dict()
+                no_data.append(no_data_type_0_item)
+
+        else:
+            no_data = self.no_data
 
         points: list[dict[str, Any]] | None
         if isinstance(self.points, list):
@@ -46,6 +61,7 @@ class OverviewTimeseriesDTO:
         field_dict.update(
             {
                 "bucket": bucket,
+                "noData": no_data,
                 "points": points,
             }
         )
@@ -54,10 +70,31 @@ class OverviewTimeseriesDTO:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        from ..models.no_data_dto import NoDataDTO
         from ..models.timeseries_point_dto import TimeseriesPointDTO
 
         d = dict(src_dict)
         bucket = d.pop("bucket")
+
+        def _parse_no_data(data: object) -> list[NoDataDTO] | None:
+            if data is None:
+                return data
+            try:
+                if not isinstance(data, list):
+                    raise TypeError()
+                no_data_type_0 = []
+                _no_data_type_0 = data
+                for no_data_type_0_item_data in _no_data_type_0:
+                    no_data_type_0_item = NoDataDTO.from_dict(no_data_type_0_item_data)
+
+                    no_data_type_0.append(no_data_type_0_item)
+
+                return no_data_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(list[NoDataDTO] | None, data)
+
+        no_data = _parse_no_data(d.pop("noData"))
 
         def _parse_points(data: object) -> list[TimeseriesPointDTO] | None:
             if data is None:
@@ -83,6 +120,7 @@ class OverviewTimeseriesDTO:
 
         overview_timeseries_dto = cls(
             bucket=bucket,
+            no_data=no_data,
             points=points,
         )
 

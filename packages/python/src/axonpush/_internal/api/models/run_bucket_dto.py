@@ -22,7 +22,7 @@ class RunBucketDTO:
         p_50_ms (float):
         p_95_ms (float):
         refusal_rate (float): rejected / runs, 0..1
-        rejected (int):
+        rejected (int): Runs where an agent, model or tool refused; refused HTTP requests are not included
         runs (int):
         start (str):
         tokens (int):

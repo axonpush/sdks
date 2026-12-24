@@ -128,10 +128,13 @@ events.querySchema
 ingestRules.create
 ingestRules.delete
 ingestRules.list
+ingestRules.presets
 ingestRules.update
 insights.agent
 insights.agents
 insights.handoffs
+insights.job
+insights.jobs
 insights.models
 insights.newErrors
 insights.refusals
@@ -175,3 +178,13 @@ admin.activation
 organization.members.credentials
 organization.members.offboard
 organization.members.setApps
+
+# Answers for a person or a coding agent. The dashboard and MCP read them; Go
+# reaches them through its generated services.
+alerts.starters.list
+alerts.starters.turnOff
+alerts.starters.turnOn
+find_by_id
+home.get
+services.list
+workflows.missed

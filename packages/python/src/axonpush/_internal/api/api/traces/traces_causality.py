@@ -68,8 +68,8 @@ def sync_detailed(
 ) -> Response[CausalityOutputBody | ErrorModel]:
     """Follow caused-by and led-to links from a trace across agents, for a timeline or graph
 
-     Walks OTLP span links and nova.caused_by attributes in both directions up to depth links away. Edges
-    point from cause to effect.
+     Walks OTLP span links and reported causes in both directions up to depth links away. Edges point
+    from cause to effect.
 
     Args:
         trace_id (str):
@@ -103,8 +103,8 @@ def sync(
 ) -> CausalityOutputBody | ErrorModel | None:
     """Follow caused-by and led-to links from a trace across agents, for a timeline or graph
 
-     Walks OTLP span links and nova.caused_by attributes in both directions up to depth links away. Edges
-    point from cause to effect.
+     Walks OTLP span links and reported causes in both directions up to depth links away. Edges point
+    from cause to effect.
 
     Args:
         trace_id (str):
@@ -133,8 +133,8 @@ async def asyncio_detailed(
 ) -> Response[CausalityOutputBody | ErrorModel]:
     """Follow caused-by and led-to links from a trace across agents, for a timeline or graph
 
-     Walks OTLP span links and nova.caused_by attributes in both directions up to depth links away. Edges
-    point from cause to effect.
+     Walks OTLP span links and reported causes in both directions up to depth links away. Edges point
+    from cause to effect.
 
     Args:
         trace_id (str):
@@ -166,8 +166,8 @@ async def asyncio(
 ) -> CausalityOutputBody | ErrorModel | None:
     """Follow caused-by and led-to links from a trace across agents, for a timeline or graph
 
-     Walks OTLP span links and nova.caused_by attributes in both directions up to depth links away. Edges
-    point from cause to effect.
+     Walks OTLP span links and reported causes in both directions up to depth links away. Edges point
+    from cause to effect.
 
     Args:
         trace_id (str):

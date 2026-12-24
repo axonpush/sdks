@@ -25,6 +25,7 @@ class AlertOccurrenceDTO:
         value (float):
         baseline (float | Unset): Anomaly mode: the median of the rule's history
         message (str | Unset):
+        summary (str | Unset): The message in plain English
         zscore (float | Unset): Anomaly mode: robust deviations from the baseline
     """
 
@@ -37,6 +38,7 @@ class AlertOccurrenceDTO:
     value: float
     baseline: float | Unset = UNSET
     message: str | Unset = UNSET
+    summary: str | Unset = UNSET
     zscore: float | Unset = UNSET
 
     def to_dict(self) -> dict[str, Any]:
@@ -58,6 +60,8 @@ class AlertOccurrenceDTO:
 
         message = self.message
 
+        summary = self.summary
+
         zscore = self.zscore
 
         field_dict: dict[str, Any] = {}
@@ -77,6 +81,8 @@ class AlertOccurrenceDTO:
             field_dict["baseline"] = baseline
         if message is not UNSET:
             field_dict["message"] = message
+        if summary is not UNSET:
+            field_dict["summary"] = summary
         if zscore is not UNSET:
             field_dict["zscore"] = zscore
 
@@ -103,6 +109,8 @@ class AlertOccurrenceDTO:
 
         message = d.pop("message", UNSET)
 
+        summary = d.pop("summary", UNSET)
+
         zscore = d.pop("zscore", UNSET)
 
         alert_occurrence_dto = cls(
@@ -115,6 +123,7 @@ class AlertOccurrenceDTO:
             value=value,
             baseline=baseline,
             message=message,
+            summary=summary,
             zscore=zscore,
         )
 

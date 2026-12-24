@@ -145,8 +145,8 @@ def sync_detailed(
     5 streams per organization and 50 per process.
 
     Args:
-        search (str | Unset): Search syntax: level:error service:nova-api "timeout"; AND/OR/NOT,
-            field:value, prefix*, ranges and parentheses
+        search (str | Unset): Search syntax: level:error service:checkout-api "timeout";
+            AND/OR/NOT, field:value, prefix*, ranges and parentheses
         app_id (str | Unset): Filter by app
         channel_id (str | Unset): Filter by channel
         environment_id (str | Unset): Filter by environment id or slug
@@ -236,8 +236,8 @@ def sync(
     5 streams per organization and 50 per process.
 
     Args:
-        search (str | Unset): Search syntax: level:error service:nova-api "timeout"; AND/OR/NOT,
-            field:value, prefix*, ranges and parentheses
+        search (str | Unset): Search syntax: level:error service:checkout-api "timeout";
+            AND/OR/NOT, field:value, prefix*, ranges and parentheses
         app_id (str | Unset): Filter by app
         channel_id (str | Unset): Filter by channel
         environment_id (str | Unset): Filter by environment id or slug
@@ -322,8 +322,8 @@ async def asyncio_detailed(
     5 streams per organization and 50 per process.
 
     Args:
-        search (str | Unset): Search syntax: level:error service:nova-api "timeout"; AND/OR/NOT,
-            field:value, prefix*, ranges and parentheses
+        search (str | Unset): Search syntax: level:error service:checkout-api "timeout";
+            AND/OR/NOT, field:value, prefix*, ranges and parentheses
         app_id (str | Unset): Filter by app
         channel_id (str | Unset): Filter by channel
         environment_id (str | Unset): Filter by environment id or slug
@@ -411,8 +411,8 @@ async def asyncio(
     5 streams per organization and 50 per process.
 
     Args:
-        search (str | Unset): Search syntax: level:error service:nova-api "timeout"; AND/OR/NOT,
-            field:value, prefix*, ranges and parentheses
+        search (str | Unset): Search syntax: level:error service:checkout-api "timeout";
+            AND/OR/NOT, field:value, prefix*, ranges and parentheses
         app_id (str | Unset): Filter by app
         channel_id (str | Unset): Filter by channel
         environment_id (str | Unset): Filter by environment id or slug

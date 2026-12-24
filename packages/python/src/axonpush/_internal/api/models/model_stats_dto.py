@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Any, BinaryIO, Generator, TextIO, TypeVar, cas
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..models.model_stats_dto_pricing import ModelStatsDTOPricing
 from ..types import UNSET, Unset
 
 T = TypeVar("T", bound="ModelStatsDTO")
@@ -19,11 +20,15 @@ class ModelStatsDTO:
         cache_read_tokens (int):
         cache_write_tokens (int):
         calls (int):
-        cost (list[float] | None): Cost per bucket, oldest first
-        cost_usd (float):
+        cost (list[float] | None): Cost of the priced calls per bucket, oldest first
+        cost_usd (float | None): Cost of the priced calls; null when no call has a cost, see pricing for why
         input_tokens (int):
         model (str):
         output_tokens (int):
+        pricing (ModelStatsDTOPricing): unpriced: no known price for this model, so its cost is unknown rather than
+            zero; partial: some calls are missing from costUsd; no_usage: no call reported tokens or a cost, for example
+            because every one failed, so there is nothing to price
+        unpriced_calls (int): Calls that used tokens but have no known price
         provider (str | Unset):
     """
 
@@ -32,10 +37,12 @@ class ModelStatsDTO:
     cache_write_tokens: int
     calls: int
     cost: list[float] | None
-    cost_usd: float
+    cost_usd: float | None
     input_tokens: int
     model: str
     output_tokens: int
+    pricing: ModelStatsDTOPricing
+    unpriced_calls: int
     provider: str | Unset = UNSET
 
     def to_dict(self) -> dict[str, Any]:
@@ -54,6 +61,7 @@ class ModelStatsDTO:
         else:
             cost = self.cost
 
+        cost_usd: float | None
         cost_usd = self.cost_usd
 
         input_tokens = self.input_tokens
@@ -61,6 +69,10 @@ class ModelStatsDTO:
         model = self.model
 
         output_tokens = self.output_tokens
+
+        pricing = self.pricing.value
+
+        unpriced_calls = self.unpriced_calls
 
         provider = self.provider
 
@@ -77,6 +89,8 @@ class ModelStatsDTO:
                 "inputTokens": input_tokens,
                 "model": model,
                 "outputTokens": output_tokens,
+                "pricing": pricing,
+                "unpricedCalls": unpriced_calls,
             }
         )
         if provider is not UNSET:
@@ -110,13 +124,22 @@ class ModelStatsDTO:
 
         cost = _parse_cost(d.pop("cost"))
 
-        cost_usd = d.pop("costUsd")
+        def _parse_cost_usd(data: object) -> float | None:
+            if data is None:
+                return data
+            return cast(float | None, data)
+
+        cost_usd = _parse_cost_usd(d.pop("costUsd"))
 
         input_tokens = d.pop("inputTokens")
 
         model = d.pop("model")
 
         output_tokens = d.pop("outputTokens")
+
+        pricing = ModelStatsDTOPricing(d.pop("pricing"))
+
+        unpriced_calls = d.pop("unpricedCalls")
 
         provider = d.pop("provider", UNSET)
 
@@ -130,6 +153,8 @@ class ModelStatsDTO:
             input_tokens=input_tokens,
             model=model,
             output_tokens=output_tokens,
+            pricing=pricing,
+            unpriced_calls=unpriced_calls,
             provider=provider,
         )
 

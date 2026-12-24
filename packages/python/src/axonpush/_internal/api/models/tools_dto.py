@@ -20,11 +20,17 @@ class ToolsDTO:
     """
     Attributes:
         bucket_ms (int):
+        calls (int): Calls of every tool, also those the limit left out; failures and rejected count the same calls
+        failures (int):
+        rejected (int):
         tools (list[ToolStatsDTO] | None):
         schema (str | Unset): A URL to the JSON Schema for this object.
     """
 
     bucket_ms: int
+    calls: int
+    failures: int
+    rejected: int
     tools: list[ToolStatsDTO] | None
     schema: str | Unset = UNSET
 
@@ -32,6 +38,12 @@ class ToolsDTO:
         from ..models.tool_stats_dto import ToolStatsDTO
 
         bucket_ms = self.bucket_ms
+
+        calls = self.calls
+
+        failures = self.failures
+
+        rejected = self.rejected
 
         tools: list[dict[str, Any]] | None
         if isinstance(self.tools, list):
@@ -50,6 +62,9 @@ class ToolsDTO:
         field_dict.update(
             {
                 "bucketMs": bucket_ms,
+                "calls": calls,
+                "failures": failures,
+                "rejected": rejected,
                 "tools": tools,
             }
         )
@@ -64,6 +79,12 @@ class ToolsDTO:
 
         d = dict(src_dict)
         bucket_ms = d.pop("bucketMs")
+
+        calls = d.pop("calls")
+
+        failures = d.pop("failures")
+
+        rejected = d.pop("rejected")
 
         def _parse_tools(data: object) -> list[ToolStatsDTO] | None:
             if data is None:
@@ -89,6 +110,9 @@ class ToolsDTO:
 
         tools_dto = cls(
             bucket_ms=bucket_ms,
+            calls=calls,
+            failures=failures,
+            rejected=rejected,
             tools=tools,
             schema=schema,
         )

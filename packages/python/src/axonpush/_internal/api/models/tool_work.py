@@ -8,26 +8,36 @@ from attrs import field as _attrs_field
 
 from ..types import UNSET, Unset
 
-T = TypeVar("T", bound="Features")
+T = TypeVar("T", bound="ToolWork")
 
 
 @_attrs_define
-class Features:
+class ToolWork:
     """
     Attributes:
-        compliance (bool):
+        calls (int):
+        failed (int):
+        rejected (int):
     """
 
-    compliance: bool
+    calls: int
+    failed: int
+    rejected: int
 
     def to_dict(self) -> dict[str, Any]:
-        compliance = self.compliance
+        calls = self.calls
+
+        failed = self.failed
+
+        rejected = self.rejected
 
         field_dict: dict[str, Any] = {}
 
         field_dict.update(
             {
-                "compliance": compliance,
+                "calls": calls,
+                "failed": failed,
+                "rejected": rejected,
             }
         )
 
@@ -36,10 +46,16 @@ class Features:
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         d = dict(src_dict)
-        compliance = d.pop("compliance")
+        calls = d.pop("calls")
 
-        features = cls(
-            compliance=compliance,
+        failed = d.pop("failed")
+
+        rejected = d.pop("rejected")
+
+        tool_work = cls(
+            calls=calls,
+            failed=failed,
+            rejected=rejected,
         )
 
-        return features
+        return tool_work

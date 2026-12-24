@@ -1,12 +1,16 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import TYPE_CHECKING, Any, BinaryIO, Generator, TextIO, TypeVar
+from typing import TYPE_CHECKING, Any, BinaryIO, Generator, TextIO, TypeVar, cast
 
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
 from ..types import UNSET, Unset
+
+if TYPE_CHECKING:
+    from ..models.release_service_dto import ReleaseServiceDTO
+
 
 T = TypeVar("T", bound="ReleaseDTO")
 
@@ -21,15 +25,18 @@ class ReleaseDTO:
         crashed_sessions (int):
         crashed_users (int):
         errored_sessions (int):
-        errors (int): Error events carrying this release in the window
+        errors (int): Error events carrying this release in the window, in whole hours
+        events (int): Events carrying this release in the window, including those a filter dropped
         new_issues (int): Issues first seen in the window on this release
         release (str):
+        services (list[ReleaseServiceDTO] | None): Services that ran this release. Two services can use the same
+            version, so compare per service.
         sessions (int):
         users (int):
         adoption_pct (float | Unset): Share of all sessions in the window
         crash_free_sessions_pct (float | Unset):
         crash_free_users_pct (float | Unset):
-        first_seen (str | Unset):
+        first_seen (str | Unset): First seen in the last 45 days, also when that is before the window
         last_seen (str | Unset):
     """
 
@@ -40,8 +47,10 @@ class ReleaseDTO:
     crashed_users: int
     errored_sessions: int
     errors: int
+    events: int
     new_issues: int
     release: str
+    services: list[ReleaseServiceDTO] | None
     sessions: int
     users: int
     adoption_pct: float | Unset = UNSET
@@ -51,6 +60,8 @@ class ReleaseDTO:
     last_seen: str | Unset = UNSET
 
     def to_dict(self) -> dict[str, Any]:
+        from ..models.release_service_dto import ReleaseServiceDTO
+
         abnormal_sessions = self.abnormal_sessions
 
         agent_runs = self.agent_runs
@@ -65,9 +76,21 @@ class ReleaseDTO:
 
         errors = self.errors
 
+        events = self.events
+
         new_issues = self.new_issues
 
         release = self.release
+
+        services: list[dict[str, Any]] | None
+        if isinstance(self.services, list):
+            services = []
+            for services_type_0_item_data in self.services:
+                services_type_0_item = services_type_0_item_data.to_dict()
+                services.append(services_type_0_item)
+
+        else:
+            services = self.services
 
         sessions = self.sessions
 
@@ -94,8 +117,10 @@ class ReleaseDTO:
                 "crashedUsers": crashed_users,
                 "erroredSessions": errored_sessions,
                 "errors": errors,
+                "events": events,
                 "newIssues": new_issues,
                 "release": release,
+                "services": services,
                 "sessions": sessions,
                 "users": users,
             }
@@ -115,6 +140,8 @@ class ReleaseDTO:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        from ..models.release_service_dto import ReleaseServiceDTO
+
         d = dict(src_dict)
         abnormal_sessions = d.pop("abnormalSessions")
 
@@ -130,9 +157,33 @@ class ReleaseDTO:
 
         errors = d.pop("errors")
 
+        events = d.pop("events")
+
         new_issues = d.pop("newIssues")
 
         release = d.pop("release")
+
+        def _parse_services(data: object) -> list[ReleaseServiceDTO] | None:
+            if data is None:
+                return data
+            try:
+                if not isinstance(data, list):
+                    raise TypeError()
+                services_type_0 = []
+                _services_type_0 = data
+                for services_type_0_item_data in _services_type_0:
+                    services_type_0_item = ReleaseServiceDTO.from_dict(
+                        services_type_0_item_data
+                    )
+
+                    services_type_0.append(services_type_0_item)
+
+                return services_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(list[ReleaseServiceDTO] | None, data)
+
+        services = _parse_services(d.pop("services"))
 
         sessions = d.pop("sessions")
 
@@ -156,8 +207,10 @@ class ReleaseDTO:
             crashed_users=crashed_users,
             errored_sessions=errored_sessions,
             errors=errors,
+            events=events,
             new_issues=new_issues,
             release=release,
+            services=services,
             sessions=sessions,
             users=users,
             adoption_pct=adoption_pct,

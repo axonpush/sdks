@@ -71,7 +71,8 @@ def sync_detailed(
     environment_id: str | Unset = UNSET,
     window: ReleasesListWindow | Unset = UNSET,
 ) -> Response[ErrorModel | ListReleasesOutputBody]:
-    """List releases with session health, crash-free rates, errors, new issues and adoption
+    """List releases with the services that ran them, events, errors, new issues, session health and
+    adoption
 
     Args:
         environment_id (str | Unset): Environment slug or id
@@ -103,7 +104,8 @@ def sync(
     environment_id: str | Unset = UNSET,
     window: ReleasesListWindow | Unset = UNSET,
 ) -> ErrorModel | ListReleasesOutputBody | None:
-    """List releases with session health, crash-free rates, errors, new issues and adoption
+    """List releases with the services that ran them, events, errors, new issues, session health and
+    adoption
 
     Args:
         environment_id (str | Unset): Environment slug or id
@@ -130,7 +132,8 @@ async def asyncio_detailed(
     environment_id: str | Unset = UNSET,
     window: ReleasesListWindow | Unset = UNSET,
 ) -> Response[ErrorModel | ListReleasesOutputBody]:
-    """List releases with session health, crash-free rates, errors, new issues and adoption
+    """List releases with the services that ran them, events, errors, new issues, session health and
+    adoption
 
     Args:
         environment_id (str | Unset): Environment slug or id
@@ -160,7 +163,8 @@ async def asyncio(
     environment_id: str | Unset = UNSET,
     window: ReleasesListWindow | Unset = UNSET,
 ) -> ErrorModel | ListReleasesOutputBody | None:
-    """List releases with session health, crash-free rates, errors, new issues and adoption
+    """List releases with the services that ran them, events, errors, new issues, session health and
+    adoption
 
     Args:
         environment_id (str | Unset): Environment slug or id

@@ -14,6 +14,9 @@ alerts.delete Alerts.Delete
 alerts.list Alerts.List
 alerts.occurrences Alerts.Occurrences
 alerts.rotateSecret Alerts.RotateSecret
+alerts.starters.list Alerts.StartersList
+alerts.starters.turnOff Alerts.StartersTurnOff
+alerts.starters.turnOn Alerts.StartersTurnOn
 alerts.update Alerts.Update
 analytics.breakdown Analytics.Breakdown
 analytics.diff Analytics.Diff
@@ -90,14 +93,19 @@ events.query Events.Query
 events.queryCheck Events.QueryCheck
 events.querySchema Events.QuerySchema
 events.search Events.Search
+find_by_id Find.ByID
+home.get Home.Get
 ingest.outcomes Ingest.Outcomes
 ingestRules.create IngestRules.Create
 ingestRules.delete IngestRules.Delete
 ingestRules.list IngestRules.List
+ingestRules.presets IngestRules.Presets
 ingestRules.update IngestRules.Update
 insights.agent Insights.Agent
 insights.agents Insights.Agents
 insights.handoffs Insights.Handoffs
+insights.job Insights.Job
+insights.jobs Insights.Jobs
 insights.models Insights.Models
 insights.newErrors Insights.NewErrors
 insights.refusals Insights.Refusals
@@ -148,6 +156,7 @@ scores.list Scores.List
 scores.update Scores.Update
 search.content Search.Content
 search.parse Search.Parse
+services.list Services.List
 spans.list Spans.List
 spans.versions Spans.Versions
 spend.cache Spend.Cache
@@ -192,6 +201,7 @@ workflows.describe Workflows.Describe
 workflows.diff Workflows.Diff
 workflows.disposition Workflows.Disposition
 workflows.facts Workflows.Facts
+workflows.missed Workflows.Missed
 workflows.previewDeployment Workflows.PreviewDeployment
 workflows.proposeAction Workflows.ProposeAction
 workflows.publish Workflows.Publish

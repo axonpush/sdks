@@ -135,6 +135,7 @@ var serviceAlias = map[string]string{
 type route struct{ service, name string }
 
 var methodOverrides = map[string]route{
+	"find_by_id":                      {"Find", "ByID"},
 	"user.me.organizations":           {"Organizations", "List"},
 	"organization.invitations.create": {"Organizations", "Invite"},
 	"organization.invitations.cancel": {"Organizations", "CancelInvitation"},

@@ -42,6 +42,7 @@ class AlertRuleDTO:
         release (str | Unset):
         score_name (str | Unset):
         service (str | Unset):
+        starter (str | Unset): The starter rule this is, when it is one
         state_changed_at (str | Unset):
         tool_name (str | Unset):
         warning_threshold (float | Unset):
@@ -69,6 +70,7 @@ class AlertRuleDTO:
     release: str | Unset = UNSET
     score_name: str | Unset = UNSET
     service: str | Unset = UNSET
+    starter: str | Unset = UNSET
     state_changed_at: str | Unset = UNSET
     tool_name: str | Unset = UNSET
     warning_threshold: float | Unset = UNSET
@@ -118,6 +120,8 @@ class AlertRuleDTO:
 
         service = self.service
 
+        starter = self.starter
+
         state_changed_at = self.state_changed_at
 
         tool_name = self.tool_name
@@ -160,6 +164,8 @@ class AlertRuleDTO:
             field_dict["scoreName"] = score_name
         if service is not UNSET:
             field_dict["service"] = service
+        if starter is not UNSET:
+            field_dict["starter"] = starter
         if state_changed_at is not UNSET:
             field_dict["stateChangedAt"] = state_changed_at
         if tool_name is not UNSET:
@@ -216,6 +222,8 @@ class AlertRuleDTO:
 
         service = d.pop("service", UNSET)
 
+        starter = d.pop("starter", UNSET)
+
         state_changed_at = d.pop("stateChangedAt", UNSET)
 
         tool_name = d.pop("toolName", UNSET)
@@ -245,6 +253,7 @@ class AlertRuleDTO:
             release=release,
             score_name=score_name,
             service=service,
+            starter=starter,
             state_changed_at=state_changed_at,
             tool_name=tool_name,
             warning_threshold=warning_threshold,

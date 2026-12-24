@@ -1842,6 +1842,10 @@ public sealed record EventDTO
     public string? FinishReason { get; init; }
     [JsonPropertyName("inputTokens")]
     public long? InputTokens { get; init; }
+    [JsonPropertyName("jobName")]
+    public string? JobName { get; init; }
+    [JsonPropertyName("jobRunId")]
+    public string? JobRunId { get; init; }
     [JsonPropertyName("message")]
     public string? Message { get; init; }
     [JsonPropertyName("metadata")]
@@ -1852,6 +1856,10 @@ public sealed record EventDTO
     public string? OperationName { get; init; }
     [JsonPropertyName("orgId")]
     public string OrgId { get; init; } = default!;
+    [JsonPropertyName("outcome")]
+    public string? Outcome { get; init; }
+    [JsonPropertyName("outcomeReason")]
+    public string? OutcomeReason { get; init; }
     [JsonPropertyName("outputTokens")]
     public long? OutputTokens { get; init; }
     [JsonPropertyName("parentSpanId")]

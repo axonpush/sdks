@@ -152,8 +152,8 @@ def sync_detailed(
         since (str | Unset): Window start (RFC3339); defaults to 24h before until
         until (str | Unset): Window end (RFC3339); defaults to now
         limit (int | Unset): Max events to return (default 50, max 500)
-        search (str | Unset): Search syntax: level:error service:nova-api "timeout"; AND/OR/NOT,
-            field:value, prefix*, ranges and parentheses
+        search (str | Unset): Search syntax: level:error service:checkout-api "timeout";
+            AND/OR/NOT, field:value, prefix*, ranges and parentheses
         app_id (str | Unset): Filter by app
         channel_id (str | Unset): Filter by channel
         environment_id (str | Unset): Filter by environment id or slug
@@ -246,8 +246,8 @@ def sync(
         since (str | Unset): Window start (RFC3339); defaults to 24h before until
         until (str | Unset): Window end (RFC3339); defaults to now
         limit (int | Unset): Max events to return (default 50, max 500)
-        search (str | Unset): Search syntax: level:error service:nova-api "timeout"; AND/OR/NOT,
-            field:value, prefix*, ranges and parentheses
+        search (str | Unset): Search syntax: level:error service:checkout-api "timeout";
+            AND/OR/NOT, field:value, prefix*, ranges and parentheses
         app_id (str | Unset): Filter by app
         channel_id (str | Unset): Filter by channel
         environment_id (str | Unset): Filter by environment id or slug
@@ -335,8 +335,8 @@ async def asyncio_detailed(
         since (str | Unset): Window start (RFC3339); defaults to 24h before until
         until (str | Unset): Window end (RFC3339); defaults to now
         limit (int | Unset): Max events to return (default 50, max 500)
-        search (str | Unset): Search syntax: level:error service:nova-api "timeout"; AND/OR/NOT,
-            field:value, prefix*, ranges and parentheses
+        search (str | Unset): Search syntax: level:error service:checkout-api "timeout";
+            AND/OR/NOT, field:value, prefix*, ranges and parentheses
         app_id (str | Unset): Filter by app
         channel_id (str | Unset): Filter by channel
         environment_id (str | Unset): Filter by environment id or slug
@@ -427,8 +427,8 @@ async def asyncio(
         since (str | Unset): Window start (RFC3339); defaults to 24h before until
         until (str | Unset): Window end (RFC3339); defaults to now
         limit (int | Unset): Max events to return (default 50, max 500)
-        search (str | Unset): Search syntax: level:error service:nova-api "timeout"; AND/OR/NOT,
-            field:value, prefix*, ranges and parentheses
+        search (str | Unset): Search syntax: level:error service:checkout-api "timeout";
+            AND/OR/NOT, field:value, prefix*, ranges and parentheses
         app_id (str | Unset): Filter by app
         channel_id (str | Unset): Filter by channel
         environment_id (str | Unset): Filter by environment id or slug

@@ -24,6 +24,7 @@ class CacheModelDTO:
         input_tokens (int):
         model (str):
         provider (str):
+        uncosted_calls (int): Calls that used tokens but have no known price; their cost is unknown, not zero
         reuse_ratio (float | Unset): Cache reads per cache write token; absent when nothing was written
         savings_usd (float | Unset): What cache reads saved against full input price; absent when the price is unknown
     """
@@ -37,6 +38,7 @@ class CacheModelDTO:
     input_tokens: int
     model: str
     provider: str
+    uncosted_calls: int
     reuse_ratio: float | Unset = UNSET
     savings_usd: float | Unset = UNSET
 
@@ -59,6 +61,8 @@ class CacheModelDTO:
 
         provider = self.provider
 
+        uncosted_calls = self.uncosted_calls
+
         reuse_ratio = self.reuse_ratio
 
         savings_usd = self.savings_usd
@@ -76,6 +80,7 @@ class CacheModelDTO:
                 "inputTokens": input_tokens,
                 "model": model,
                 "provider": provider,
+                "uncostedCalls": uncosted_calls,
             }
         )
         if reuse_ratio is not UNSET:
@@ -106,6 +111,8 @@ class CacheModelDTO:
 
         provider = d.pop("provider")
 
+        uncosted_calls = d.pop("uncostedCalls")
+
         reuse_ratio = d.pop("reuseRatio", UNSET)
 
         savings_usd = d.pop("savingsUsd", UNSET)
@@ -120,6 +127,7 @@ class CacheModelDTO:
             input_tokens=input_tokens,
             model=model,
             provider=provider,
+            uncosted_calls=uncosted_calls,
             reuse_ratio=reuse_ratio,
             savings_usd=savings_usd,
         )

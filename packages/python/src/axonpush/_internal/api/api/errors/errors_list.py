@@ -8,6 +8,7 @@ from ... import errors
 from ...client import AuthenticatedClient, Client
 from ...models.error_model import ErrorModel
 from ...models.errors_list_category import ErrorsListCategory
+from ...models.errors_list_sparkline import ErrorsListSparkline
 from ...models.errors_list_status import ErrorsListStatus
 from ...models.list_errors_output_body import ListErrorsOutputBody
 from ...types import UNSET, Response, Unset
@@ -21,11 +22,13 @@ def _get_kwargs(
     category: ErrorsListCategory | Unset = UNSET,
     since: str | Unset = UNSET,
     until: str | Unset = UNSET,
+    first_seen_since: str | Unset = UNSET,
     status: ErrorsListStatus | Unset = UNSET,
     service: str | Unset = UNSET,
     assignee: str | Unset = UNSET,
     q: str | Unset = UNSET,
     limit: int | Unset = UNSET,
+    sparkline: ErrorsListSparkline | Unset = UNSET,
 ) -> dict[str, Any]:
 
     params: dict[str, Any] = {}
@@ -46,6 +49,8 @@ def _get_kwargs(
 
     params["until"] = until
 
+    params["firstSeenSince"] = first_seen_since
+
     json_status: str | Unset = UNSET
     if not isinstance(status, Unset):
         json_status = status.value
@@ -59,6 +64,12 @@ def _get_kwargs(
     params["q"] = q
 
     params["limit"] = limit
+
+    json_sparkline: str | Unset = UNSET
+    if not isinstance(sparkline, Unset):
+        json_sparkline = sparkline.value
+
+    params["sparkline"] = json_sparkline
 
     params = {k: v for k, v in params.items() if v is not UNSET and v is not None}
 
@@ -106,13 +117,18 @@ def sync_detailed(
     category: ErrorsListCategory | Unset = UNSET,
     since: str | Unset = UNSET,
     until: str | Unset = UNSET,
+    first_seen_since: str | Unset = UNSET,
     status: ErrorsListStatus | Unset = UNSET,
     service: str | Unset = UNSET,
     assignee: str | Unset = UNSET,
     q: str | Unset = UNSET,
     limit: int | Unset = UNSET,
+    sparkline: ErrorsListSparkline | Unset = UNSET,
 ) -> Response[ErrorModel | ListErrorsOutputBody]:
     """List error Issues (grouped by fingerprint) with triage state
+
+     firstSeen is when the issue first happened, whatever the window. Over MCP, long titles and messages
+    end in an ellipsis and culprit is empty: errors.get has them in full.
 
     Args:
         environment_id (str | Unset): Filter by environment id or slug
@@ -123,11 +139,15 @@ def sync_detailed(
             omitted/all includes everything. Applied before pagination.
         since (str | Unset): Window start (RFC3339); defaults to 24h before until
         until (str | Unset): Window end (RFC3339); defaults to now
+        first_seen_since (str | Unset): Keep issues that first happened at or after this time
+            (RFC3339). Applied before the limit
         status (ErrorsListStatus | Unset): Triage status filter (default unresolved)
         service (str | Unset): Filter by service (resource service.name)
         assignee (str | Unset): Filter by assignee user id
         q (str | Unset): Case-insensitive contains match on the error text
         limit (int | Unset): Max issues (default 50, max 500)
+        sparkline (ErrorsListSparkline | Unset): Occurrences per hour for each issue. Included by
+            default, except over MCP, where a week of them is most of the result.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -144,11 +164,13 @@ def sync_detailed(
         category=category,
         since=since,
         until=until,
+        first_seen_since=first_seen_since,
         status=status,
         service=service,
         assignee=assignee,
         q=q,
         limit=limit,
+        sparkline=sparkline,
     )
 
     response = client.get_httpx_client().request(
@@ -167,13 +189,18 @@ def sync(
     category: ErrorsListCategory | Unset = UNSET,
     since: str | Unset = UNSET,
     until: str | Unset = UNSET,
+    first_seen_since: str | Unset = UNSET,
     status: ErrorsListStatus | Unset = UNSET,
     service: str | Unset = UNSET,
     assignee: str | Unset = UNSET,
     q: str | Unset = UNSET,
     limit: int | Unset = UNSET,
+    sparkline: ErrorsListSparkline | Unset = UNSET,
 ) -> ErrorModel | ListErrorsOutputBody | None:
     """List error Issues (grouped by fingerprint) with triage state
+
+     firstSeen is when the issue first happened, whatever the window. Over MCP, long titles and messages
+    end in an ellipsis and culprit is empty: errors.get has them in full.
 
     Args:
         environment_id (str | Unset): Filter by environment id or slug
@@ -184,11 +211,15 @@ def sync(
             omitted/all includes everything. Applied before pagination.
         since (str | Unset): Window start (RFC3339); defaults to 24h before until
         until (str | Unset): Window end (RFC3339); defaults to now
+        first_seen_since (str | Unset): Keep issues that first happened at or after this time
+            (RFC3339). Applied before the limit
         status (ErrorsListStatus | Unset): Triage status filter (default unresolved)
         service (str | Unset): Filter by service (resource service.name)
         assignee (str | Unset): Filter by assignee user id
         q (str | Unset): Case-insensitive contains match on the error text
         limit (int | Unset): Max issues (default 50, max 500)
+        sparkline (ErrorsListSparkline | Unset): Occurrences per hour for each issue. Included by
+            default, except over MCP, where a week of them is most of the result.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -206,11 +237,13 @@ def sync(
         category=category,
         since=since,
         until=until,
+        first_seen_since=first_seen_since,
         status=status,
         service=service,
         assignee=assignee,
         q=q,
         limit=limit,
+        sparkline=sparkline,
     ).parsed
 
 
@@ -223,13 +256,18 @@ async def asyncio_detailed(
     category: ErrorsListCategory | Unset = UNSET,
     since: str | Unset = UNSET,
     until: str | Unset = UNSET,
+    first_seen_since: str | Unset = UNSET,
     status: ErrorsListStatus | Unset = UNSET,
     service: str | Unset = UNSET,
     assignee: str | Unset = UNSET,
     q: str | Unset = UNSET,
     limit: int | Unset = UNSET,
+    sparkline: ErrorsListSparkline | Unset = UNSET,
 ) -> Response[ErrorModel | ListErrorsOutputBody]:
     """List error Issues (grouped by fingerprint) with triage state
+
+     firstSeen is when the issue first happened, whatever the window. Over MCP, long titles and messages
+    end in an ellipsis and culprit is empty: errors.get has them in full.
 
     Args:
         environment_id (str | Unset): Filter by environment id or slug
@@ -240,11 +278,15 @@ async def asyncio_detailed(
             omitted/all includes everything. Applied before pagination.
         since (str | Unset): Window start (RFC3339); defaults to 24h before until
         until (str | Unset): Window end (RFC3339); defaults to now
+        first_seen_since (str | Unset): Keep issues that first happened at or after this time
+            (RFC3339). Applied before the limit
         status (ErrorsListStatus | Unset): Triage status filter (default unresolved)
         service (str | Unset): Filter by service (resource service.name)
         assignee (str | Unset): Filter by assignee user id
         q (str | Unset): Case-insensitive contains match on the error text
         limit (int | Unset): Max issues (default 50, max 500)
+        sparkline (ErrorsListSparkline | Unset): Occurrences per hour for each issue. Included by
+            default, except over MCP, where a week of them is most of the result.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -261,11 +303,13 @@ async def asyncio_detailed(
         category=category,
         since=since,
         until=until,
+        first_seen_since=first_seen_since,
         status=status,
         service=service,
         assignee=assignee,
         q=q,
         limit=limit,
+        sparkline=sparkline,
     )
 
     response = await client.get_async_httpx_client().request(**kwargs)
@@ -282,13 +326,18 @@ async def asyncio(
     category: ErrorsListCategory | Unset = UNSET,
     since: str | Unset = UNSET,
     until: str | Unset = UNSET,
+    first_seen_since: str | Unset = UNSET,
     status: ErrorsListStatus | Unset = UNSET,
     service: str | Unset = UNSET,
     assignee: str | Unset = UNSET,
     q: str | Unset = UNSET,
     limit: int | Unset = UNSET,
+    sparkline: ErrorsListSparkline | Unset = UNSET,
 ) -> ErrorModel | ListErrorsOutputBody | None:
     """List error Issues (grouped by fingerprint) with triage state
+
+     firstSeen is when the issue first happened, whatever the window. Over MCP, long titles and messages
+    end in an ellipsis and culprit is empty: errors.get has them in full.
 
     Args:
         environment_id (str | Unset): Filter by environment id or slug
@@ -299,11 +348,15 @@ async def asyncio(
             omitted/all includes everything. Applied before pagination.
         since (str | Unset): Window start (RFC3339); defaults to 24h before until
         until (str | Unset): Window end (RFC3339); defaults to now
+        first_seen_since (str | Unset): Keep issues that first happened at or after this time
+            (RFC3339). Applied before the limit
         status (ErrorsListStatus | Unset): Triage status filter (default unresolved)
         service (str | Unset): Filter by service (resource service.name)
         assignee (str | Unset): Filter by assignee user id
         q (str | Unset): Case-insensitive contains match on the error text
         limit (int | Unset): Max issues (default 50, max 500)
+        sparkline (ErrorsListSparkline | Unset): Occurrences per hour for each issue. Included by
+            default, except over MCP, where a week of them is most of the result.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -322,10 +375,12 @@ async def asyncio(
             category=category,
             since=since,
             until=until,
+            first_seen_since=first_seen_since,
             status=status,
             service=service,
             assignee=assignee,
             q=q,
             limit=limit,
+            sparkline=sparkline,
         )
     ).parsed

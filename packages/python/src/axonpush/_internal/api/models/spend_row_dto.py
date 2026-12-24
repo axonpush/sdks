@@ -19,6 +19,7 @@ class SpendRowDTO:
         cost_usd (float):
         key (str):
         tokens (int):
+        uncosted_calls (int): Calls that used tokens but have no known price; their cost is unknown, not zero
         wasted_calls (int):
         wasted_cost_usd (float):
         wasted_tokens (int):
@@ -28,6 +29,7 @@ class SpendRowDTO:
     cost_usd: float
     key: str
     tokens: int
+    uncosted_calls: int
     wasted_calls: int
     wasted_cost_usd: float
     wasted_tokens: int
@@ -40,6 +42,8 @@ class SpendRowDTO:
         key = self.key
 
         tokens = self.tokens
+
+        uncosted_calls = self.uncosted_calls
 
         wasted_calls = self.wasted_calls
 
@@ -55,6 +59,7 @@ class SpendRowDTO:
                 "costUsd": cost_usd,
                 "key": key,
                 "tokens": tokens,
+                "uncostedCalls": uncosted_calls,
                 "wastedCalls": wasted_calls,
                 "wastedCostUsd": wasted_cost_usd,
                 "wastedTokens": wasted_tokens,
@@ -74,6 +79,8 @@ class SpendRowDTO:
 
         tokens = d.pop("tokens")
 
+        uncosted_calls = d.pop("uncostedCalls")
+
         wasted_calls = d.pop("wastedCalls")
 
         wasted_cost_usd = d.pop("wastedCostUsd")
@@ -85,6 +92,7 @@ class SpendRowDTO:
             cost_usd=cost_usd,
             key=key,
             tokens=tokens,
+            uncosted_calls=uncosted_calls,
             wasted_calls=wasted_calls,
             wasted_cost_usd=wasted_cost_usd,
             wasted_tokens=wasted_tokens,

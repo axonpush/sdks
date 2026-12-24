@@ -40,6 +40,9 @@ alerts.delete
 alerts.list
 alerts.occurrences
 alerts.rotateSecret
+alerts.starters.list
+alerts.starters.turnOff
+alerts.starters.turnOn
 alerts.update
 analytics.breakdown
 analytics.diff
@@ -126,15 +129,20 @@ events.querySchema
 events.search
 featureFlags.me
 feedback.create
+find_by_id
 get-healthz
+home.get
 ingest.outcomes
 ingestRules.create
 ingestRules.delete
 ingestRules.list
+ingestRules.presets
 ingestRules.update
 insights.agent
 insights.agents
 insights.handoffs
+insights.job
+insights.jobs
 insights.models
 insights.newErrors
 insights.refusals
@@ -186,6 +194,7 @@ scores.list
 scores.update
 search.content
 search.parse
+services.list
 session.bootstrap
 spans.list
 spans.versions
@@ -235,6 +244,7 @@ workflows.describe
 workflows.diff
 workflows.disposition
 workflows.facts
+workflows.missed
 workflows.previewDeployment
 workflows.proposeAction
 workflows.publish

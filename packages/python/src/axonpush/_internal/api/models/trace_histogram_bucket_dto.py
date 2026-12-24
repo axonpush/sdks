@@ -17,12 +17,14 @@ class TraceHistogramBucketDTO:
     Attributes:
         failed (int):
         ok (int):
+        p_95_ms (float):
         rejected (int):
         start (str):
     """
 
     failed: int
     ok: int
+    p_95_ms: float
     rejected: int
     start: str
 
@@ -30,6 +32,8 @@ class TraceHistogramBucketDTO:
         failed = self.failed
 
         ok = self.ok
+
+        p_95_ms = self.p_95_ms
 
         rejected = self.rejected
 
@@ -41,6 +45,7 @@ class TraceHistogramBucketDTO:
             {
                 "failed": failed,
                 "ok": ok,
+                "p95Ms": p_95_ms,
                 "rejected": rejected,
                 "start": start,
             }
@@ -55,6 +60,8 @@ class TraceHistogramBucketDTO:
 
         ok = d.pop("ok")
 
+        p_95_ms = d.pop("p95Ms")
+
         rejected = d.pop("rejected")
 
         start = d.pop("start")
@@ -62,6 +69,7 @@ class TraceHistogramBucketDTO:
         trace_histogram_bucket_dto = cls(
             failed=failed,
             ok=ok,
+            p_95_ms=p_95_ms,
             rejected=rejected,
             start=start,
         )

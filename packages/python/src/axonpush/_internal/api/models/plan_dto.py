@@ -9,7 +9,6 @@ from attrs import field as _attrs_field
 from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
-    from ..models.features import Features
     from ..models.overage import Overage
 
 
@@ -20,13 +19,10 @@ T = TypeVar("T", bound="PlanDTO")
 class PlanDTO:
     """
     Attributes:
-        archive_days (int):
         client_logins (int | None):
         events_monthly (int | None):
-        features (Features):
         hot_days (int):
         id (str):
-        max_archive_days (int):
         name (str):
         price_annual_usd (int | None):
         price_monthly_usd (int | None):
@@ -39,13 +35,10 @@ class PlanDTO:
         overage (Overage | Unset):
     """
 
-    archive_days: int
     client_logins: int | None
     events_monthly: int | None
-    features: Features
     hot_days: int
     id: str
-    max_archive_days: int
     name: str
     price_annual_usd: int | None
     price_monthly_usd: int | None
@@ -58,10 +51,7 @@ class PlanDTO:
     overage: Overage | Unset = UNSET
 
     def to_dict(self) -> dict[str, Any]:
-        from ..models.features import Features
         from ..models.overage import Overage
-
-        archive_days = self.archive_days
 
         client_logins: int | None
         client_logins = self.client_logins
@@ -69,13 +59,9 @@ class PlanDTO:
         events_monthly: int | None
         events_monthly = self.events_monthly
 
-        features = self.features.to_dict()
-
         hot_days = self.hot_days
 
         id = self.id
-
-        max_archive_days = self.max_archive_days
 
         name = self.name
 
@@ -114,13 +100,10 @@ class PlanDTO:
 
         field_dict.update(
             {
-                "archiveDays": archive_days,
                 "clientLogins": client_logins,
                 "eventsMonthly": events_monthly,
-                "features": features,
                 "hotDays": hot_days,
                 "id": id,
-                "maxArchiveDays": max_archive_days,
                 "name": name,
                 "priceAnnualUsd": price_annual_usd,
                 "priceMonthlyUsd": price_monthly_usd,
@@ -140,11 +123,9 @@ class PlanDTO:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.features import Features
         from ..models.overage import Overage
 
         d = dict(src_dict)
-        archive_days = d.pop("archiveDays")
 
         def _parse_client_logins(data: object) -> int | None:
             if data is None:
@@ -160,13 +141,9 @@ class PlanDTO:
 
         events_monthly = _parse_events_monthly(d.pop("eventsMonthly"))
 
-        features = Features.from_dict(d.pop("features"))
-
         hot_days = d.pop("hotDays")
 
         id = d.pop("id")
-
-        max_archive_days = d.pop("maxArchiveDays")
 
         name = d.pop("name")
 
@@ -231,13 +208,10 @@ class PlanDTO:
             overage = Overage.from_dict(_overage)
 
         plan_dto = cls(
-            archive_days=archive_days,
             client_logins=client_logins,
             events_monthly=events_monthly,
-            features=features,
             hot_days=hot_days,
             id=id,
-            max_archive_days=max_archive_days,
             name=name,
             price_annual_usd=price_annual_usd,
             price_monthly_usd=price_monthly_usd,

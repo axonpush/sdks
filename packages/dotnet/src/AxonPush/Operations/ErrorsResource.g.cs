@@ -12,7 +12,7 @@ public sealed class ErrorsResource
     internal ErrorsResource(AxonPushTransport transport) => _transport = transport;
 
     /// <summary>List error Issues (grouped by fingerprint) with triage state.</summary>
-    public Task<ListErrorsOutputBody?> ListAsync(string? environmentId = null, string? environment = null, string? appId = null, string? category = null, string? since = null, string? until = null, string? status = null, string? service = null, string? assignee = null, string? q = null, long? limit = null, CancellationToken cancellationToken = default)
+    public Task<ListErrorsOutputBody?> ListAsync(string? environmentId = null, string? environment = null, string? appId = null, string? category = null, string? since = null, string? until = null, string? firstSeenSince = null, string? status = null, string? service = null, string? assignee = null, string? q = null, long? limit = null, string? sparkline = null, CancellationToken cancellationToken = default)
     {
         var path = $"errors";
         path = AddQuery(path, "environmentId", environmentId);
@@ -21,11 +21,13 @@ public sealed class ErrorsResource
         path = AddQuery(path, "category", category);
         path = AddQuery(path, "since", since);
         path = AddQuery(path, "until", until);
+        path = AddQuery(path, "firstSeenSince", firstSeenSince);
         path = AddQuery(path, "status", status);
         path = AddQuery(path, "service", service);
         path = AddQuery(path, "assignee", assignee);
         path = AddQuery(path, "q", q);
         path = AddQuery(path, "limit", limit);
+        path = AddQuery(path, "sparkline", sparkline);
         return _transport.SendAsync<ListErrorsOutputBody>(HttpMethod.Get, path, null, cancellationToken);
     }
 

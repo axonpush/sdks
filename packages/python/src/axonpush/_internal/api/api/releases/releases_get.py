@@ -8,6 +8,7 @@ from ... import errors
 from ...client import AuthenticatedClient, Client
 from ...models.error_model import ErrorModel
 from ...models.release_detail_dto import ReleaseDetailDTO
+from ...models.releases_get_agent_runs import ReleasesGetAgentRuns
 from ...models.releases_get_window import ReleasesGetWindow
 from ...types import UNSET, Response, Unset
 
@@ -15,11 +16,21 @@ from ...types import UNSET, Response, Unset
 def _get_kwargs(
     release: str,
     *,
+    app: str | Unset = UNSET,
+    agent_runs: ReleasesGetAgentRuns | Unset = UNSET,
     environment_id: str | Unset = UNSET,
     window: ReleasesGetWindow | Unset = UNSET,
 ) -> dict[str, Any]:
 
     params: dict[str, Any] = {}
+
+    params["app"] = app
+
+    json_agent_runs: str | Unset = UNSET
+    if not isinstance(agent_runs, Unset):
+        json_agent_runs = agent_runs.value
+
+    params["agentRuns"] = json_agent_runs
 
     params["environmentId"] = environment_id
 
@@ -72,13 +83,19 @@ def sync_detailed(
     release: str,
     *,
     client: AuthenticatedClient | Client,
+    app: str | Unset = UNSET,
+    agent_runs: ReleasesGetAgentRuns | Unset = UNSET,
     environment_id: str | Unset = UNSET,
     window: ReleasesGetWindow | Unset = UNSET,
 ) -> Response[ErrorModel | ReleaseDetailDTO]:
-    """Get one release's hourly session health and summary
+    """Get one release's summary, hourly session health and p95 per service beside the release before it
 
     Args:
         release (str):
+        app (str | Unset): App id
+        agent_runs (ReleasesGetAgentRuns | Unset): Agent runs and agents of the release, counted
+            by reading every span of the window. Included by default; leave them out when only
+            services are compared
         environment_id (str | Unset): Environment slug or id
         window (ReleasesGetWindow | Unset): Look-back window (default 7d)
 
@@ -92,6 +109,8 @@ def sync_detailed(
 
     kwargs = _get_kwargs(
         release=release,
+        app=app,
+        agent_runs=agent_runs,
         environment_id=environment_id,
         window=window,
     )
@@ -107,13 +126,19 @@ def sync(
     release: str,
     *,
     client: AuthenticatedClient | Client,
+    app: str | Unset = UNSET,
+    agent_runs: ReleasesGetAgentRuns | Unset = UNSET,
     environment_id: str | Unset = UNSET,
     window: ReleasesGetWindow | Unset = UNSET,
 ) -> ErrorModel | ReleaseDetailDTO | None:
-    """Get one release's hourly session health and summary
+    """Get one release's summary, hourly session health and p95 per service beside the release before it
 
     Args:
         release (str):
+        app (str | Unset): App id
+        agent_runs (ReleasesGetAgentRuns | Unset): Agent runs and agents of the release, counted
+            by reading every span of the window. Included by default; leave them out when only
+            services are compared
         environment_id (str | Unset): Environment slug or id
         window (ReleasesGetWindow | Unset): Look-back window (default 7d)
 
@@ -128,6 +153,8 @@ def sync(
     return sync_detailed(
         release=release,
         client=client,
+        app=app,
+        agent_runs=agent_runs,
         environment_id=environment_id,
         window=window,
     ).parsed
@@ -137,13 +164,19 @@ async def asyncio_detailed(
     release: str,
     *,
     client: AuthenticatedClient | Client,
+    app: str | Unset = UNSET,
+    agent_runs: ReleasesGetAgentRuns | Unset = UNSET,
     environment_id: str | Unset = UNSET,
     window: ReleasesGetWindow | Unset = UNSET,
 ) -> Response[ErrorModel | ReleaseDetailDTO]:
-    """Get one release's hourly session health and summary
+    """Get one release's summary, hourly session health and p95 per service beside the release before it
 
     Args:
         release (str):
+        app (str | Unset): App id
+        agent_runs (ReleasesGetAgentRuns | Unset): Agent runs and agents of the release, counted
+            by reading every span of the window. Included by default; leave them out when only
+            services are compared
         environment_id (str | Unset): Environment slug or id
         window (ReleasesGetWindow | Unset): Look-back window (default 7d)
 
@@ -157,6 +190,8 @@ async def asyncio_detailed(
 
     kwargs = _get_kwargs(
         release=release,
+        app=app,
+        agent_runs=agent_runs,
         environment_id=environment_id,
         window=window,
     )
@@ -170,13 +205,19 @@ async def asyncio(
     release: str,
     *,
     client: AuthenticatedClient | Client,
+    app: str | Unset = UNSET,
+    agent_runs: ReleasesGetAgentRuns | Unset = UNSET,
     environment_id: str | Unset = UNSET,
     window: ReleasesGetWindow | Unset = UNSET,
 ) -> ErrorModel | ReleaseDetailDTO | None:
-    """Get one release's hourly session health and summary
+    """Get one release's summary, hourly session health and p95 per service beside the release before it
 
     Args:
         release (str):
+        app (str | Unset): App id
+        agent_runs (ReleasesGetAgentRuns | Unset): Agent runs and agents of the release, counted
+            by reading every span of the window. Included by default; leave them out when only
+            services are compared
         environment_id (str | Unset): Environment slug or id
         window (ReleasesGetWindow | Unset): Look-back window (default 7d)
 
@@ -192,6 +233,8 @@ async def asyncio(
         await asyncio_detailed(
             release=release,
             client=client,
+            app=app,
+            agent_runs=agent_runs,
             environment_id=environment_id,
             window=window,
         )

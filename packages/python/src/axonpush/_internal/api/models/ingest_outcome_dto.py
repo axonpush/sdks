@@ -16,18 +16,24 @@ class IngestOutcomeDTO:
     """
     Attributes:
         category (str):
+        lost (bool): True when data went missing that the sender meant to keep. False for accepted data, for what a
+            filter, sampling or a hook removed on purpose, for kinds of data axonpush does not store, and for requests the
+            sender was told to repeat
         quantity (int):
         reason (str):
         source (str): sdk (client reports) | server (ingestion)
     """
 
     category: str
+    lost: bool
     quantity: int
     reason: str
     source: str
 
     def to_dict(self) -> dict[str, Any]:
         category = self.category
+
+        lost = self.lost
 
         quantity = self.quantity
 
@@ -40,6 +46,7 @@ class IngestOutcomeDTO:
         field_dict.update(
             {
                 "category": category,
+                "lost": lost,
                 "quantity": quantity,
                 "reason": reason,
                 "source": source,
@@ -53,6 +60,8 @@ class IngestOutcomeDTO:
         d = dict(src_dict)
         category = d.pop("category")
 
+        lost = d.pop("lost")
+
         quantity = d.pop("quantity")
 
         reason = d.pop("reason")
@@ -61,6 +70,7 @@ class IngestOutcomeDTO:
 
         ingest_outcome_dto = cls(
             category=category,
+            lost=lost,
             quantity=quantity,
             reason=reason,
             source=source,

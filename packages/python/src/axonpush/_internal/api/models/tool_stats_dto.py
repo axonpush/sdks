@@ -20,7 +20,7 @@ class ToolStatsDTO:
         failures (int):
         p_50_ms (float):
         p_95_ms (float):
-        rejected (int):
+        rejected (int): Calls the tool refused; refused HTTP requests are not included
         tool (str):
         trend (list[int] | None): Failures per bucket, oldest first
         last_error (str | Unset):

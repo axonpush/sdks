@@ -16,7 +16,8 @@ T = TypeVar("T", bound="RelatedTrace")
 class RelatedTrace:
     """
     Attributes:
-        link_kind (str): nova.link.kind (caused_by, reply_to, job_origin, inbound_client) or link
+        link_kind (str): Reported kind of the link, such as caused_by, reply_to, job_origin or inbound_client; link when
+            none was reported
         started_at (str):
         status (RelatedTraceStatus):
         title (str): The related trace's root span name

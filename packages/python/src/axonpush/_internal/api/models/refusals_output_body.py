@@ -19,17 +19,25 @@ T = TypeVar("T", bound="RefusalsOutputBody")
 class RefusalsOutputBody:
     """
     Attributes:
+        http_refusals (int): HTTP requests answered 401, 403 or 429 in the same window, which total leaves out
+        note (str): What total leaves out
         reasons (list[RefusalReasonDTO] | None):
-        total (int):
+        total (int): Refusals by agents, models and tools; refused HTTP requests are counted apart
         schema (str | Unset): A URL to the JSON Schema for this object.
     """
 
+    http_refusals: int
+    note: str
     reasons: list[RefusalReasonDTO] | None
     total: int
     schema: str | Unset = UNSET
 
     def to_dict(self) -> dict[str, Any]:
         from ..models.refusal_reason_dto import RefusalReasonDTO
+
+        http_refusals = self.http_refusals
+
+        note = self.note
 
         reasons: list[dict[str, Any]] | None
         if isinstance(self.reasons, list):
@@ -49,6 +57,8 @@ class RefusalsOutputBody:
 
         field_dict.update(
             {
+                "httpRefusals": http_refusals,
+                "note": note,
                 "reasons": reasons,
                 "total": total,
             }
@@ -63,6 +73,9 @@ class RefusalsOutputBody:
         from ..models.refusal_reason_dto import RefusalReasonDTO
 
         d = dict(src_dict)
+        http_refusals = d.pop("httpRefusals")
+
+        note = d.pop("note")
 
         def _parse_reasons(data: object) -> list[RefusalReasonDTO] | None:
             if data is None:
@@ -91,6 +104,8 @@ class RefusalsOutputBody:
         schema = d.pop("$schema", UNSET)
 
         refusals_output_body = cls(
+            http_refusals=http_refusals,
+            note=note,
             reasons=reasons,
             total=total,
             schema=schema,

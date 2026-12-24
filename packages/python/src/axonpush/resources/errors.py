@@ -2,7 +2,7 @@
 """Errors resource — issue triage and error-event drilldown. ``/errors``."""
 
 from __future__ import annotations
-from axonpush._internal.api.models import ErrorsListCategory, ErrorsListStatus
+from axonpush._internal.api.models import ErrorsListCategory, ErrorsListSparkline, ErrorsListStatus
 from typing import TYPE_CHECKING, Any, Dict, List
 from axonpush._internal.api.api.errors import (
     errors_events as _events_op,
@@ -81,6 +81,8 @@ class Errors:
         environment: str | None = None,
         app_id: str | None = None,
         category: ErrorsListCategory | None | str = None,
+        first_seen_since: str | None = None,
+        sparkline: ErrorsListSparkline | None | str = None,
     ) -> List[ErrorIssueDTO] | None:
         """List error issues (envelope unwrapped). ``GET /errors``"""
         kwargs = _list_kwargs(
@@ -105,11 +107,13 @@ class Errors:
                     "category": ErrorsListCategory(category) if category is not None else None,
                     "since": since if since is not None else None,
                     "until": until if until is not None else None,
+                    "first_seen_since": first_seen_since if first_seen_since is not None else None,
                     "status": ErrorsListStatus(status) if status is not None else None,
                     "service": service if service is not None else None,
                     "assignee": assignee if assignee is not None else None,
                     "q": q if q is not None else None,
                     "limit": limit if limit is not None else None,
+                    "sparkline": ErrorsListSparkline(sparkline) if sparkline is not None else None,
                 }.items()
                 if v is not None
             },
@@ -208,6 +212,8 @@ class AsyncErrors:
         environment: str | None = None,
         app_id: str | None = None,
         category: ErrorsListCategory | None | str = None,
+        first_seen_since: str | None = None,
+        sparkline: ErrorsListSparkline | None | str = None,
     ) -> List[ErrorIssueDTO] | None:
         """List error issues (envelope unwrapped). ``GET /errors``"""
         kwargs = _list_kwargs(
@@ -232,11 +238,13 @@ class AsyncErrors:
                     "category": ErrorsListCategory(category) if category is not None else None,
                     "since": since if since is not None else None,
                     "until": until if until is not None else None,
+                    "first_seen_since": first_seen_since if first_seen_since is not None else None,
                     "status": ErrorsListStatus(status) if status is not None else None,
                     "service": service if service is not None else None,
                     "assignee": assignee if assignee is not None else None,
                     "q": q if q is not None else None,
                     "limit": limit if limit is not None else None,
+                    "sparkline": ErrorsListSparkline(sparkline) if sparkline is not None else None,
                 }.items()
                 if v is not None
             },

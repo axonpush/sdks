@@ -19,7 +19,7 @@ class TraceSummaryDTO:
         activity_class (str):
         agents (list[str] | None): Every agent with a span in the trace, by name else id
         category (TraceSummaryDTOCategory): agent when any span is agent work (GenAI, model, agent or MCP tool, or
-            nova.trace.category=agent); otherwise application
+            axonpush.trace.category=agent); otherwise application
         client_name (str):
         client_version (str):
         conversation_id (str):
@@ -41,8 +41,8 @@ class TraceSummaryDTO:
         output_preview (str): Up to 200 characters of the root tool result or the last model output; empty without
             content access
         providers (list[str] | None):
-        rejected_count (int): Agent refusals: nova.outcome=rejected on work that is not an HTTP request, or a model
-            refusal or content filter stop
+        rejected_count (int): Agent refusals: a rejected outcome on work that is not an HTTP request, or a model refusal
+            or content filter stop
         release (str):
         root_kind (str): Semantic kind of the root span
         root_span_name (str):

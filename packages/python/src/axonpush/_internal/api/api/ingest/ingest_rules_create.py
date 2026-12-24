@@ -68,9 +68,9 @@ def sync_detailed(
 ) -> Response[ErrorModel | IngestRuleDTO]:
     """Drop or sample matching telemetry before it is stored
 
-     The first matching rule, oldest first, decides. Errors are always stored. A dropped event is lost
-    for good and is answered as accepted. A sample rule keeps or drops a trace's matching events
-    together. Changes apply within 15 seconds.
+     The first matching rule, oldest first, decides. Errors, degraded and refused work, and attempts of a
+    named job are always stored. A dropped event is lost for good and is answered as accepted. A sample
+    rule keeps or drops a trace's matching events together. Changes apply within 15 seconds.
 
     Args:
         app_id (str):
@@ -104,9 +104,9 @@ def sync(
 ) -> ErrorModel | IngestRuleDTO | None:
     """Drop or sample matching telemetry before it is stored
 
-     The first matching rule, oldest first, decides. Errors are always stored. A dropped event is lost
-    for good and is answered as accepted. A sample rule keeps or drops a trace's matching events
-    together. Changes apply within 15 seconds.
+     The first matching rule, oldest first, decides. Errors, degraded and refused work, and attempts of a
+    named job are always stored. A dropped event is lost for good and is answered as accepted. A sample
+    rule keeps or drops a trace's matching events together. Changes apply within 15 seconds.
 
     Args:
         app_id (str):
@@ -135,9 +135,9 @@ async def asyncio_detailed(
 ) -> Response[ErrorModel | IngestRuleDTO]:
     """Drop or sample matching telemetry before it is stored
 
-     The first matching rule, oldest first, decides. Errors are always stored. A dropped event is lost
-    for good and is answered as accepted. A sample rule keeps or drops a trace's matching events
-    together. Changes apply within 15 seconds.
+     The first matching rule, oldest first, decides. Errors, degraded and refused work, and attempts of a
+    named job are always stored. A dropped event is lost for good and is answered as accepted. A sample
+    rule keeps or drops a trace's matching events together. Changes apply within 15 seconds.
 
     Args:
         app_id (str):
@@ -169,9 +169,9 @@ async def asyncio(
 ) -> ErrorModel | IngestRuleDTO | None:
     """Drop or sample matching telemetry before it is stored
 
-     The first matching rule, oldest first, decides. Errors are always stored. A dropped event is lost
-    for good and is answered as accepted. A sample rule keeps or drops a trace's matching events
-    together. Changes apply within 15 seconds.
+     The first matching rule, oldest first, decides. Errors, degraded and refused work, and attempts of a
+    named job are always stored. A dropped event is lost for good and is answered as accepted. A sample
+    rule keeps or drops a trace's matching events together. Changes apply within 15 seconds.
 
     Args:
         app_id (str):

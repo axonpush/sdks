@@ -23,13 +23,13 @@ class ErrorIssueDTO:
         culprit (str):
         error_type (str):
         fingerprint (str):
-        first_seen (str):
+        first_seen (str): When the issue first happened, even before the window or after its first events expired
         last_seen (str):
         message (str):
         operation (str):
         regressed (bool):
         service_name (str):
-        sparkline (list[IssueBucketDTO] | None):
+        sparkline (list[IssueBucketDTO] | None): Occurrences per hour; empty when left out
         title (str):
         trace_count (int):
         user_count (int):

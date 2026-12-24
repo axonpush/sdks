@@ -1467,6 +1467,9 @@ export type AgentStatsDto = {
      * rejected / runs, 0..1
      */
     refusalRate: number;
+    /**
+     * Runs where an agent, model or tool refused; refused HTTP requests are not included
+     */
     rejected: number;
     runs: number;
     tokens: number;
@@ -1495,6 +1498,9 @@ export type AgentVersionDto = {
      * rejected / runs, 0..1
      */
     refusalRate: number;
+    /**
+     * Runs where an agent, model or tool refused; refused HTTP requests are not included
+     */
     rejected: number;
     runs: number;
     tokens: number;
@@ -1525,6 +1531,10 @@ export type AlertOccurrenceDto = {
     metric: string;
     occurrenceId: string;
     state: string;
+    /**
+     * The message in plain English
+     */
+    summary?: string;
     threshold: number;
     value: number;
     /**
@@ -1562,6 +1572,10 @@ export type AlertRuleDto = {
     release?: string;
     scoreName?: string;
     service?: string;
+    /**
+     * The starter rule this is, when it is one
+     */
+    starter?: string;
     state: 'ok' | 'warning' | 'critical' | 'no_data';
     stateChangedAt?: string;
     threshold: number;
@@ -1626,6 +1640,25 @@ export type AttachmentDto = {
     size: number;
     spanId?: string;
     traceId?: string;
+};
+
+export type Attention = {
+    appId?: string;
+    /**
+     * Commitments missed, runs failed in a row, services silent, times the issue happened or items lost
+     */
+    count: number;
+    environmentId?: string;
+    kind: 'services_silent' | 'missed_commitment' | 'alert' | 'job_failing' | 'service_silent' | 'telemetry_lost' | 'new_issue';
+    open: Open;
+    reason?: string;
+    service?: string;
+    severity: 'critical' | 'warning';
+    /**
+     * Since when; for lost telemetry, the start of the first day counted
+     */
+    since?: string;
+    title: string;
 };
 
 export type AuditCapability = {
@@ -1789,10 +1822,15 @@ export type CacheModelDto = {
      * What cache reads saved against full input price; absent when the price is unknown
      */
     savingsUsd?: number;
+    /**
+     * Calls that used tokens but have no known price; their cost is unknown, not zero
+     */
+    uncostedCalls: number;
 };
 
 export type CachePointDto = {
     cacheReadTokens: number;
+    calls: number;
     hitRatio: number;
     inputTokens: number;
     start: string;
@@ -2328,11 +2366,14 @@ export type CreateInputBody2 = {
      * Remove the warning threshold (update only)
      */
     clearWarning?: boolean;
+    /**
+     * Email address or webhook URL; owner with destinationType email writes to the organisation's current owner
+     */
     destination: string;
     destinationType: 'email' | 'webhook';
     enabled?: boolean;
     environmentId?: string;
-    metric: 'error_count' | 'error_rate' | 'latency_ms' | 'cost_usd' | 'lifecycle_open' | 'outcome_failed' | 'crash_free_rate' | 'tokens' | 'tool_failure_rate' | 'refusal_rate' | 'score';
+    metric: 'error_count' | 'error_rate' | 'latency_ms' | 'cost_usd' | 'lifecycle_open' | 'outcome_failed' | 'crash_free_rate' | 'tokens' | 'tool_failure_rate' | 'refusal_rate' | 'score' | 'last_seen_age' | 'job_failures_in_a_row' | 'new_issue_count' | 'event_count';
     mode?: 'threshold' | 'anomaly';
     model?: string;
     /**
@@ -2354,7 +2395,7 @@ export type CreateInputBody2 = {
      */
     service?: string;
     /**
-     * The critical threshold; rates (error_rate, tool_failure_rate, refusal_rate, crash_free_rate) are percentages from 0 to 100; in anomaly mode, the number of robust standard deviations
+     * The critical threshold; last_seen_age is in minutes; job_failures_in_a_row in runs; event_count in events per hour; rates (error_rate, tool_failure_rate, refusal_rate, crash_free_rate) are percentages from 0 to 100; in anomaly mode, the number of robust standard deviations
      */
     threshold: number;
     /**
@@ -2472,6 +2513,10 @@ export type CreateOutputBody = {
     release?: string;
     scoreName?: string;
     service?: string;
+    /**
+     * The starter rule this is, when it is one
+     */
+    starter?: string;
     state: 'ok' | 'warning' | 'critical' | 'no_data';
     stateChangedAt?: string;
     threshold: number;
@@ -3679,6 +3724,17 @@ export type EnvironmentDto = {
     updatedAt?: string;
 };
 
+export type EnvironmentView = {
+    /**
+     * Why this one: requested by the caller, marked production, or the only one the API key may read
+     */
+    chosen: 'requested' | 'production' | 'key' | 'all';
+    id?: string;
+    isProduction: boolean;
+    name?: string;
+    slug?: string;
+};
+
 export type EraseEvidenceOutputBody = {
     /**
      * A URL to the JSON Schema for this object.
@@ -3743,12 +3799,18 @@ export type ErrorIssueDto = {
     culprit: string;
     errorType: string;
     fingerprint: string;
+    /**
+     * When the issue first happened, even before the window or after its first events expired
+     */
     firstSeen: string;
     lastSeen: string;
     message: string;
     operation: string;
     regressed: boolean;
     serviceName: string;
+    /**
+     * Occurrences per hour; empty when left out
+     */
     sparkline: Array<IssueBucketDto> | null;
     /**
      * Triage status; omitted for client members
@@ -3868,6 +3930,14 @@ export type EventDto = {
     finishReason?: string;
     inputTokens?: number;
     /**
+     * Job this event is an attempt of (axonpush.job.name)
+     */
+    jobName?: string;
+    /**
+     * Shared by every attempt of one run; set when the caller can read content
+     */
+    jobRunId?: string;
+    /**
      * Log body, up to 4096 bytes; set on search results for log events when the caller can read content
      */
     message?: string;
@@ -3875,6 +3945,14 @@ export type EventDto = {
     occurredAt: string;
     operationName?: string;
     orgId: string;
+    /**
+     * How the work ended, when the app reported it (axonpush.outcome)
+     */
+    outcome?: 'succeeded' | 'degraded' | 'skipped' | 'waiting' | 'cancelled' | 'rejected' | 'failed';
+    /**
+     * Short code, or free text when the caller can read content
+     */
+    outcomeReason?: string;
     outputTokens?: number;
     parentSpanId?: string;
     payload?: unknown;
@@ -4078,10 +4156,6 @@ export type FeatureFlags = {
     sentryIngest: boolean;
 };
 
-export type Features = {
-    compliance: boolean;
-};
-
 export type FeedbackDto = {
     category?: string;
     context?: unknown;
@@ -4094,6 +4168,18 @@ export type FeedbackDto = {
     reviewedBy?: string;
     status: string;
     userId?: string;
+};
+
+export type FindOutputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    items: Array<Item> | null;
+    /**
+     * Present when more items follow
+     */
+    nextCursor?: string;
 };
 
 export type GetOrgOutputBody = {
@@ -4232,6 +4318,45 @@ export type HeatmapOutputBody = {
     timeBuckets: Array<string> | null;
 };
 
+export type Home = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    /**
+     * What needs someone, worst first. Empty means nothing does, as far as hidden and unavailable allow
+     */
+    attention: Array<Attention> | null;
+    /**
+     * Rows before the list was cut to the first 30
+     */
+    attentionTotal: number;
+    environment: EnvironmentView;
+    /**
+     * Parts left out because you may not see them
+     */
+    hidden: Array<'environments' | 'services' | 'commitments' | 'issues' | 'alerts' | 'loss' | 'release' | 'work' | 'traffic'> | null;
+    /**
+     * When data last arrived from any service in scope, in the last 30 days. Omitted when none did, or when services are hidden
+     */
+    lastDataAt?: string;
+    /**
+     * The newest release still running. Omitted when no service names its release
+     */
+    release?: ReleaseView;
+    since: string;
+    traffic?: Traffic;
+    /**
+     * Parts that could not be read completely this time. Do not conclude that all is well while one is listed
+     */
+    unavailable: Array<'environments' | 'services' | 'commitments' | 'issues' | 'alerts' | 'loss' | 'release' | 'work' | 'traffic'> | null;
+    until: string;
+    /**
+     * Omitted when there were no jobs, tool calls or model calls
+     */
+    work?: Work;
+};
+
 export type IdentifyInputBody = {
     /**
      * A URL to the JSON Schema for this object.
@@ -4273,6 +4398,10 @@ export type IngestCategoryTotalDto = {
 
 export type IngestOutcomeDto = {
     category: string;
+    /**
+     * True when data went missing that the sender meant to keep. False for accepted data, for what a filter, sampling or a hook removed on purpose, for kinds of data axonpush does not store, and for requests the sender was told to repeat
+     */
+    lost: boolean;
     quantity: number;
     reason: string;
     /**
@@ -4309,6 +4438,24 @@ export type IngestRuleDto = {
     match: RuleMatch;
     name: string;
     updatedAt: string;
+};
+
+export type IngestRulePresetDto = {
+    description: string;
+    /**
+     * True when an enabled rule of this app uses the preset
+     */
+    enabled: boolean;
+    estimate: PresetEstimate;
+    /**
+     * Create a rule with match.preset set to this to turn the preset on
+     */
+    id: 'health_checks' | 'http_client_info';
+    name: string;
+    /**
+     * The app's rule that uses the preset, if there is one
+     */
+    ruleId?: string;
 };
 
 export type IngestRulesOutputBody = {
@@ -4400,6 +4547,183 @@ export type IssueTriageDto = {
     resolvedInRelease?: string;
     snoozeUntil?: string;
     status: string;
+};
+
+export type Item = {
+    agentName?: string;
+    appId?: string;
+    at: string;
+    caseKey?: string;
+    durationMs?: number;
+    environmentId?: string;
+    /**
+     * Issue this failure belongs to
+     */
+    errorFingerprint?: string;
+    errorType?: string;
+    /**
+     * Event id for telemetry (read it with telemetry_content); an opaque key otherwise
+     */
+    id: string;
+    /**
+     * What kind of record this is
+     */
+    kind: 'span' | 'log' | 'error' | 'event' | 'activity' | 'case';
+    /**
+     * Plain-language title of an activity record
+     */
+    label?: string;
+    /**
+     * Which ids of the record equal the one asked for: trace, span, session, conversation, user, record, case. record covers request ids, job run ids and the organization's record id attributes
+     */
+    matchedOn: Array<string> | null;
+    /**
+     * Log or error text, shortened; only for callers who can read content
+     */
+    message?: string;
+    /**
+     * Operation, activity or workflow name
+     */
+    name?: string;
+    service?: string;
+    spanId?: string;
+    /**
+     * Span status, activity outcome or case verdict
+     */
+    status?: string;
+    toolName?: string;
+    traceId?: string;
+    workflowId?: string;
+    workspaceId?: string;
+};
+
+export type JobAttemptDto = {
+    durationMs: number;
+    eventId: string;
+    reason?: string;
+    result: string;
+    spanId?: string;
+    startedAt: string;
+    traceId?: string;
+};
+
+export type JobDto = {
+    appId: string;
+    environmentId: string;
+    /**
+     * Reason of the newest failed run in the current streak, which a later waiting, skipped or running run does not replace
+     */
+    failingReason?: string;
+    /**
+     * Start of the last attempt of the first run in the current streak
+     */
+    failingSince?: string;
+    /**
+     * failed runs / runs, 0..1
+     */
+    failureRate: number;
+    /**
+     * Runs that failed since the last one that succeeded or degraded, within the window. Skipped, waiting, cancelled and rejected runs neither count nor end the streak
+     */
+    failuresInARow: number;
+    lastResult: 'succeeded' | 'degraded' | 'skipped' | 'waiting' | 'cancelled' | 'rejected' | 'failed' | 'running';
+    /**
+     * Start of the last attempt
+     */
+    lastRunAt: string;
+    lastTraceId?: string;
+    name: string;
+    /**
+     * 95th percentile duration of one attempt
+     */
+    p95Ms: number;
+    /**
+     * Reason of the last result; for a failure without one, its error type. Free text, unlike a code, needs content access
+     */
+    reason?: string;
+    results: JobResultCounts;
+    runs: number;
+    service: string;
+};
+
+export type JobOutputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    /**
+     * One entry per service, application and environment that reports the name
+     */
+    jobs: Array<JobDto> | null;
+    /**
+     * Results that were not a plain success, most frequent first
+     */
+    reasons: Array<JobReasonDto> | null;
+    /**
+     * Newest first
+     */
+    runs: Array<JobRunDto> | null;
+};
+
+export type JobReasonDto = {
+    count: number;
+    lastSeen: string;
+    reason?: string;
+    result: string;
+};
+
+export type JobResultCounts = {
+    cancelled: number;
+    /**
+     * Finished, but with a fallback or a weaker result
+     */
+    degraded: number;
+    failed: number;
+    rejected: number;
+    running: number;
+    skipped: number;
+    succeeded: number;
+    /**
+     * Put off to a later attempt
+     */
+    waiting: number;
+};
+
+export type JobRunDto = {
+    appId: string;
+    attempts: number;
+    environmentId: string;
+    /**
+     * The last 20 attempts, oldest first
+     */
+    history: Array<JobAttemptDto> | null;
+    lastAttemptAt: string;
+    reason?: string;
+    /**
+     * Result of the last attempt
+     */
+    result: string;
+    /**
+     * Empty without content access, or when the job reports no run id and each attempt is its own run
+     */
+    runId?: string;
+    service: string;
+    /**
+     * Start of the first attempt
+     */
+    startedAt: string;
+};
+
+export type JobsOutputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    jobs: Array<JobDto> | null;
+    /**
+     * Runs by their last result over every job, also those the limit left out
+     */
+    totals: JobResultCounts;
 };
 
 export type KeyCount = {
@@ -4670,6 +4994,14 @@ export type ListSavedViewsOutputBody = {
     views: Array<SavedViewDto> | null;
 };
 
+export type ListServicesOutputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    services: Array<ServiceDto> | null;
+};
+
 export type ListSpansOutputBody = {
     /**
      * A URL to the JSON Schema for this object.
@@ -4858,6 +5190,44 @@ export type MetricSeriesResultDto = {
     series: Array<MetricSeriesDto> | null;
 };
 
+export type Missed = {
+    /**
+     * Case of the newest one
+     */
+    case_key: string;
+    environment_id: string;
+    /**
+     * Of those, how many a person marked resolved or dismissed
+     */
+    handled: number;
+    /**
+     * When the newest one was missed
+     */
+    latest: string;
+    /**
+     * Commitments still missed, counted as the case list counts them
+     */
+    missed: number;
+    /**
+     * Reason of the newest one
+     */
+    reason: string;
+    requirement: string;
+    /**
+     * When the oldest one was missed, among those nobody handled if there are any
+     */
+    since: string;
+    workflow: string;
+};
+
+export type MissedOutputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    missed: Array<Missed> | null;
+};
+
 export type ModelStatsDto = {
     /**
      * 0..1
@@ -4867,14 +5237,33 @@ export type ModelStatsDto = {
     cacheWriteTokens: number;
     calls: number;
     /**
-     * Cost per bucket, oldest first
+     * Cost of the priced calls per bucket, oldest first
      */
     cost: Array<number> | null;
-    costUsd: number;
+    /**
+     * Cost of the priced calls; null when no call has a cost, see pricing for why
+     */
+    costUsd: number | null;
     inputTokens: number;
     model: string;
     outputTokens: number;
+    /**
+     * unpriced: no known price for this model, so its cost is unknown rather than zero; partial: some calls are missing from costUsd; no_usage: no call reported tokens or a cost, for example because every one failed, so there is nothing to price
+     */
+    pricing: 'priced' | 'partial' | 'unpriced' | 'no_usage';
     provider?: string;
+    /**
+     * Calls that used tokens but have no known price
+     */
+    unpricedCalls: number;
+};
+
+export type ModelWork = {
+    calls: number;
+    /**
+     * Calls missing from the cost because their model has no known price
+     */
+    unpricedCalls: number;
 };
 
 export type ModelsDto = {
@@ -4887,12 +5276,27 @@ export type ModelsDto = {
      * Across every model, 0..1
      */
     cacheHitRate: number;
-    costUsd: number;
+    /**
+     * Model calls behind the totals
+     */
+    calls: number;
+    /**
+     * Cost of the priced calls; null when no call has a known price
+     */
+    costUsd: number | null;
     models: Array<ModelStatsDto> | null;
     /**
      * Bucket starts shared by every model's cost series
      */
     starts: Array<string> | null;
+    /**
+     * Calls missing from costUsd because their model has no known price
+     */
+    unpricedCalls: number;
+    /**
+     * Models with calls missing from costUsd
+     */
+    unpricedModels: Array<string> | null;
 };
 
 export type NamedCountDto = {
@@ -4917,6 +5321,11 @@ export type NewErrorsOutputBody = {
      */
     readonly $schema?: string;
     errors: Array<NewErrorDto> | null;
+};
+
+export type NoDataDto = {
+    from: string;
+    until: string;
 };
 
 export type Obligation = {
@@ -4976,6 +5385,13 @@ export type OkOutputBody = {
      */
     readonly $schema?: string;
     ok: boolean;
+};
+
+export type Open = {
+    arguments: {
+        [key: string]: string;
+    };
+    operation: string;
 };
 
 export type OperationCapabilities = {
@@ -5090,17 +5506,18 @@ export type OrganizationDto = {
      */
     readonly $schema?: string;
     accountType?: 'agency' | 'company' | 'individual' | 'other';
-    archiveLock: string;
-    archiveRetentionDays: number;
     clientCountBand?: '1-3' | '4-10' | '10+';
     createdAt: string;
     description?: string;
     eventsQuotaMonthly?: number;
-    features: Features;
     hotRetentionDays: number;
     name: string;
     orgId: string;
     plan: string;
+    /**
+     * Attribute names whose values identify your own records, such as application_id. Find looks these values up
+     */
+    recordIdAttributes: Array<string> | null;
     retentionDays?: number;
     seatLimit?: number;
     slug: string;
@@ -5226,6 +5643,10 @@ export type OverviewBreakdownDto = {
 
 export type OverviewTimeseriesDto = {
     bucket: string;
+    /**
+     * Stretches of the window in which nothing arrived. Points inside them are missing, not zero.
+     */
+    noData: Array<NoDataDto> | null;
     points: Array<TimeseriesPointDto> | null;
 };
 
@@ -5328,14 +5749,11 @@ export type PlainTerm = {
 };
 
 export type PlanDto = {
-    archiveDays: number;
     cadences?: Array<string> | null;
     clientLogins: number | null;
     eventsMonthly: number | null;
-    features: Features;
     hotDays: number;
     id: string;
-    maxArchiveDays: number;
     name: string;
     overage?: Overage;
     priceAnnualUsd: number | null;
@@ -5395,6 +5813,41 @@ export type Predicate = {
 export type Presentation = {
     stages?: Array<Stage> | null;
     title: string;
+};
+
+export type PresetEstimate = {
+    /**
+     * Stored events the preset matches
+     */
+    events: number;
+    /**
+     * False when the numbers are scaled up from a sample
+     */
+    exact: boolean;
+    /**
+     * events as a share of totalEvents
+     */
+    percent: number;
+    /**
+     * Events that were read to make the estimate
+     */
+    sampled: number;
+    /**
+     * All stored events of the app in the same time
+     */
+    totalEvents: number;
+};
+
+export type PresetsOutputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    /**
+     * Hours of stored telemetry the estimates cover
+     */
+    hours: number;
+    presets: Array<IngestRulePresetDto> | null;
 };
 
 export type PreviewInputBody = {
@@ -5551,7 +6004,18 @@ export type RefusalsOutputBody = {
      * A URL to the JSON Schema for this object.
      */
     readonly $schema?: string;
+    /**
+     * HTTP requests answered 401, 403 or 429 in the same window, which total leaves out
+     */
+    httpRefusals: number;
+    /**
+     * What total leaves out
+     */
+    note: string;
     reasons: Array<RefusalReasonDto> | null;
+    /**
+     * Refusals by agents, models and tools; refused HTTP requests are counted apart
+     */
     total: number;
 };
 
@@ -5594,7 +6058,7 @@ export type RelatedOutputBody = {
 export type RelatedTrace = {
     agentName?: string;
     /**
-     * nova.link.kind (caused_by, reply_to, job_origin, inbound_client) or link
+     * Reported kind of the link, such as caused_by, reply_to, job_origin or inbound_client; link when none was reported
      */
     linkKind: string;
     /**
@@ -5652,9 +6116,16 @@ export type ReleaseDto = {
     crashedUsers: number;
     erroredSessions: number;
     /**
-     * Error events carrying this release in the window
+     * Error events carrying this release in the window, in whole hours
      */
     errors: number;
+    /**
+     * Events carrying this release in the window, including those a filter dropped
+     */
+    events: number;
+    /**
+     * First seen in the last 45 days, also when that is before the window
+     */
     firstSeen?: string;
     lastSeen?: string;
     /**
@@ -5662,6 +6133,10 @@ export type ReleaseDto = {
      */
     newIssues: number;
     release: string;
+    /**
+     * Services that ran this release. Two services can use the same version, so compare per service.
+     */
+    services: Array<ReleaseServiceDto> | null;
     sessions: number;
     users: number;
 };
@@ -5690,9 +6165,16 @@ export type ReleaseDetailDto = {
     crashedUsers: number;
     erroredSessions: number;
     /**
-     * Error events carrying this release in the window
+     * Error events carrying this release in the window, in whole hours
      */
     errors: number;
+    /**
+     * Events carrying this release in the window, including those a filter dropped
+     */
+    events: number;
+    /**
+     * First seen in the last 45 days, also when that is before the window
+     */
     firstSeen?: string;
     lastSeen?: string;
     /**
@@ -5701,6 +6183,10 @@ export type ReleaseDetailDto = {
     newIssues: number;
     release: string;
     series: Array<ReleaseHourDto> | null;
+    /**
+     * Services that ran this release. Two services can use the same version, so compare per service.
+     */
+    services: Array<ReleaseServiceDto> | null;
     sessions: number;
     users: number;
 };
@@ -5713,6 +6199,51 @@ export type ReleaseHourDto = {
     hour: string;
     started: number;
     unhandled: number;
+};
+
+export type ReleaseRunsDto = {
+    count: number;
+    failed: number;
+    p95Ms: number;
+};
+
+export type ReleaseServiceDto = {
+    appId: string;
+    /**
+     * False when the sender did not name its service
+     */
+    declared: boolean;
+    environmentId: string;
+    errors: number;
+    events: number;
+    firstSeen: string;
+    lastSeen: string;
+    /**
+     * The release this service ran before this one
+     */
+    previousRelease?: string;
+    /**
+     * The same for previousRelease
+     */
+    previousRuns?: ReleaseRunsDto;
+    /**
+     * Only when one release is opened
+     */
+    runs?: ReleaseRunsDto;
+    service: string;
+};
+
+export type ReleaseView = {
+    firstSeen: string;
+    /**
+     * Issues first seen on this release, in the last 7 days, or 30 for an older release
+     */
+    newIssues: number;
+    release: string;
+    /**
+     * Runs, failures and p95 on this release and on the previous one, per service
+     */
+    services: Array<ReleaseServiceDto> | null;
 };
 
 export type ReplaceInputBody = {
@@ -5818,6 +6349,10 @@ export type RuleMatch = {
      */
     operation?: string;
     /**
+     * Ready-made matcher from ingestRules.presets
+     */
+    preset?: 'health_checks' | 'http_client_info';
+    /**
      * HTTP route or path, exact or a prefix ending in *
      */
     route?: string;
@@ -5847,6 +6382,9 @@ export type RunBucketDto = {
      * rejected / runs, 0..1
      */
     refusalRate: number;
+    /**
+     * Runs where an agent, model or tool refused; refused HTTP requests are not included
+     */
     rejected: number;
     runs: number;
     start: string;
@@ -5873,6 +6411,9 @@ export type RunStatsDto = {
      * rejected / runs, 0..1
      */
     refusalRate: number;
+    /**
+     * Runs where an agent, model or tool refused; refused HTTP requests are not included
+     */
     rejected: number;
     runs: number;
     tokens: number;
@@ -5975,6 +6516,55 @@ export type Selector = {
         [key: string]: string;
     };
     where?: Predicate;
+};
+
+export type ServiceDto = {
+    appId: string;
+    /**
+     * False when the sender did not name its service. Show it as service not declared.
+     */
+    declared: boolean;
+    environmentId: string;
+    errors: number;
+    /**
+     * Events in the window, including those a filter dropped
+     */
+    events: number;
+    /**
+     * In the last 45 days
+     */
+    firstSeen: string;
+    /**
+     * Hours with events among the last 168 complete hours, or among the last 168 before the service stopped
+     */
+    hoursReported: number;
+    lastReceivedAt: string;
+    lastSeen: string;
+    /**
+     * Latest release seen
+     */
+    release?: string;
+    /**
+     * When this service first ran that release, in the last 45 days
+     */
+    releaseFirstSeen?: string;
+    /**
+     * Empty when the sender did not name its service
+     */
+    service: string;
+    /**
+     * Steady, but nothing arrived for 30 minutes, or for twice its usual pause when that is longer
+     */
+    silent: boolean;
+    sources: Array<string> | null;
+    /**
+     * Declared, and reported in at least 90% of those hours. A service that went silent stays steady
+     */
+    steady: boolean;
+    /**
+     * Nine in ten pauses between one of those hours and the next were no longer than this
+     */
+    usualGapSeconds: number;
 };
 
 export type SessionBootstrap = {
@@ -6264,7 +6854,7 @@ export type SpendDto = {
     since: string;
     tokens: number;
     /**
-     * Model calls with no known price; their spend is missing from the totals
+     * Model calls that used tokens but have no known price; their spend is missing from the totals
      */
     uncostedCalls: number;
     until: string;
@@ -6292,6 +6882,10 @@ export type SpendRowDto = {
     costUsd: number;
     key: string;
     tokens: number;
+    /**
+     * Calls that used tokens but have no known price; their cost is unknown, not zero
+     */
+    uncostedCalls: number;
     wastedCalls: number;
     wastedCostUsd: number;
     wastedTokens: number;
@@ -6318,6 +6912,54 @@ export type Stage = {
     id: string;
     label: string;
     requirements: Array<string> | null;
+};
+
+export type StarterChange = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    /**
+     * Environment id or slug; defaults to production
+     */
+    environmentId?: string;
+    /**
+     * Which rules; all when omitted
+     */
+    starters?: Array<'service_silent' | 'job_failing' | 'commitment_missed' | 'new_issue' | 'volume_jump'> | null;
+};
+
+export type StarterDto = {
+    /**
+     * The alert rule behind it; absent while it was never turned on
+     */
+    alertRuleId?: string;
+    description: string;
+    /**
+     * owner means the organisation owner's current email address
+     */
+    destination: string;
+    destinationType: 'email' | 'webhook';
+    enabled: boolean;
+    key: 'service_silent' | 'job_failing' | 'commitment_missed' | 'new_issue' | 'volume_jump';
+    name: string;
+};
+
+export type StartersBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    environment: string;
+    /**
+     * Empty when no environment is marked as production
+     */
+    environmentId: string;
+    starters: Array<StarterDto> | null;
+    /**
+     * automatic: they turn on when production first sends data; offered: nothing is on until someone turns it on; done: someone or the first production data decided
+     */
+    status: 'automatic' | 'offered' | 'done';
 };
 
 export type StatsStruct = {
@@ -6358,6 +7000,10 @@ export type TimeseriesOutputBody = {
      */
     readonly $schema?: string;
     bucket: string;
+    /**
+     * Stretches of the window in which nothing arrived. Points inside them are missing, not zero.
+     */
+    noData: Array<NoDataDto> | null;
     points: Array<TimeseriesPointDto> | null;
 };
 
@@ -6389,6 +7035,9 @@ export type ToolStatsDto = {
     lastErrorTraceId?: string;
     p50Ms: number;
     p95Ms: number;
+    /**
+     * Calls the tool refused; refused HTTP requests are not included
+     */
     rejected: number;
     tool: string;
     /**
@@ -6397,12 +7046,24 @@ export type ToolStatsDto = {
     trend: Array<number> | null;
 };
 
+export type ToolWork = {
+    calls: number;
+    failed: number;
+    rejected: number;
+};
+
 export type ToolsDto = {
     /**
      * A URL to the JSON Schema for this object.
      */
     readonly $schema?: string;
     bucketMs: number;
+    /**
+     * Calls of every tool, also those the limit left out; failures and rejected count the same calls
+     */
+    calls: number;
+    failures: number;
+    rejected: number;
     tools: Array<ToolStatsDto> | null;
 };
 
@@ -6474,6 +7135,7 @@ export type TraceGroupsBody = {
 export type TraceHistogramBucketDto = {
     failed: number;
     ok: number;
+    p95Ms: number;
     rejected: number;
     start: string;
 };
@@ -6485,6 +7147,11 @@ export type TraceHistogramOutputBody = {
     readonly $schema?: string;
     bucketMs: number;
     buckets: Array<TraceHistogramBucketDto> | null;
+    /**
+     * Stretches in which the app and environment sent nothing, so an empty bucket there means no data and not zero traces. Empty when the read covers several apps or environments, or only some traces
+     */
+    noData: Array<NoDataDto> | null;
+    totals: TraceTotalsDto;
 };
 
 export type TraceScoresOutputBody = {
@@ -6504,7 +7171,7 @@ export type TraceSummaryDto = {
      */
     agents: Array<string> | null;
     /**
-     * agent when any span is agent work (GenAI, model, agent or MCP tool, or nova.trace.category=agent); otherwise application
+     * agent when any span is agent work (GenAI, model, agent or MCP tool, or axonpush.trace.category=agent); otherwise application
      */
     category: 'agent' | 'application';
     clientName: string;
@@ -6548,7 +7215,7 @@ export type TraceSummaryDto = {
     outputPreview: string;
     providers: Array<string> | null;
     /**
-     * Agent refusals: nova.outcome=rejected on work that is not an HTTP request, or a model refusal or content filter stop
+     * Agent refusals: a rejected outcome on work that is not an HTTP request, or a model refusal or content filter stop
      */
     rejectedCount: number;
     release: string;
@@ -6589,6 +7256,42 @@ export type TraceSummaryDto = {
     workflow: string;
 };
 
+export type TraceTotalsDto = {
+    /**
+     * Null when no trace reported or priced a cost
+     */
+    costUsd: number | null;
+    failed: number;
+    ok: number;
+    p95Ms: number;
+    rejected: number;
+    traces: number;
+};
+
+export type Traffic = {
+    bucketMs: number;
+    buckets: Array<TrafficBucket> | null;
+    /**
+     * Null when the cost is unknown, which is not zero
+     */
+    costUsd: number | null;
+    failed: number;
+    /**
+     * Stretches in which nothing arrived: show them as no data, not as zero
+     */
+    noData: Array<NoDataDto> | null;
+    p95Ms: number;
+    rejected: number;
+    requests: number;
+};
+
+export type TrafficBucket = {
+    failed: number;
+    p95Ms: number;
+    requests: number;
+    start: string;
+};
+
 export type TransferOwnershipInputBody = {
     /**
      * A URL to the JSON Schema for this object.
@@ -6598,6 +7301,17 @@ export type TransferOwnershipInputBody = {
      * Member to promote to owner
      */
     userId: string;
+};
+
+export type TurnOnInputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    /**
+     * Email address; defaults to the organisation owner
+     */
+    destination?: string;
 };
 
 export type UpdateAppInputBody = {
@@ -6715,7 +7429,7 @@ export type UpdateInputBody1 = {
     destination?: string;
     destinationType?: 'email' | 'webhook';
     enabled?: boolean;
-    metric?: 'error_count' | 'error_rate' | 'latency_ms' | 'cost_usd' | 'lifecycle_open' | 'outcome_failed' | 'crash_free_rate' | 'tokens' | 'tool_failure_rate' | 'refusal_rate' | 'score';
+    metric?: 'error_count' | 'error_rate' | 'latency_ms' | 'cost_usd' | 'lifecycle_open' | 'outcome_failed' | 'crash_free_rate' | 'tokens' | 'tool_failure_rate' | 'refusal_rate' | 'score' | 'last_seen_age' | 'job_failures_in_a_row' | 'new_issue_count' | 'event_count';
     mode?: 'threshold' | 'anomaly';
     name?: string;
     noDataPolicy?: 'ok' | 'keep' | 'alert';
@@ -6762,6 +7476,10 @@ export type UpdateOrganizationInputBody = {
     clientCountBand?: '1-3' | '4-10' | '10+';
     description?: string;
     name?: string;
+    /**
+     * Up to ten attribute names whose values identify your own records, such as application_id or order.id. Names match exactly. Replaces the whole list and applies to telemetry received from about 30 seconds later, not to stored records
+     */
+    recordIdAttributes?: Array<string>;
 };
 
 export type UpdateProfileInputBody = {
@@ -6914,6 +7632,15 @@ export type WebhookOutputBody = {
     deduped?: boolean;
     ok: boolean;
     skipped?: string;
+};
+
+export type Work = {
+    /**
+     * Job runs by their last result
+     */
+    jobs: JobResultCounts;
+    models: ModelWork;
+    tools: ToolWork;
 };
 
 export type WorkflowCaseUsage = {
@@ -7449,6 +8176,10 @@ export type AlertRuleDtoWritable = {
     release?: string;
     scoreName?: string;
     service?: string;
+    /**
+     * The starter rule this is, when it is one
+     */
+    starter?: string;
     state: 'ok' | 'warning' | 'critical' | 'no_data';
     stateChangedAt?: string;
     threshold: number;
@@ -7826,11 +8557,14 @@ export type CreateInputBody2Writable = {
      * Remove the warning threshold (update only)
      */
     clearWarning?: boolean;
+    /**
+     * Email address or webhook URL; owner with destinationType email writes to the organisation's current owner
+     */
     destination: string;
     destinationType: 'email' | 'webhook';
     enabled?: boolean;
     environmentId?: string;
-    metric: 'error_count' | 'error_rate' | 'latency_ms' | 'cost_usd' | 'lifecycle_open' | 'outcome_failed' | 'crash_free_rate' | 'tokens' | 'tool_failure_rate' | 'refusal_rate' | 'score';
+    metric: 'error_count' | 'error_rate' | 'latency_ms' | 'cost_usd' | 'lifecycle_open' | 'outcome_failed' | 'crash_free_rate' | 'tokens' | 'tool_failure_rate' | 'refusal_rate' | 'score' | 'last_seen_age' | 'job_failures_in_a_row' | 'new_issue_count' | 'event_count';
     mode?: 'threshold' | 'anomaly';
     model?: string;
     /**
@@ -7852,7 +8586,7 @@ export type CreateInputBody2Writable = {
      */
     service?: string;
     /**
-     * The critical threshold; rates (error_rate, tool_failure_rate, refusal_rate, crash_free_rate) are percentages from 0 to 100; in anomaly mode, the number of robust standard deviations
+     * The critical threshold; last_seen_age is in minutes; job_failures_in_a_row in runs; event_count in events per hour; rates (error_rate, tool_failure_rate, refusal_rate, crash_free_rate) are percentages from 0 to 100; in anomaly mode, the number of robust standard deviations
      */
     threshold: number;
     /**
@@ -7946,6 +8680,10 @@ export type CreateOutputBodyWritable = {
     release?: string;
     scoreName?: string;
     service?: string;
+    /**
+     * The starter rule this is, when it is one
+     */
+    starter?: string;
     state: 'ok' | 'warning' | 'critical' | 'no_data';
     stateChangedAt?: string;
     threshold: number;
@@ -8604,6 +9342,14 @@ export type EventDtoWritable = {
     finishReason?: string;
     inputTokens?: number;
     /**
+     * Job this event is an attempt of (axonpush.job.name)
+     */
+    jobName?: string;
+    /**
+     * Shared by every attempt of one run; set when the caller can read content
+     */
+    jobRunId?: string;
+    /**
      * Log body, up to 4096 bytes; set on search results for log events when the caller can read content
      */
     message?: string;
@@ -8611,6 +9357,14 @@ export type EventDtoWritable = {
     occurredAt: string;
     operationName?: string;
     orgId: string;
+    /**
+     * How the work ended, when the app reported it (axonpush.outcome)
+     */
+    outcome?: 'succeeded' | 'degraded' | 'skipped' | 'waiting' | 'cancelled' | 'rejected' | 'failed';
+    /**
+     * Short code, or free text when the caller can read content
+     */
+    outcomeReason?: string;
     outputTokens?: number;
     parentSpanId?: string;
     payload?: unknown;
@@ -8706,6 +9460,14 @@ export type FeatureFlagsWritable = {
     sentryIngest: boolean;
 };
 
+export type FindOutputBodyWritable = {
+    items: Array<Item> | null;
+    /**
+     * Present when more items follow
+     */
+    nextCursor?: string;
+};
+
 export type GetOrgOutputBodyWritable = {
     invitations: Array<OrgInvitationDto> | null;
     members: Array<OrgMemberDto> | null;
@@ -8781,6 +9543,41 @@ export type HeatmapOutputBodyWritable = {
     sampleCount: number;
     scale: string;
     timeBuckets: Array<string> | null;
+};
+
+export type HomeWritable = {
+    /**
+     * What needs someone, worst first. Empty means nothing does, as far as hidden and unavailable allow
+     */
+    attention: Array<Attention> | null;
+    /**
+     * Rows before the list was cut to the first 30
+     */
+    attentionTotal: number;
+    environment: EnvironmentView;
+    /**
+     * Parts left out because you may not see them
+     */
+    hidden: Array<'environments' | 'services' | 'commitments' | 'issues' | 'alerts' | 'loss' | 'release' | 'work' | 'traffic'> | null;
+    /**
+     * When data last arrived from any service in scope, in the last 30 days. Omitted when none did, or when services are hidden
+     */
+    lastDataAt?: string;
+    /**
+     * The newest release still running. Omitted when no service names its release
+     */
+    release?: ReleaseView;
+    since: string;
+    traffic?: Traffic;
+    /**
+     * Parts that could not be read completely this time. Do not conclude that all is well while one is listed
+     */
+    unavailable: Array<'environments' | 'services' | 'commitments' | 'issues' | 'alerts' | 'loss' | 'release' | 'work' | 'traffic'> | null;
+    until: string;
+    /**
+     * Omitted when there were no jobs, tool calls or model calls
+     */
+    work?: Work;
 };
 
 export type IdentifyInputBodyWritable = {
@@ -8884,6 +9681,29 @@ export type IssueTriageDtoWritable = {
     resolvedInRelease?: string;
     snoozeUntil?: string;
     status: string;
+};
+
+export type JobOutputBodyWritable = {
+    /**
+     * One entry per service, application and environment that reports the name
+     */
+    jobs: Array<JobDto> | null;
+    /**
+     * Results that were not a plain success, most frequent first
+     */
+    reasons: Array<JobReasonDto> | null;
+    /**
+     * Newest first
+     */
+    runs: Array<JobRunDto> | null;
+};
+
+export type JobsOutputBodyWritable = {
+    jobs: Array<JobDto> | null;
+    /**
+     * Runs by their last result over every job, also those the limit left out
+     */
+    totals: JobResultCounts;
 };
 
 export type LatencyPercentilesDtoWritable = {
@@ -9005,6 +9825,10 @@ export type ListSavedViewsOutputBodyWritable = {
     views: Array<SavedViewDtoWritable> | null;
 };
 
+export type ListServicesOutputBodyWritable = {
+    services: Array<ServiceDto> | null;
+};
+
 export type ListSpansOutputBodyWritable = {
     spans: Array<SpanRowDto> | null;
 };
@@ -9071,18 +9895,37 @@ export type MetricSeriesResultDtoWritable = {
     series: Array<MetricSeriesDto> | null;
 };
 
+export type MissedOutputBodyWritable = {
+    missed: Array<Missed> | null;
+};
+
 export type ModelsDtoWritable = {
     bucketMs: number;
     /**
      * Across every model, 0..1
      */
     cacheHitRate: number;
-    costUsd: number;
+    /**
+     * Model calls behind the totals
+     */
+    calls: number;
+    /**
+     * Cost of the priced calls; null when no call has a known price
+     */
+    costUsd: number | null;
     models: Array<ModelStatsDto> | null;
     /**
      * Bucket starts shared by every model's cost series
      */
     starts: Array<string> | null;
+    /**
+     * Calls missing from costUsd because their model has no known price
+     */
+    unpricedCalls: number;
+    /**
+     * Models with calls missing from costUsd
+     */
+    unpricedModels: Array<string> | null;
 };
 
 export type NewErrorsOutputBodyWritable = {
@@ -9152,17 +9995,18 @@ export type OrgAllowanceDtoWritable = {
 
 export type OrganizationDtoWritable = {
     accountType?: 'agency' | 'company' | 'individual' | 'other';
-    archiveLock: string;
-    archiveRetentionDays: number;
     clientCountBand?: '1-3' | '4-10' | '10+';
     createdAt: string;
     description?: string;
     eventsQuotaMonthly?: number;
-    features: Features;
     hotRetentionDays: number;
     name: string;
     orgId: string;
     plan: string;
+    /**
+     * Attribute names whose values identify your own records, such as application_id. Find looks these values up
+     */
+    recordIdAttributes: Array<string> | null;
     retentionDays?: number;
     seatLimit?: number;
     slug: string;
@@ -9315,6 +10159,14 @@ export type PolicyBodyWritable = {
     updatedBy?: string;
 };
 
+export type PresetsOutputBodyWritable = {
+    /**
+     * Hours of stored telemetry the estimates cover
+     */
+    hours: number;
+    presets: Array<IngestRulePresetDto> | null;
+};
+
 export type PreviewInputBodyWritable = {
     /**
      * Detectors to apply; all when omitted
@@ -9350,7 +10202,18 @@ export type RedeliverOutputBodyWritable = {
 };
 
 export type RefusalsOutputBodyWritable = {
+    /**
+     * HTTP requests answered 401, 403 or 429 in the same window, which total leaves out
+     */
+    httpRefusals: number;
+    /**
+     * What total leaves out
+     */
+    note: string;
     reasons: Array<RefusalReasonDto> | null;
+    /**
+     * Refusals by agents, models and tools; refused HTTP requests are counted apart
+     */
     total: number;
 };
 
@@ -9400,9 +10263,16 @@ export type ReleaseDetailDtoWritable = {
     crashedUsers: number;
     erroredSessions: number;
     /**
-     * Error events carrying this release in the window
+     * Error events carrying this release in the window, in whole hours
      */
     errors: number;
+    /**
+     * Events carrying this release in the window, including those a filter dropped
+     */
+    events: number;
+    /**
+     * First seen in the last 45 days, also when that is before the window
+     */
     firstSeen?: string;
     lastSeen?: string;
     /**
@@ -9411,6 +10281,10 @@ export type ReleaseDetailDtoWritable = {
     newIssues: number;
     release: string;
     series: Array<ReleaseHourDto> | null;
+    /**
+     * Services that ran this release. Two services can use the same version, so compare per service.
+     */
+    services: Array<ReleaseServiceDto> | null;
     sessions: number;
     users: number;
 };
@@ -9684,12 +10558,36 @@ export type SpendDtoWritable = {
     since: string;
     tokens: number;
     /**
-     * Model calls with no known price; their spend is missing from the totals
+     * Model calls that used tokens but have no known price; their spend is missing from the totals
      */
     uncostedCalls: number;
     until: string;
     wastedCostUsd: number;
     wastedTokens: number;
+};
+
+export type StarterChangeWritable = {
+    /**
+     * Environment id or slug; defaults to production
+     */
+    environmentId?: string;
+    /**
+     * Which rules; all when omitted
+     */
+    starters?: Array<'service_silent' | 'job_failing' | 'commitment_missed' | 'new_issue' | 'volume_jump'> | null;
+};
+
+export type StartersBodyWritable = {
+    environment: string;
+    /**
+     * Empty when no environment is marked as production
+     */
+    environmentId: string;
+    starters: Array<StarterDto> | null;
+    /**
+     * automatic: they turn on when production first sends data; offered: nothing is on until someone turns it on; done: someone or the first production data decided
+     */
+    status: 'automatic' | 'offered' | 'done';
 };
 
 export type StatusOutputBodyWritable = {
@@ -9699,11 +10597,21 @@ export type StatusOutputBodyWritable = {
 
 export type TimeseriesOutputBodyWritable = {
     bucket: string;
+    /**
+     * Stretches of the window in which nothing arrived. Points inside them are missing, not zero.
+     */
+    noData: Array<NoDataDto> | null;
     points: Array<TimeseriesPointDto> | null;
 };
 
 export type ToolsDtoWritable = {
     bucketMs: number;
+    /**
+     * Calls of every tool, also those the limit left out; failures and rejected count the same calls
+     */
+    calls: number;
+    failures: number;
+    rejected: number;
     tools: Array<ToolStatsDto> | null;
 };
 
@@ -9739,6 +10647,11 @@ export type TraceGroupsBodyWritable = {
 export type TraceHistogramOutputBodyWritable = {
     bucketMs: number;
     buckets: Array<TraceHistogramBucketDto> | null;
+    /**
+     * Stretches in which the app and environment sent nothing, so an empty bucket there means no data and not zero traces. Empty when the read covers several apps or environments, or only some traces
+     */
+    noData: Array<NoDataDto> | null;
+    totals: TraceTotalsDto;
 };
 
 export type TraceScoresOutputBodyWritable = {
@@ -9750,6 +10663,13 @@ export type TransferOwnershipInputBodyWritable = {
      * Member to promote to owner
      */
     userId: string;
+};
+
+export type TurnOnInputBodyWritable = {
+    /**
+     * Email address; defaults to the organisation owner
+     */
+    destination?: string;
 };
 
 export type UpdateAppInputBodyWritable = {
@@ -9835,7 +10755,7 @@ export type UpdateInputBody1Writable = {
     destination?: string;
     destinationType?: 'email' | 'webhook';
     enabled?: boolean;
-    metric?: 'error_count' | 'error_rate' | 'latency_ms' | 'cost_usd' | 'lifecycle_open' | 'outcome_failed' | 'crash_free_rate' | 'tokens' | 'tool_failure_rate' | 'refusal_rate' | 'score';
+    metric?: 'error_count' | 'error_rate' | 'latency_ms' | 'cost_usd' | 'lifecycle_open' | 'outcome_failed' | 'crash_free_rate' | 'tokens' | 'tool_failure_rate' | 'refusal_rate' | 'score' | 'last_seen_age' | 'job_failures_in_a_row' | 'new_issue_count' | 'event_count';
     mode?: 'threshold' | 'anomaly';
     name?: string;
     noDataPolicy?: 'ok' | 'keep' | 'alert';
@@ -9874,6 +10794,10 @@ export type UpdateOrganizationInputBodyWritable = {
     clientCountBand?: '1-3' | '4-10' | '10+';
     description?: string;
     name?: string;
+    /**
+     * Up to ten attribute names whose values identify your own records, such as application_id or order.id. Names match exactly. Replaces the whole list and applies to telemetry received from about 30 seconds later, not to stored records
+     */
+    recordIdAttributes?: Array<string>;
 };
 
 export type UpdateProfileInputBodyWritable = {
@@ -11722,6 +12646,33 @@ export type ChannelsUpdateResponses = {
 
 export type ChannelsUpdateResponse = ChannelsUpdateResponses[keyof ChannelsUpdateResponses];
 
+export type IngestRulesPresetsData = {
+    body?: never;
+    path: {
+        appId: string;
+    };
+    query?: never;
+    url: '/apps/{appId}/ingest-rule-presets';
+};
+
+export type IngestRulesPresetsErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type IngestRulesPresetsError = IngestRulesPresetsErrors[keyof IngestRulesPresetsErrors];
+
+export type IngestRulesPresetsResponses = {
+    /**
+     * OK
+     */
+    200: PresetsOutputBody;
+};
+
+export type IngestRulesPresetsResponse = IngestRulesPresetsResponses[keyof IngestRulesPresetsResponses];
+
 export type IngestRulesListData = {
     body?: never;
     path: {
@@ -13438,6 +14389,10 @@ export type ErrorsListData = {
          */
         until?: string;
         /**
+         * Keep issues that first happened at or after this time (RFC3339). Applied before the limit
+         */
+        firstSeenSince?: string;
+        /**
          * Triage status filter (default unresolved)
          */
         status?: 'unresolved' | 'resolved' | 'ignored' | 'muted' | 'all';
@@ -13457,6 +14412,10 @@ export type ErrorsListData = {
          * Max issues (default 50, max 500)
          */
         limit?: number;
+        /**
+         * Occurrences per hour for each issue. Included by default, except over MCP, where a week of them is most of the result.
+         */
+        sparkline?: 'include' | 'omit';
     };
     url: '/errors';
 };
@@ -13695,7 +14654,7 @@ export type EventsSearchData = {
          */
         limit?: number;
         /**
-         * Search syntax: level:error service:nova-api "timeout"; AND/OR/NOT, field:value, prefix*, ranges and parentheses
+         * Search syntax: level:error service:checkout-api "timeout"; AND/OR/NOT, field:value, prefix*, ranges and parentheses
          */
         search?: string;
         /**
@@ -13866,7 +14825,7 @@ export type EventsLiveData = {
     path?: never;
     query?: {
         /**
-         * Search syntax: level:error service:nova-api "timeout"; AND/OR/NOT, field:value, prefix*, ranges and parentheses
+         * Search syntax: level:error service:checkout-api "timeout"; AND/OR/NOT, field:value, prefix*, ranges and parentheses
          */
         search?: string;
         /**
@@ -14108,6 +15067,43 @@ export type FeedbackCreateResponses = {
 
 export type FeedbackCreateResponse = FeedbackCreateResponses[keyof FeedbackCreateResponses];
 
+export type FindByIdData = {
+    body?: never;
+    path?: never;
+    query: {
+        id: string;
+        appId?: string;
+        environmentId?: string;
+        /**
+         * RFC3339; default 30 days ago, at most 31 before until
+         */
+        since?: string;
+        until?: string;
+        order?: 'oldest' | 'newest';
+        limit?: number;
+        cursor?: string;
+    };
+    url: '/find';
+};
+
+export type FindByIdErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type FindByIdError = FindByIdErrors[keyof FindByIdErrors];
+
+export type FindByIdResponses = {
+    /**
+     * OK
+     */
+    200: FindOutputBody;
+};
+
+export type FindByIdResponse = FindByIdResponses[keyof FindByIdResponses];
+
 export type GetHealthzData = {
     body?: never;
     path?: never;
@@ -14132,6 +15128,44 @@ export type GetHealthzResponses = {
 };
 
 export type GetHealthzResponse = GetHealthzResponses[keyof GetHealthzResponses];
+
+export type HomeGetData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Environment slug or id, or all. When omitted: the environment marked production once it has received data, otherwise all
+         */
+        environment?: string;
+        /**
+         * Confine to one application
+         */
+        appId?: string;
+        /**
+         * Look-back window for new issues, loss, work and traffic (default 24h). Failing jobs are judged over 7 days
+         */
+        window?: '1h' | '6h' | '24h' | '7d' | '14d' | '30d';
+    };
+    url: '/home';
+};
+
+export type HomeGetErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type HomeGetError = HomeGetErrors[keyof HomeGetErrors];
+
+export type HomeGetResponses = {
+    /**
+     * OK
+     */
+    200: Home;
+};
+
+export type HomeGetResponse = HomeGetResponses[keyof HomeGetResponses];
 
 export type IngestOutcomesData = {
     body?: never;
@@ -14185,7 +15219,7 @@ export type InsightsAgentsData = {
          */
         interval?: 'auto' | '1m' | '5m' | '15m' | '1h' | '6h' | '1d';
         /**
-         * agent (default): agent traces, where an agent or model did work; all: every trace
+         * agent (default): traces with an agent, model or tool call; all: every trace
          */
         category?: 'agent' | 'all';
         /**
@@ -14261,7 +15295,7 @@ export type InsightsAgentData = {
          */
         interval?: 'auto' | '1m' | '5m' | '15m' | '1h' | '6h' | '1d';
         /**
-         * agent (default): agent traces, where an agent or model did work; all: every trace
+         * agent (default): traces with an agent, model or tool call; all: every trace
          */
         category?: 'agent' | 'all';
         /**
@@ -14323,7 +15357,7 @@ export type InsightsHandoffsData = {
          */
         interval?: 'auto' | '1m' | '5m' | '15m' | '1h' | '6h' | '1d';
         /**
-         * agent (default): agent traces, where an agent or model did work; all: every trace
+         * agent (default): traces with an agent, model or tool call; all: every trace
          */
         category?: 'agent' | 'all';
         /**
@@ -14372,6 +15406,126 @@ export type InsightsHandoffsResponses = {
 
 export type InsightsHandoffsResponse = InsightsHandoffsResponses[keyof InsightsHandoffsResponses];
 
+export type InsightsJobData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * Window start (RFC3339); defaults to 7 days before until
+         */
+        since?: string;
+        /**
+         * Window end (RFC3339); defaults to now
+         */
+        until?: string;
+        /**
+         * Keep jobs of this service
+         */
+        service?: string;
+        /**
+         * Keep jobs from any of these application ids
+         */
+        app?: Array<string> | null;
+        /**
+         * Same as app
+         */
+        appId?: Array<string> | null;
+        /**
+         * Keep jobs from any of these environments (slug or id)
+         */
+        environment?: Array<string> | null;
+        /**
+         * Same as environment
+         */
+        environmentId?: Array<string> | null;
+        /**
+         * Job name (axonpush.job.name)
+         */
+        name: string;
+        /**
+         * Most runs to return (default 50)
+         */
+        limit?: number;
+    };
+    url: '/insights/job';
+};
+
+export type InsightsJobErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type InsightsJobError = InsightsJobErrors[keyof InsightsJobErrors];
+
+export type InsightsJobResponses = {
+    /**
+     * OK
+     */
+    200: JobOutputBody;
+};
+
+export type InsightsJobResponse = InsightsJobResponses[keyof InsightsJobResponses];
+
+export type InsightsJobsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Window start (RFC3339); defaults to 7 days before until
+         */
+        since?: string;
+        /**
+         * Window end (RFC3339); defaults to now
+         */
+        until?: string;
+        /**
+         * Keep jobs of this service
+         */
+        service?: string;
+        /**
+         * Keep jobs from any of these application ids
+         */
+        app?: Array<string> | null;
+        /**
+         * Same as app
+         */
+        appId?: Array<string> | null;
+        /**
+         * Keep jobs from any of these environments (slug or id)
+         */
+        environment?: Array<string> | null;
+        /**
+         * Same as environment
+         */
+        environmentId?: Array<string> | null;
+        /**
+         * Most jobs to return (default 100)
+         */
+        limit?: number;
+    };
+    url: '/insights/jobs';
+};
+
+export type InsightsJobsErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type InsightsJobsError = InsightsJobsErrors[keyof InsightsJobsErrors];
+
+export type InsightsJobsResponses = {
+    /**
+     * OK
+     */
+    200: JobsOutputBody;
+};
+
+export type InsightsJobsResponse = InsightsJobsResponses[keyof InsightsJobsResponses];
+
 export type InsightsModelsData = {
     body?: never;
     path?: never;
@@ -14389,7 +15543,7 @@ export type InsightsModelsData = {
          */
         interval?: 'auto' | '1m' | '5m' | '15m' | '1h' | '6h' | '1d';
         /**
-         * agent (default): agent traces, where an agent or model did work; all: every trace
+         * agent (default): traces with an agent, model or tool call; all: every trace
          */
         category?: 'agent' | 'all';
         /**
@@ -14455,7 +15609,7 @@ export type InsightsNewErrorsData = {
          */
         interval?: 'auto' | '1m' | '5m' | '15m' | '1h' | '6h' | '1d';
         /**
-         * agent (default): agent traces, where an agent or model did work; all: every trace
+         * agent (default): traces with an agent, model or tool call; all: every trace
          */
         category?: 'agent' | 'all';
         /**
@@ -14529,7 +15683,7 @@ export type InsightsRefusalsData = {
          */
         interval?: 'auto' | '1m' | '5m' | '15m' | '1h' | '6h' | '1d';
         /**
-         * agent (default): agent traces, where an agent or model did work; all: every trace
+         * agent (default): traces with an agent, model or tool call; all: every trace
          */
         category?: 'agent' | 'all';
         /**
@@ -14599,7 +15753,7 @@ export type InsightsRunsData = {
          */
         interval?: 'auto' | '1m' | '5m' | '15m' | '1h' | '6h' | '1d';
         /**
-         * agent (default): agent traces, where an agent or model did work; all: every trace
+         * agent (default): traces with an agent, model or tool call; all: every trace
          */
         category?: 'agent' | 'all';
         /**
@@ -14665,7 +15819,7 @@ export type InsightsToolsData = {
          */
         interval?: 'auto' | '1m' | '5m' | '15m' | '1h' | '6h' | '1d';
         /**
-         * agent (default): agent traces, where an agent or model did work; all: every trace
+         * agent (default): traces with an agent, model or tool call; all: every trace
          */
         category?: 'agent' | 'all';
         /**
@@ -15756,6 +16910,14 @@ export type ReleasesGetData = {
     };
     query?: {
         /**
+         * App id
+         */
+        app?: string;
+        /**
+         * Agent runs and agents of the release, counted by reading every span of the window. Included by default; leave them out when only services are compared
+         */
+        agentRuns?: 'include' | 'omit';
+        /**
          * Environment slug or id
          */
         environmentId?: string;
@@ -16126,6 +17288,44 @@ export type SearchParseResponses = {
 };
 
 export type SearchParseResponse = SearchParseResponses[keyof SearchParseResponses];
+
+export type ServicesListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Environment slug or id
+         */
+        environmentId?: string;
+        /**
+         * App id
+         */
+        app?: string;
+        /**
+         * Look-back window (default 7d)
+         */
+        window?: '1h' | '6h' | '24h' | '7d' | '14d' | '30d';
+    };
+    url: '/services';
+};
+
+export type ServicesListErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type ServicesListError = ServicesListErrors[keyof ServicesListErrors];
+
+export type ServicesListResponses = {
+    /**
+     * OK
+     */
+    200: ListServicesOutputBody;
+};
+
+export type ServicesListResponse = ServicesListResponses[keyof ServicesListResponses];
 
 export type SessionBootstrapData = {
     body?: never;
@@ -17645,6 +18845,86 @@ export type AlertsCreateResponses = {
 };
 
 export type AlertsCreateResponse = AlertsCreateResponses[keyof AlertsCreateResponses];
+
+export type AlertsStartersListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Environment id or slug; defaults to production
+         */
+        environmentId?: string;
+    };
+    url: '/v2/alerts/starters';
+};
+
+export type AlertsStartersListErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type AlertsStartersListError = AlertsStartersListErrors[keyof AlertsStartersListErrors];
+
+export type AlertsStartersListResponses = {
+    /**
+     * OK
+     */
+    200: StartersBody;
+};
+
+export type AlertsStartersListResponse = AlertsStartersListResponses[keyof AlertsStartersListResponses];
+
+export type AlertsStartersTurnOffData = {
+    body: StarterChangeWritable;
+    path?: never;
+    query?: never;
+    url: '/v2/alerts/starters/turn-off';
+};
+
+export type AlertsStartersTurnOffErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type AlertsStartersTurnOffError = AlertsStartersTurnOffErrors[keyof AlertsStartersTurnOffErrors];
+
+export type AlertsStartersTurnOffResponses = {
+    /**
+     * OK
+     */
+    200: StartersBody;
+};
+
+export type AlertsStartersTurnOffResponse = AlertsStartersTurnOffResponses[keyof AlertsStartersTurnOffResponses];
+
+export type AlertsStartersTurnOnData = {
+    body: TurnOnInputBodyWritable;
+    path?: never;
+    query?: never;
+    url: '/v2/alerts/starters/turn-on';
+};
+
+export type AlertsStartersTurnOnErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type AlertsStartersTurnOnError = AlertsStartersTurnOnErrors[keyof AlertsStartersTurnOnErrors];
+
+export type AlertsStartersTurnOnResponses = {
+    /**
+     * OK
+     */
+    200: StartersBody;
+};
+
+export type AlertsStartersTurnOnResponse = AlertsStartersTurnOnResponses[keyof AlertsStartersTurnOnResponses];
 
 export type AlertsDeleteData = {
     body?: never;
@@ -19745,6 +21025,38 @@ export type WorkflowsFactsResponses = {
 };
 
 export type WorkflowsFactsResponse = WorkflowsFactsResponses[keyof WorkflowsFactsResponses];
+
+export type WorkflowsMissedData = {
+    body?: never;
+    path: {
+        workspaceId: string;
+    };
+    query?: {
+        /**
+         * Environment slug or id; every environment when omitted
+         */
+        environment?: string;
+    };
+    url: '/workspaces/{workspaceId}/workflows/missed';
+};
+
+export type WorkflowsMissedErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type WorkflowsMissedError = WorkflowsMissedErrors[keyof WorkflowsMissedErrors];
+
+export type WorkflowsMissedResponses = {
+    /**
+     * OK
+     */
+    200: MissedOutputBody;
+};
+
+export type WorkflowsMissedResponse = WorkflowsMissedResponses[keyof WorkflowsMissedResponses];
 
 export type WorkflowsSimulateData = {
     body: SimulationInputBodyWritable;

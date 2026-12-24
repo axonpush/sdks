@@ -22,13 +22,15 @@ T = TypeVar("T", bound="CreateInputBody2")
 class CreateInputBody2:
     """
     Attributes:
-        destination (str):
+        destination (str): Email address or webhook URL; owner with destinationType email writes to the organisation's
+            current owner
         destination_type (CreateInputBody2DestinationType):
         metric (CreateInputBody2Metric):
         name (str): Alert rule display name
         operator (CreateInputBody2Operator):
-        threshold (float): The critical threshold; rates (error_rate, tool_failure_rate, refusal_rate, crash_free_rate)
-            are percentages from 0 to 100; in anomaly mode, the number of robust standard deviations
+        threshold (float): The critical threshold; last_seen_age is in minutes; job_failures_in_a_row in runs;
+            event_count in events per hour; rates (error_rate, tool_failure_rate, refusal_rate, crash_free_rate) are
+            percentages from 0 to 100; in anomaly mode, the number of robust standard deviations
         schema (str | Unset): A URL to the JSON Schema for this object.
         agent_name (str | Unset): Scope to one agent
         app_id (str | Unset):
