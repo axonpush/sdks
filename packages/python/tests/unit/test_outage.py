@@ -89,7 +89,11 @@ def spans(tracer: Any, count: int) -> None:
 
 def lines(caplog: pytest.LogCaptureFixture, text: str) -> list[str]:
     # Clients that other tests left behind can log to a child logger at any time.
-    return [r.getMessage() for r in caplog.records if r.name != "axonpush.publisher" and text in r.getMessage()]
+    return [
+        r.getMessage()
+        for r in caplog.records
+        if r.name != "axonpush.publisher" and text in r.getMessage()
+    ]
 
 
 @pytest.mark.parametrize("code", [500, 502, 520, 525, 530])
