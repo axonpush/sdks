@@ -88,12 +88,7 @@ def spans(tracer: Any, count: int) -> None:
 
 
 def lines(caplog: pytest.LogCaptureFixture, text: str) -> list[str]:
-    # Clients that other tests left behind can log to a child logger at any time.
-    return [
-        r.getMessage()
-        for r in caplog.records
-        if r.name != "axonpush.publisher" and text in r.getMessage()
-    ]
+    return [r.getMessage() for r in caplog.records if text in r.getMessage()]
 
 
 @pytest.mark.parametrize("code", [500, 502, 520, 525, 530])
@@ -118,7 +113,7 @@ def test_retries_are_bounded_and_lost_spans_are_counted_in_one_line(
     assert time.monotonic() - started < 5
     assert 1 < collector.requests <= 4
     assert handle.dropped == 7
-    [line] = lines(caplog, "lost")
+    [line] = lines(caplog, "spans lost")
     assert "HTTP 530" in line and "7 spans lost" in line
     assert not lines(caplog, "Failed to export")
     assert not lines(caplog, "Transient error")
