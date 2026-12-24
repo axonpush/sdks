@@ -5,6 +5,8 @@
     <IsPackable>false</IsPackable>
     <RootNamespace>AxonPush.Tests</RootNamespace>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <!-- Tests log on purpose and do not care what an argument costs. -->
+    <NoWarn>$(NoWarn);CA1873</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
