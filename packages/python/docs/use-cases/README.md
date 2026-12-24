@@ -8,7 +8,7 @@ Scenario-driven guides for building with axonpush. The guides distinguish source
 pip install axonpush
 ```
 
-You need an axonpush API key and tenant ID. Get them from the [axonpush dashboard](https://axonpush.xyz).
+You need an axonpush API key. Create one under **Settings › API keys** in the [dashboard](https://app.axonpush.xyz).
 
 ## Guides
 

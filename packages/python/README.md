@@ -313,7 +313,7 @@ How it behaves:
 
 ### Local validation
 
-Install with `python -m pip install axonpush==0.0.23`. In an empty directory,
+Install with `python -m pip install axonpush`. In an empty directory,
 create a starter contract and generate typed Python hooks. On Windows, Linux and
 macOS (x64 or ARM64) the package includes the same native verifier used by the
 server. Local authoring requires no API key or Go installation.
