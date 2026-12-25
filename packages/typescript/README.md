@@ -28,9 +28,13 @@ JS SDK alongside it. OpenTelemetry JS 1.x and 2.x are both supported
 (`^1.18.0 || ^2.0.0` for the SDK packages):
 
 ```bash
-npm install @opentelemetry/api @opentelemetry/sdk-trace-node \
-  @opentelemetry/exporter-trace-otlp-http @opentelemetry/resources
+npm install @axonpush/sdk @opentelemetry/api "@opentelemetry/sdk-trace-base@^2" \
+  "@opentelemetry/sdk-trace-node@^2" "@opentelemetry/resources@^2" \
+  "@opentelemetry/exporter-trace-otlp-http@^0.223"
 ```
+
+Keep the versions: the newest `resources` and exporter need a newer
+`@opentelemetry/api` than the tracing packages accept, so npm refuses the mix.
 
 ## Quickstart: your first trace
 

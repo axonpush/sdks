@@ -16,8 +16,9 @@ import { contextAttributes, currentRequestContext } from "../request-context.js"
  * Requires the OpenTelemetry SDK peers (loaded lazily so the base SDK builds
  * and runs without OTel installed):
  *
- *   npm install @opentelemetry/api @opentelemetry/sdk-trace-node \
- *     @opentelemetry/exporter-trace-otlp-http @opentelemetry/resources
+ *   npm install @opentelemetry/api "@opentelemetry/sdk-trace-base@^2" \
+ *     "@opentelemetry/sdk-trace-node@^2" "@opentelemetry/resources@^2" \
+ *     "@opentelemetry/exporter-trace-otlp-http@^0.223"
  *
  * Usage:
  *
@@ -243,8 +244,9 @@ async function loadOtel(): Promise<Otel> {
   } catch {
     throw new Error(
       "@axonpush/sdk/telemetry requires the OpenTelemetry SDK. Install it with: " +
-        "npm install @opentelemetry/api @opentelemetry/sdk-trace-node " +
-        "@opentelemetry/exporter-trace-otlp-http @opentelemetry/resources",
+        'npm install @opentelemetry/api "@opentelemetry/sdk-trace-base@^2" ' +
+        '"@opentelemetry/sdk-trace-node@^2" "@opentelemetry/resources@^2" ' +
+        '"@opentelemetry/exporter-trace-otlp-http@^0.223"',
     );
   }
   return {
