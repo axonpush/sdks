@@ -1,8 +1,24 @@
 # axonpush SDKs
 
-Every public axonpush client, generated from one contract.
+Every public axonpush client, generated from one contract. axonpush shows you what
+your AI agents did and why they failed, using traces, logs and errors in one place.
 
-## Start with a workflow
+## Send your first trace
+
+| Language | Install | Guide |
+|---|---|---|
+| Python | `pip install "axonpush[otel]"` | [Python](https://docs.axonpush.xyz/sdk/) |
+| TypeScript | `npm install @axonpush/sdk` | [TypeScript](https://docs.axonpush.xyz/sdk-ts/) |
+| .NET | `dotnet add package AxonPush` | [.NET](https://docs.axonpush.xyz/sdk-dotnet/) |
+| Go | `go get github.com/axonpush/sdks/packages/go` | [Go](https://docs.axonpush.xyz/sdk-go/) |
+
+Already on OpenTelemetry? You do not need an SDK. Follow the
+[quickstart](https://docs.axonpush.xyz/quickstart/).
+
+## Check an outcome
+
+An outcome check compares what an agent said it did with your own records. In the
+SDKs and the API these are called workflows.
 
 | How you want to work | Install | First step |
 |---|---|---|
