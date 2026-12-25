@@ -562,6 +562,50 @@
         ],
         "type": "object"
       },
+      "ActivationFunnel": {
+        "additionalProperties": false,
+        "properties": {
+          "firstDatasetExport": {
+            "description": "Of those, how many completed a dataset export run",
+            "format": "int64",
+            "type": "integer"
+          },
+          "firstPaid": {
+            "description": "Of those, how many started a paid subscription",
+            "format": "int64",
+            "type": "integer"
+          },
+          "firstTrace": {
+            "description": "Of those, how many have received a trace",
+            "format": "int64",
+            "type": "integer"
+          },
+          "secondWeekActive": {
+            "description": "Of secondWeekEnded, how many sent a trace 7 to 14 days after signing up",
+            "format": "int64",
+            "type": "integer"
+          },
+          "secondWeekEnded": {
+            "description": "Of those, how many signed up at least 14 days ago, so their second week can be judged",
+            "format": "int64",
+            "type": "integer"
+          },
+          "signedUp": {
+            "description": "Organisations created in the window",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "signedUp",
+          "firstTrace",
+          "firstDatasetExport",
+          "firstPaid",
+          "secondWeekEnded",
+          "secondWeekActive"
+        ],
+        "type": "object"
+      },
       "ActivationOutputBody": {
         "additionalProperties": false,
         "properties": {
@@ -3692,77 +3736,42 @@
         ],
         "type": "object"
       },
-      "AdminActivationByType": {
-        "additionalProperties": false,
-        "properties": {
-          "accountType": {
-            "description": "agency, company, individual, other; empty when not answered",
-            "type": "string"
-          }
-        },
-        "required": [
-          "accountType"
-        ],
-        "type": "object"
-      },
-      "AdminActivationFunnel": {
-        "additionalProperties": false,
-        "properties": {
-          "firstDatasetExport": {
-            "description": "Of those, how many completed a dataset export run",
-            "format": "int64",
-            "type": "integer"
-          },
-          "firstPaid": {
-            "description": "Of those, how many started a paid subscription",
-            "format": "int64",
-            "type": "integer"
-          },
-          "firstTrace": {
-            "description": "Of those, how many have received a trace",
-            "format": "int64",
-            "type": "integer"
-          },
-          "signedUp": {
-            "description": "Organisations created in the window",
-            "format": "int64",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "signedUp",
-          "firstTrace",
-          "firstDatasetExport",
-          "firstPaid"
-        ],
-        "type": "object"
-      },
-      "AdminActivationOutputBody": {
+      "AdminActivationBody": {
         "additionalProperties": false,
         "properties": {
           "$schema": {
             "description": "A URL to the JSON Schema for this object.",
             "examples": [
-              "https://example.com/schemas/AdminActivationOutputBody.json"
+              "https://example.com/schemas/AdminActivationBody.json"
             ],
             "format": "uri",
             "readOnly": true,
             "type": "string"
           },
-          "accountTypes": {
-            "description": "Organisations created in the window per account type; an empty key means not answered",
+          "byAccountType": {
+            "description": "The funnel split by the organisation's account type",
             "items": {
-              "$ref": "#/components/schemas/KeyCount"
+              "$ref": "#/components/schemas/FunnelSplit"
             },
             "type": [
               "array",
               "null"
             ]
           },
-          "byAccountType": {
-            "description": "The funnel split by the organisation's account type",
+          "byCampaign": {
+            "description": "The funnel split by utm_campaign; sign-ups without one are not listed",
             "items": {
-              "$ref": "#/components/schemas/AdminActivationByType"
+              "$ref": "#/components/schemas/CampaignSplit"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "bySource": {
+            "description": "The funnel split by the sign-up link's utm_source",
+            "items": {
+              "$ref": "#/components/schemas/FunnelSplit"
             },
             "type": [
               "array",
@@ -3774,12 +3783,26 @@
             "type": "integer"
           },
           "funnel": {
-            "$ref": "#/components/schemas/AdminActivationFunnel"
+            "$ref": "#/components/schemas/ActivationFunnel"
           },
           "heardFrom": {
-            "description": "Sign-up attribution answers from users created in the window; an empty key means not answered",
+            "description": "The owner's answer to 'How did you hear about us', per organisation",
             "items": {
               "$ref": "#/components/schemas/KeyCount"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "leftOut": {
+            "$ref": "#/components/schemas/FunnelLeftOut",
+            "description": "Organisations created in the window that no figure counts"
+          },
+          "organizations": {
+            "description": "The newest organisations in the window, counted or not",
+            "items": {
+              "$ref": "#/components/schemas/FunnelOrg"
             },
             "type": [
               "array",
@@ -3794,9 +3817,12 @@
           "days",
           "since",
           "funnel",
-          "heardFrom",
+          "bySource",
+          "byCampaign",
           "byAccountType",
-          "accountTypes"
+          "heardFrom",
+          "leftOut",
+          "organizations"
         ],
         "type": "object"
       },
@@ -5222,6 +5248,26 @@
           "inputTokens",
           "cacheReadTokens",
           "hitRatio"
+        ],
+        "type": "object"
+      },
+      "CampaignSplit": {
+        "additionalProperties": false,
+        "properties": {
+          "campaign": {
+            "type": "string"
+          },
+          "funnel": {
+            "$ref": "#/components/schemas/ActivationFunnel"
+          },
+          "source": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "campaign",
+          "funnel"
         ],
         "type": "object"
       },
@@ -11837,6 +11883,117 @@
         },
         "required": [
           "items"
+        ],
+        "type": "object"
+      },
+      "FunnelLeftOut": {
+        "additionalProperties": false,
+        "properties": {
+          "blocked": {
+            "description": "Every owner's account is disabled",
+            "format": "int64",
+            "type": "integer"
+          },
+          "deleted": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "marked": {
+            "description": "Left out by hand",
+            "format": "int64",
+            "type": "integer"
+          },
+          "own": {
+            "description": "Every owner is a super-admin",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "own",
+          "marked",
+          "blocked",
+          "deleted"
+        ],
+        "type": "object"
+      },
+      "FunnelOrg": {
+        "additionalProperties": false,
+        "properties": {
+          "campaign": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "firstDatasetExportAt": {
+            "type": "string"
+          },
+          "firstPaidAt": {
+            "type": "string"
+          },
+          "firstTraceAt": {
+            "type": "string"
+          },
+          "leftOut": {
+            "description": "Why the organisation is not counted; empty when it is",
+            "enum": [
+              "",
+              "own",
+              "marked",
+              "blocked",
+              "deleted"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "orgId": {
+            "type": "string"
+          },
+          "secondWeek": {
+            "description": "pending until 14 days after sign-up",
+            "enum": [
+              "active",
+              "inactive",
+              "pending"
+            ],
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "orgId",
+          "name",
+          "slug",
+          "createdAt",
+          "source",
+          "campaign",
+          "secondWeek",
+          "leftOut"
+        ],
+        "type": "object"
+      },
+      "FunnelSplit": {
+        "additionalProperties": false,
+        "properties": {
+          "funnel": {
+            "$ref": "#/components/schemas/ActivationFunnel"
+          },
+          "key": {
+            "description": "Empty when not known",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "funnel"
         ],
         "type": "object"
       },
@@ -18944,6 +19101,28 @@
         ],
         "type": "object"
       },
+      "SetFunnelInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/SetFunnelInputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "excluded": {
+            "description": "Leave the organisation out of the sign-up funnel",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "excluded"
+        ],
+        "type": "object"
+      },
       "SetLimitsInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -20954,6 +21133,28 @@
             "description": "Email address; defaults to the organisation owner",
             "maxLength": 320,
             "type": "string"
+          },
+          "environmentId": {
+            "description": "Environment id or slug; defaults to production",
+            "maxLength": 256,
+            "type": "string"
+          },
+          "starters": {
+            "description": "Which rules; all when omitted",
+            "items": {
+              "enum": [
+                "service_silent",
+                "job_failing",
+                "commitment_missed",
+                "new_issue",
+                "volume_jump"
+              ],
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
           }
         },
         "type": "object"
@@ -22693,7 +22894,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminActivationOutputBody"
+                  "$ref": "#/components/schemas/AdminActivationBody"
                 }
               }
             },
@@ -22710,7 +22911,7 @@
             "description": "Error"
           }
         },
-        "summary": "Activation funnel and sign-up attribution for organisations created in a window",
+        "summary": "Sign-up funnel for organisations created in a window, split by source",
         "tags": [
           "admin"
         ],
@@ -23157,6 +23358,64 @@
           }
         },
         "summary": "Re-enable a disabled organization",
+        "tags": [
+          "admin"
+        ],
+        "x-axonpush-effect": "write",
+        "x-axonpush-mcp": false,
+        "x-axonpush-policy": {
+          "category": "platform-admin",
+          "grants": "none"
+        },
+        "x-axonpush-sdk": true
+      }
+    },
+    "/admin/orgs/{orgId}/funnel": {
+      "post": {
+        "operationId": "admin.orgs.setFunnel",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "orgId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetFunnelInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Leave an organization out of the sign-up funnel, or count it again",
         "tags": [
           "admin"
         ],

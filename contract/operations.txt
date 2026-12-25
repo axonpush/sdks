@@ -24,6 +24,7 @@ admin.orgs.enable
 admin.orgs.get
 admin.orgs.search
 admin.orgs.setBilling
+admin.orgs.setFunnel
 admin.orgs.setLimits
 admin.orgs.setPlan
 admin.orgs.setStatus
